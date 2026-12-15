@@ -1,0 +1,64 @@
+/*
+ * Design tokens (design.md section 4): every colour, font, size and timing is set once here.
+ * Components use only these variables, so a theme is just a different set of values (F9).
+ * Default theme: Clean Shelf, the owner's pick (decision 25).
+ */
+:root {
+  /* Colour roles. Every text/background pair passes 4.5:1 contrast. */
+  --c-bg: #f3f4f1;
+  --c-surface: #ffffff;
+  --c-text: #1b211e;
+  --c-text-muted: #56605a;
+  --c-border: #d9ddd6;
+  --c-border-strong: #c9cfc6;
+  --c-primary: #0e6b58;
+  --c-primary-hover: #0a4f41;
+  --c-on-primary: #ffffff;
+  --c-focus: #0e6b58;
+  --c-owned: #dcefe8;
+  --c-on-owned: #0b5a49;
+  --c-wishlist: #fbebd0;
+  --c-on-wishlist: #7a4700;
+  --c-danger: #a2321c;
+  --c-danger-border: #e7b9ae;
+
+  /* Type: a 1.25 scale from 16 px. */
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --fs-1: 0.8rem;
+  --fs-2: 1rem;
+  --fs-3: 1.25rem;
+  --fs-4: 1.563rem;
+  --fs-5: 1.953rem;
+  --fs-6: 2.441rem;
+
+  /* Spacing on a 4 px grid. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  /* Shape and depth. */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --shadow-1: 0 1px 2px rgb(27 33 30 / 0.06);
+  --glow: 0 14px 30px rgb(14 107 88 / 0.2);
+
+  /* Motion. Set to 0 when effects are off or the system asks for less motion (F12). */
+  --dur-fast: 120ms;
+  --dur-med: 220ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+  }
+}

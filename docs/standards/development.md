@@ -1,0 +1,44 @@
+# Development standards
+
+The working rules for code in this repo. CLAUDE.md points here.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm install` | Installs the tools (once, and after `package.json` changes) |
+| `npm run dev` | Starts the app at http://localhost:5173 (changes reload live) |
+| `npm test` | Runs all automated tests once |
+| `npm run typecheck` | Checks the TypeScript types |
+| `npm run check` | Typecheck plus tests: must pass before every commit |
+| `npm run build` | Builds the finished app into `dist/` |
+
+## Layout
+
+| Folder | Holds |
+|---|---|
+| `src/domain/` | The rules of the collection (items, validation, titles). No screens, no database |
+| `src/data/` | The local database (Dexie / IndexedDB) and the functions that read and write it |
+| `src/ui/` | Screen pieces (React components) |
+| `src/styles/` | `tokens.css` (design tokens, the only place colours and sizes are defined) and `app.css` |
+| `src/test/` | Test setup (in-memory database, cleanup) |
+
+Tests sit next to the file they test: `item.ts` is tested by `item.test.ts`.
+
+## How a feature is built
+
+1. Write the tests from the spec's check (Given / when / then) and run them: they must fail (red).
+2. Write the smallest code that makes them pass (green).
+3. Run `npm run check` and `npm run build`, then run the app in a browser at laptop and phone size.
+4. Update the docs (status, decisions, requests), commit with both co-author lines, and push.
+
+## Bugs
+
+Add the bug to [../bugs.md](../bugs.md) and write a regression test before fixing it. Confirm red, green, red, green: undo the fix on a copy, never by stashing files.
+
+## Code style
+
+- TypeScript with `strict`. No `any`.
+- Comments explain *why*, in plain words, for a non-technical reader where possible.
+- Screens get their data through props (for example `db`, `confirm`), so tests can pass stand-ins.
+- Colours, fonts, spacing and timing come only from `tokens.css`.

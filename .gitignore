@@ -20,6 +20,9 @@ build/
 target/
 .svelte-kit/
 coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
 
 # OS and editor noise
 Thumbs.db
