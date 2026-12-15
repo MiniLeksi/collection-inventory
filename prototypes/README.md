@@ -71,6 +71,8 @@ The rules it follows:
 - **Only you decide the order.** Moving one thing never moves or sorts anything else, except what is lying on top of it. If there is no gap wide enough, it goes back and says so.
 - **Nothing floats and nothing covers anything.** Take a book from under a candle and the candle comes down. While you hold something it follows the mouse, and an outline shows exactly where it will land. With no outline there is no place for it, and it goes back.
 - **Piles can lie across the tops of several standing books**, as long as they balance there. Take one of those books away and the pile stays if the others still hold it; if it would fall, the app says so and nothing moves. The tops must be within 4 pixels of each other. In a bookcase there is normally no room above full-size manga.
+- **Bookcases can be any size.** Click a bookcase to change its width and height or to add a row (8 at most). Click a shelf to change its thickness, its length and the space above it. A shelf may stop short, so something tall fits beside it. When a bookcase gets wider, everything to its right moves along.
+- **Dividers split a row, or several rows at once.** A divider has its own thickness and length, stands on any shelf, and can be dragged. If books are in the way, the app names one and nothing moves. Only the button "Slide the books aside for it" moves them: along their own row, in the same order.
 - **Move left and Move right go in small steps** of 4 pixels; hold the button to keep going. At a neighbour it stops, and a second press goes past it.
 - **The phone does not arrange anything.** In a shop you type what you hold and read "You have it" or "You don't have it". Below that are all series with their missing volumes.
 - **About 20 books per shelf, no pages.** You walk along the wall, or search (typing mistakes are fine).
@@ -80,11 +82,13 @@ The rules it follows:
 
 The cover pictures belong to their publishers, so they are **not** in this repo. On the canvas they are uploaded files (`cover-urls.json`); without them the drawn covers show. They came from MangaDex, Open Library, Penguin Random House and the Cover Art Archive. `sheets.py` packs a folder of covers into the sheets.
 
+**This is a sketch, not the start of the app.** `logic.js` is one dense file because the canvas needs a single script. Do not copy it into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs` become its tests.
+
 To change it: edit `logic.js` (behaviour), `room.py` (drawings) or `gen-room.py` (layout), then run `python3 gen-room.py . cover-urls.json` in `round-4/`.
 
 How it was checked:
 
-- `node unit.mjs`: 3,000 random moves and 1,500 mouse drops. Nothing covered, floated, or moved on its own. Sizes, numerals, colours, piles across several books and small steps are tested too.
+- `node unit.mjs`: 3,000 random moves and 1,500 mouse drops. Nothing covered, floated, or moved on its own. Sizes, numerals, colours, piles across several books and small steps are tested too. So is the carpentry: 3,000 random changes to bookcases, shelves and dividers, mixed with normal moves, and measured against the wood as it is drawn.
 - `bench.js` measures frames per second, `stress.py` makes rooms of 500, 1,000 and 2,000 books. On one Linux computer, in Brave, in frames per second (60 is the most it can show):
 
 | Books | Look around | Drag a book | Longest pause, jumping to the whole wall |
@@ -97,6 +101,6 @@ How it was checked:
   Before this work, looking around ran at 27 and dragging at 29 with 195 books. The pictures were not the cause: the whole wall was worked out again on every mouse move. Now only the moving part changes.
 - `touch.js` on a phone-sized screen: the search answers, the series list and the missing list. No room is loaded there.
 
-The rooms of 500 to 2,000 books were measured before piles across several books and the smooth dragging were added; only the 195-book room was measured again.
+The rooms of 500 to 2,000 books were measured before piles across several books and the smooth dragging were added; only the 195-book room was measured again. After bookcases became resizable, frames per second were not measured again. One step of the width or height slider takes about 20 ms, also with 2,000 books.
 
 Not checked: a real iPhone.
