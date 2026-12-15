@@ -57,3 +57,41 @@ How it was checked: `run.html` is a small test runner that runs a `.dc.html` fil
 - the phone options sheet.
 
 The phone layouts were also looked at, and two problems were fixed: the bottom shelf was hidden behind the box, and a wall shelf touched the box.
+
+## Round 4: a gothic room of your own
+
+Round 3's shelf, taken further after feedback from Stefan: a dark gothic room where the books stand the way you put them. All text is in English. It has its own canvas: <https://claude.ai/artifact/Agwv13fuA9SuKDUdrnNr3y>. Sources are in [round-4/](round-4/); the 195 books are made-up sample data.
+
+| Direction | Files | What you can do |
+|---|---|---|
+| J. Gothic room | `Main.dc.html` (laptop), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other |
+
+The rules it follows:
+
+- **Only you decide the order.** Moving one thing never moves or sorts anything else, except what is lying on top of it. If there is no gap wide enough, it goes back and says so.
+- **Nothing floats and nothing covers anything.** Take a book from under a candle and the candle comes down. While you hold something, it is drawn exactly where it would land.
+- **About 20 books per shelf, no pages.** You walk along the wall, or search (typing mistakes are fine).
+- **Your own sizes and colours.** For a book: thickness, height, colour, text colour, the words and the number. For an object: size, always in proportion. A size that would cover something, not fit under the shelf above, or tip over stops at the nearest one that works.
+- **Numbers are 1, 2, 3 by default.** A checkbox switches every volume of that series, and only that series, to I, II, III.
+- **Covers and spines.** A book that shows its front shows its real cover. Spines are drawn from a template with the name and volume, because no public source of real spines was found; you can use your own photo of a spine instead.
+
+The cover pictures belong to their publishers, so they are **not** in this repo. On the canvas they are uploaded files (`cover-urls.json`); without them the drawn covers show. They came from MangaDex, Open Library, Penguin Random House and the Cover Art Archive. `sheets.py` packs a folder of covers into the sheets.
+
+To change it: edit `logic.js` (behaviour), `room.py` (drawings) or `gen-room.py` (layout), then run `python3 gen-room.py . cover-urls.json` in `round-4/`.
+
+How it was checked:
+
+- `node unit.mjs`: 3,000 random moves and 1,500 mouse drops. Nothing covered, floated, or moved on its own. Sizes, numerals and colours are tested too.
+- `bench.js` measures frames per second, `stress.py` makes rooms of 500, 1,000 and 2,000 books. On one Linux computer, in Brave, in frames per second (60 is the most it can show):
+
+| Books | Look around | Drag a book | Longest pause, jumping to the whole wall |
+|---|---|---|---|
+| 195 | 55 | 60 | under 0.1 s |
+| 500 | 59 | 57 | 0.2 s |
+| 1,000 | 59 | 55 | 0.3 s |
+| 2,000 | 60 | 45 | 0.7 s |
+
+  Before this work, looking around ran at 27 and dragging at 29 with 195 books. The pictures were not the cause: the whole wall was worked out again on every mouse move. Now only the moving part changes.
+- `touch.js` on a phone-sized screen: swiping only looks around, press and hold picks up one book, Undo puts it back.
+
+Not checked: a real iPhone, and choosing a spine photo through the iPhone's own photo picker.
