@@ -64,12 +64,15 @@ Round 3's shelf, taken further after feedback from Stefan: a dark gothic room wh
 
 | Direction | Files | What you can do |
 |---|---|---|
-| J. Gothic room | `Main.dc.html` (laptop), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other |
+| J. Gothic room | `Main.dc.html` (laptop), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other. The iPhone is only a list and a search: "Do I have this book?" |
 
 The rules it follows:
 
 - **Only you decide the order.** Moving one thing never moves or sorts anything else, except what is lying on top of it. If there is no gap wide enough, it goes back and says so.
-- **Nothing floats and nothing covers anything.** Take a book from under a candle and the candle comes down. While you hold something, it is drawn exactly where it would land.
+- **Nothing floats and nothing covers anything.** Take a book from under a candle and the candle comes down. While you hold something it follows the mouse, and an outline shows exactly where it will land. With no outline there is no place for it, and it goes back.
+- **Piles can lie across the tops of several standing books**, as long as they balance there. Take one of those books away and the pile stays if the others still hold it; if it would fall, the app says so and nothing moves. The tops must be within 4 pixels of each other. In a bookcase there is normally no room above full-size manga.
+- **Move left and Move right go in small steps** of 4 pixels; hold the button to keep going. At a neighbour it stops, and a second press goes past it.
+- **The phone does not arrange anything.** In a shop you type what you hold and read "You have it" or "You don't have it". Below that are all series with their missing volumes.
 - **About 20 books per shelf, no pages.** You walk along the wall, or search (typing mistakes are fine).
 - **Your own sizes and colours.** For a book: thickness, height, colour, text colour, the words and the number. For an object: size, always in proportion. A size that would cover something, not fit under the shelf above, or tip over stops at the nearest one that works.
 - **Numbers are 1, 2, 3 by default.** A checkbox switches every volume of that series, and only that series, to I, II, III.
@@ -81,17 +84,19 @@ To change it: edit `logic.js` (behaviour), `room.py` (drawings) or `gen-room.py`
 
 How it was checked:
 
-- `node unit.mjs`: 3,000 random moves and 1,500 mouse drops. Nothing covered, floated, or moved on its own. Sizes, numerals and colours are tested too.
+- `node unit.mjs`: 3,000 random moves and 1,500 mouse drops. Nothing covered, floated, or moved on its own. Sizes, numerals, colours, piles across several books and small steps are tested too.
 - `bench.js` measures frames per second, `stress.py` makes rooms of 500, 1,000 and 2,000 books. On one Linux computer, in Brave, in frames per second (60 is the most it can show):
 
 | Books | Look around | Drag a book | Longest pause, jumping to the whole wall |
 |---|---|---|---|
-| 195 | 55 | 60 | under 0.1 s |
+| 195 | 58 | 58 | under 0.1 s |
 | 500 | 59 | 57 | 0.2 s |
 | 1,000 | 59 | 55 | 0.3 s |
 | 2,000 | 60 | 45 | 0.7 s |
 
   Before this work, looking around ran at 27 and dragging at 29 with 195 books. The pictures were not the cause: the whole wall was worked out again on every mouse move. Now only the moving part changes.
-- `touch.js` on a phone-sized screen: swiping only looks around, press and hold picks up one book, Undo puts it back.
+- `touch.js` on a phone-sized screen: the search answers, the series list and the missing list. No room is loaded there.
 
-Not checked: a real iPhone, and choosing a spine photo through the iPhone's own photo picker.
+The rooms of 500 to 2,000 books were measured before piles across several books and the smooth dragging were added; only the 195-book room was measured again.
+
+Not checked: a real iPhone.

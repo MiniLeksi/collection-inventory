@@ -38,5 +38,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 34 | 2026-12-15 | "Take inspiration from popular designs: minimalism, modernism, pop, high-end tech, gothic, romanticism, cubism, surrealism, Serbian, Japanese art, abstraction" | not liked | Twelve art-style screens on the same canvas (decision 68); the owner preferred the bookshelf idea |
 | 35 | 2026-12-15 | "Make more prototypes, I don't like these. I liked the bookshelf where you can place them where you want" | waiting for the owner | Round 3: three shelves you arrange by dragging (decision 69) |
 | 36 | 2026-12-16 | From Stefan: a better-looking shelf, dark and gothic, English only, arranged freely like your own room, with real covers, your own sizes and colours, and no lag | waiting for the owner | Round 4: a gothic room (decision 70) |
+| 37 | 2026-12-16 | From Stefan: lay a pile across several standing books, move things smoothly and in small steps, and keep the iPhone to a list and a search for use in a shop | waiting for the owner | Round 4, second version (decision 71) |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |
