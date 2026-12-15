@@ -48,10 +48,10 @@ After that, the line under "Shelf." (laptop) and the top of Settings show how sy
 
 ## Keep a backup
 
-Your collection lives only on your devices until Dropbox sync is connected, so keep a backup.
+Keep a backup even with Dropbox sync connected: sync copies mistakes too (a delete disappears everywhere), while a dated backup file lets you go back to last week. Google Drive is a good home for them (decision 63).
 
-- **Laptop (Edge):** open **Settings**, under **Weekly backup** press **Choose a folder** and pick one, for example inside OneDrive. Edge asks whether Shelf may save there: choose **Allow** (or **Allow on every visit**). Shelf saves a file named like `shelf-backup-2026-12-15.zip` straight away, and a new one every week; it keeps the newest 4. If Edge asks again later, Shelf shows **Your weekly backup is due** with a **Back up now** button.
-- **iPhone:** open **Settings** and press **Export backup**. The share sheet opens: choose **Save to Files** (iCloud Drive is a good place).
+- **Laptop (Edge), into Google Drive:** first install **Google Drive for desktop** (free, from google.com/drive/download) and sign in; it adds a **Google Drive** folder that uploads itself. Then open Shelf → **Settings**, under **Weekly backup** press **Choose a folder** and pick (or make) a folder inside it, for example **Google Drive › My Drive › Shelf backups**. Edge asks whether Shelf may save there: choose **Allow** (or **Allow on every visit**). Shelf saves a file named like `shelf-backup-2026-12-15.zip` straight away, and a new one every week; it keeps the newest 4. If Edge asks again later, Shelf shows **Your weekly backup is due** with a **Back up now** button.
+- **iPhone, into Google Drive:** install the **Google Drive** app and sign in. Then in Shelf open **Settings** and press **Export backup**. The share sheet opens: choose **Drive** (or **Save to Files** → **Google Drive**).
 - **To bring a backup back** (for example on a new phone): **Settings** → **Choose a backup file** → **Import**. It adds what is missing and never deletes newer edits.
 
 The backup is a normal ZIP file: open it on any computer and you will find `data.json` (your list, readable) and a `photos` folder.
