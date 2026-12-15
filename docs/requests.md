@@ -22,5 +22,7 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 18 | 2026-12-15 | Start slice 5 | done | Filters, series page, missing volumes (ADR 0007, decisions 40–43) |
 | 19 | 2026-12-15 | "Export and backup" (chosen as the next slice) | done | Slice 6a: export, import, weekly backup (decisions 44–49) |
 | 20 | 2026-12-15 | Start slice 7 | done | Looks: themes, fonts, zoom, background, effects (decisions 50–56) |
+| 21 | 2026-12-15 | "Do I need to download the Dropbox desktop app, or can I use it only through the browser?" | answered | Browser only; Shelf talks to Dropbox directly, and not installing Dropbox's apps keeps the free plan's device slots free |
+| 22 | 2026-12-15 | Made a Dropbox account, registered the Shelf app, sent the App key | done | Slices 3b and 6b (decisions 57–62) |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

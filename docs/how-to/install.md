@@ -33,6 +33,19 @@ Do this on each device:
 
 Tell me, for each device: **did it install, did it open offline, and were both test items kept?** A screenshot of anything odd helps. You can delete the test items afterwards (on iPhone, the Delete button asks "are you sure?" first).
 
+## Connect Dropbox (sync)
+
+Do this once on each device. You don't need Dropbox's own app; Shelf talks to Dropbox directly.
+
+**Before the first sync:** if you typed the same items on both devices, they will show twice afterwards (each device made its own). Delete the extra copies once; after that, everything is entered once and appears everywhere.
+
+- **Laptop (Edge):** open Shelf → **Settings** → **Connect Dropbox**. Dropbox's page opens: sign in, press **Allow**, and you come straight back to Shelf, which says "Dropbox is connected".
+- **iPhone (the Shelf icon on your Home Screen):** **Settings** → **Connect Dropbox**. Dropbox's page opens on top: sign in and press **Allow**. Dropbox shows a code: copy it, press **Done** (top left) to go back to Shelf, paste the code into **Code from Dropbox**, and press **Connect**.
+
+After that, the line under "Shelf." (laptop) and the top of Settings show how sync is going. Add something on the phone, open Shelf on the laptop: it appears within a minute. Your data is in your Dropbox under **Apps › Shelf** (or the name you gave the app).
+
+**Please report back:** did the iPhone sign-in work, did an item and its photo arrive on the other device, and did Dropbox say anything about too many devices?
+
 ## Keep a backup
 
 Your collection lives only on your devices until Dropbox sync is connected, so keep a backup.

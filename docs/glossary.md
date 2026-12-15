@@ -31,5 +31,8 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Veil | A see-through layer in the theme's background colour over a background picture, so text stays readable (90 %) |
 | Effects | Hover glow and grow, confetti, and now-and-then silly sounds. One switch turns all of it off |
 | Looks | Theme, font, zoom, background and effects together. They belong to each device |
+| App folder | The one Dropbox folder Shelf may use (Apps › the app's name). Shelf cannot see anything else in the owner's Dropbox |
+| Connect | Signing in to Dropbox once per device, on Dropbox's own page, so that device syncs by itself |
+| Sync status | The line under the app name: Synced, Syncing, Offline (changes are saved and will sync), or Sync problem |
 | Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
 | Pocket Check | The product direction: the phone can check "do I own this?" in a shop (ADR 0001) |

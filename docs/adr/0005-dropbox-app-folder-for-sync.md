@@ -1,6 +1,6 @@
 # ADR 0005: Sync through the owner's Dropbox (App Folder)
 
-- Status: accepted. Verify sign-in and the device limit in the first sync slice
+- Status: accepted. Sign-in and file storage verified against the owner's real Dropbox on 2026-12-15 (slice 3b). Still to verify on the owner's iPhone and laptop: the code sign-in in the Home Screen app, and the device limit
 - Date: 2026-12-15
 
 ## Context
