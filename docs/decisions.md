@@ -28,3 +28,4 @@ One line per important choice: date, decision, reason. Tradeoffs with real alter
 | 22 | 2026-12-15 | ASSUMPTION: fuzzy (≥ 80 %) matching kicks in for words of 5+ letters; shorter text matches word starts | Matches the brief's "once the text gets longer" |
 | 23 | 2026-12-15 | ASSUMPTION: delete asks to confirm and offers Undo for 10 s; laptop writes a weekly backup file to a chosen folder | Safe deletes; the online copy is never the only one |
 | 24 | 2026-12-15 | Build order: local skeleton → publish and install → Dropbox sync spike → features. See spec section 6 | Thinnest slice first, and the riskiest part (sync on iPhone) tested early |
+| 25 | 2026-12-15 | Default look is prototype A "Clean Shelf"; B and C become the Gothic and Pop Arcade themes | Owner's pick. Token values are in design.md section 4 |

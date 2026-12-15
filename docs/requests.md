@@ -15,6 +15,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 9 | 2026-12-15 | Edition field and a duplicate warning when adding | in spec | Decision 12 |
 | 10 | 2026-12-15 | Optional price (paid, or max for the wishlist) | in spec | Decision 15 |
 | 11 | 2026-12-15 | Write the spec and design | done | [spec.md](spec.md), [design.md](design.md), approved 2026-12-15 |
-| 14 | 2026-12-15 | Build the prototypes so I can pick a look | in progress | [prototypes/](../prototypes/README.md), waiting for the owner's pick |
+| 14 | 2026-12-15 | Build the prototypes so I can pick a look | done | Owner picked A "Clean Shelf" (decision 25) |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

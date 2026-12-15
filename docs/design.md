@@ -44,13 +44,25 @@ They are set once as CSS custom properties, and every component uses tokens only
 | Motion | `--dur-fast 120ms`, `--dur-med 220ms`, `--ease`; all set to 0 when effects are off or the system asks for reduced motion |
 | Zoom | `--zoom` (0.5 to 2, steps of 0.1) |
 
+### Default theme values: Clean Shelf (chosen 2026-12-15, prototype A)
+
+| Token | Value | Token | Value |
+|---|---|---|---|
+| `--c-bg` | `#F3F4F1` | `--c-primary` | `#0E6B58` |
+| `--c-surface` | `#FFFFFF` | `--c-on-primary` | `#FFFFFF` |
+| `--c-text` | `#1B211E` | `--c-owned` / text | `#DCEFE8` / `#0B5A49` |
+| `--c-text-muted` | `#56605A` | `--c-wishlist` / text | `#FBEBD0` / `#7A4700` |
+| `--c-border` | `#D9DDD6` | `--c-danger` | `#A2321C` |
+| `--c-focus` | `#0E6B58` | `--font-display` / `--font-body` | Bricolage Grotesque / Atkinson Hyperlegible |
+| `--radius-md` / `--radius-lg` / `--radius-pill` | 14 / 20 / 999 px | Effects | Cards lift 4 px with a teal shadow; buttons grow 4 % with a soft ring |
+
 **Contrast rule:** every theme passes an automatic test that checks each text and background pair at ≥ 4.5:1 (≥ 3:1 for large text and icons). This is the same idea as spotify-theme-studio's readability check.
 
 ## 5. Themes (F9): starting set
 
-1. **Shelf:** clean, warm paper and ink, the default.
-2. **Gothic:** near-black, deep crimson, old-gold accents, a blackletter display font for headings only (body text stays readable).
-3. **Neon Arcade:** dark with neon pink and cyan glow, made for the effects.
+1. **Clean Shelf:** cool off-white, deep teal, rounded cards and pill buttons. **The default** (owner's pick, prototype A).
+2. **Gothic:** near-black, deep crimson, old-gold accents, a blackletter display font for headings only (body text stays readable). Based on prototype B.
+3. **Pop Arcade:** cream, black outlines, chunky offset shadows, candy colours. Based on prototype C (it replaces the planned "Neon Arcade").
 4. **Sakura:** soft pink and cream, rounded, manga-flavored.
 5. **Vinyl:** retro browns and mustard, record-sleeve feel.
 6. **Midnight:** a calm, neutral dark mode.
