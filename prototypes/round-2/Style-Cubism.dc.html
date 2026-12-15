@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cubism: broken planes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&amp;family=Karla:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}.scr{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}button{cursor:pointer;font:inherit}.q{display:flex;flex-direction:column;gap:6px}.q input{font:inherit;border-radius:0}.exs{display:flex;gap:8px}.ex{min-height:44px;padding:0 12px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:baseline}.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nav button{height:60px;border:0;background:transparent}@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.scr{background:#b49a6c;color:#1c1814;font-family:Karla,sans-serif;padding:20px 18px 0}.planes{position:absolute;inset:0;pointer-events:none}.p{position:absolute;transition:transform 600ms cubic-bezier(.3,.7,.2,1)}.p1{left:-30px;top:60px;width:260px;height:340px;background:#5a6b73;clip-path:polygon(10% 0,100% 18%,80% 100%,0 74%)}.p2{right:-20px;top:150px;width:230px;height:300px;background:#d9c7a0;clip-path:polygon(0 12%,90% 0,100% 80%,20% 100%)}.p3{left:90px;top:240px;width:200px;height:220px;background:#2b2620;clip-path:polygon(30% 0,100% 30%,70% 100%,0 60%)}.k-own .p3{transform:rotate(14deg) translateX(10px)}.k-wish .p1{transform:rotate(-8deg)}.k-missing .p2{transform:translateY(-20px) rotate(6deg)}.hd,.q,.exs,.v,.rec,.nav{position:relative}.hd h1{margin:0;font-family:Syne,sans-serif;font-weight:800;font-size:34px;transform:skewX(-8deg)}.q{margin-top:10px;font-weight:700;font-size:14px}.q input{height:46px;border:2px solid #1c1814;background:#ece1c8;padding:0 10px;font-size:19px;font-weight:600;clip-path:polygon(0 0,100% 8%,98% 100%,2% 92%)}.exs{margin-top:10px}.ex{border:2px solid #1c1814;background:#ece1c8;font-weight:700;font-size:13px;transform:rotate(-2deg)}.ex:nth-child(2){transform:rotate(2deg)}.ex.on{background:#1c1814;color:#ece1c8}.v{margin-top:34px;height:250px}.words{display:flex;flex-wrap:wrap;gap:4px}.w{padding:4px 10px;font-family:Syne,sans-serif;font-weight:800;font-size:46px;line-height:1;background:#ece1c8;color:#1c1814}.w:nth-child(2n){background:#1c1814;color:#ece1c8;transform:rotate(-4deg) translateY(8px)}.w:nth-child(3n){transform:rotate(3deg) translateX(-12px)}.line{display:inline-block;margin:22px 0 0 30px;padding:8px 12px;background:#ece1c8;font-weight:600;font-size:15px;transform:rotate(-1.5deg)}.rec{margin-top:18px;padding:10px 14px;background:#ece1c8;clip-path:polygon(0 4%,100% 0,98% 100%,1% 96%)}.rec h2{margin:0 0 4px;font-family:Syne,sans-serif;font-size:17px}.list li{padding:5px 0;border-bottom:1px solid #8b7a5a;font-size:15px}.ty{font-size:13px}.nav{margin:auto -18px 0;background:#1c1814}.nav button{color:#d9c7a0;font-family:Syne,sans-serif;font-weight:700;font-size:13px}.nav [aria-current]{color:#fff;background:#5a6b73}button:focus-visible{outline:3px solid #1c1814;outline-offset:2px}
+</style>
+</helmet>
+<div class="{{root}}">
+<div class="planes" aria-hidden="true"><span class="p p1"></span><span class="p p2"></span><span class="p p3"></span></div><header class="hd"><h1>Shelf</h1></header><label class="q"><span>Check a piece</span><input type="search" readonly value="{{q}}"></label><div class="exs"><sc-for list="{{ex}}" as="e" hint-placeholder-count="3"><button type="button" class="{{e.cls}}" onClick="{{e.go}}" aria-pressed="{{e.on}}">{{e.label}}</button></sc-for></div><section class="v" aria-live="polite"><div class="words"><sc-for list="{{words}}" as="w" hint-placeholder-count="2"><span class="w">{{w.t}}</span></sc-for></div><p class="line">{{line}}</p></section><section class="rec" aria-label="Recently added"><h2>Recently added</h2><ul class="list"><sc-for list="{{items}}" as="it" hint-placeholder-count="5"><li><span>{{it.name}}</span><span class="ty">{{it.type}}</span></li></sc-for></ul></section><nav class="nav" aria-label="Main"><button type="button" aria-current="page">Check</button><button type="button">Shelf</button><button type="button">Add</button><button type="button">Settings</button></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'missing' }; }
+  renderVals() {
+    const k = this.state.k;
+    const V = { own: { q: 'jujutsu kaizen 8', big: 'You have it.', line: 'Volume 8 is on your shelf.' }, missing: { q: 'jjk 7', big: 'Not yet.', line: 'Volume 7 is missing from your run.' }, wish: { q: 'jujutsu 9', big: 'On your wishlist.', line: 'Pay at most 12 €.' } };
+    const M = {"own":"","missing":"","wish":""};
+    return {
+      root: 'scr k-' + k, k, q: V[k].q, big: V[k].big, line: V[k].line, mark: M[k],
+      words: V[k].big.split(' ').map((t) => ({ t })),
+      ex: ['own', 'missing', 'wish'].map((x) => ({ label: V[x].q, on: k === x, cls: k === x ? 'ex on' : 'ex', go: () => this.setState({ k: x }) })),
+      items: [['Jujutsu Kaisen, vol. 8', 'Manga'], ['Satoru Gojo', 'Figure'], ['Pochita', 'Funko Pop'], ['Hounds of Love', 'CD'], ['Piranesi', 'Book']].map(([name, type]) => ({ name, type })),
+    };
+  }
+}
+</script>
+</body>
+</html>

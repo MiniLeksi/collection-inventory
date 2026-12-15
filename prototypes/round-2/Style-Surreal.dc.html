@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surrealism: the floating apple</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Outfit:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}.scr{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}button{cursor:pointer;font:inherit}.q{display:flex;flex-direction:column;gap:6px}.q input{font:inherit;border-radius:0}.exs{display:flex;gap:8px}.ex{min-height:44px;padding:0 12px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:baseline}.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nav button{height:60px;border:0;background:transparent}@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.scr{background:radial-gradient(70px 26px at 70px 120px,#fff,transparent),radial-gradient(90px 30px at 300px 200px,#fff,transparent),radial-gradient(60px 22px at 220px 80px,rgb(255 255 255 / .9),transparent),linear-gradient(#5f9fd3,#a9d0ec 55%,#e8eef2);color:#10233a;font-family:Outfit,sans-serif;padding:22px 20px 0}.floor{position:absolute;left:-200px;right:-200px;bottom:120px;height:300px;background:repeating-conic-gradient(#1a1a1a 0 25%,#f1ede4 0 50%) 0 0/60px 60px;transform:perspective(380px) rotateX(62deg);transform-origin:bottom}.hd,.q,.exs,.v,.rec,.nav{position:relative}.hd h1{margin:0;font-family:"DM Serif Display",serif;font-size:34px}.q{font-size:14px;font-weight:500}.q input{height:46px;border:0;border-radius:23px;background:rgb(255 255 255 / .75);padding:0 16px;font-size:19px;color:#10233a}.exs{margin-top:10px}.ex{border:0;border-radius:22px;background:rgb(255 255 255 / .55);color:#10233a;font-size:13px;font-weight:600}.ex.on{background:#10233a;color:#fff}.v{margin-top:26px;height:300px;display:flex;flex-direction:column;align-items:center;text-align:center}.apple{width:110px;height:100px;border-radius:50% 50% 46% 46% / 60% 60% 42% 42%;background:radial-gradient(circle at 35% 30%,#9be07a,#3f8f2a 70%);position:relative;animation:float 4s ease-in-out infinite}.apple::before{content:"";position:absolute;left:52px;top:-18px;width:6px;height:22px;background:#4a3215;border-radius:3px}.apple::after{content:"";position:absolute;left:58px;top:-16px;width:26px;height:14px;background:#3f8f2a;border-radius:0 100% 0 100%}.k-missing .apple{background:transparent;border:3px dashed #10233a}.k-missing .apple::after{display:none}.k-wish .apple{opacity:.55;filter:blur(1px)}@keyframes float{50%{transform:translateY(-14px)}}.shadow{width:90px;height:14px;margin-top:22px;border-radius:50%;background:rgb(0 0 0 / .35);filter:blur(4px)}.big{margin:16px 0 0;font-family:"DM Serif Display",serif;font-size:38px;line-height:1;color:#10233a;background:rgb(255 255 255 / .8);padding:4px 10px}.line{margin:6px 0 0;font-size:15px;background:rgb(255 255 255 / .8);padding:2px 8px}.rec{margin-top:8px;padding:10px 14px;background:#f1ede4;border:8px solid #5b3b1c;box-shadow:0 12px 24px rgb(0 0 0 / .3)}.rec h2{margin:0 0 2px;font-family:"DM Serif Display",serif;font-style:italic;font-weight:400;font-size:18px}.list li{padding:3px 0;font-size:14px;border-bottom:1px solid #d6cfc0}.ty{font-size:12px;color:#4b5563}.nav{margin:auto -20px 0;background:#10233a}.nav button{color:#cfe2f3;font-size:14px}.nav [aria-current]{color:#fff;font-weight:600}button:focus-visible{outline:3px solid #10233a;outline-offset:2px}
+</style>
+</helmet>
+<div class="{{root}}">
+<span class="floor" aria-hidden="true"></span><header class="hd"><h1>Ceci n'est pas une shelf</h1></header><label class="q"><span>What are you holding?</span><input type="search" readonly value="{{q}}"></label><div class="exs"><sc-for list="{{ex}}" as="e" hint-placeholder-count="3"><button type="button" class="{{e.cls}}" onClick="{{e.go}}" aria-pressed="{{e.on}}">{{e.label}}</button></sc-for></div><section class="v" aria-live="polite"><span class="apple" aria-hidden="true"></span><span class="shadow" aria-hidden="true"></span><p class="big">{{big}}</p><p class="line">{{line}}</p></section><section class="rec" aria-label="Recently added"><h2>Recently added</h2><ul class="list"><sc-for list="{{items}}" as="it" hint-placeholder-count="5"><li><span>{{it.name}}</span><span class="ty">{{it.type}}</span></li></sc-for></ul></section><nav class="nav" aria-label="Main"><button type="button" aria-current="page">Check</button><button type="button">Shelf</button><button type="button">Add</button><button type="button">Settings</button></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'missing' }; }
+  renderVals() {
+    const k = this.state.k;
+    const V = { own: { q: 'jujutsu kaizen 8', big: 'You have it.', line: 'Volume 8 is on your shelf.' }, missing: { q: 'jjk 7', big: 'Not yet.', line: 'Volume 7 is missing from your run.' }, wish: { q: 'jujutsu 9', big: 'On your wishlist.', line: 'Pay at most 12 €.' } };
+    const M = {"own":"","missing":"","wish":""};
+    return {
+      root: 'scr k-' + k, k, q: V[k].q, big: V[k].big, line: V[k].line, mark: M[k],
+      words: V[k].big.split(' ').map((t) => ({ t })),
+      ex: ['own', 'missing', 'wish'].map((x) => ({ label: V[x].q, on: k === x, cls: k === x ? 'ex on' : 'ex', go: () => this.setState({ k: x }) })),
+      items: [['Jujutsu Kaisen, vol. 8', 'Manga'], ['Satoru Gojo', 'Figure'], ['Pochita', 'Funko Pop'], ['Hounds of Love', 'CD'], ['Piranesi', 'Book']].map(([name, type]) => ({ name, type })),
+    };
+  }
+}
+</script>
+</body>
+</html>

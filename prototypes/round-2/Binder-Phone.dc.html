@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Binder on the phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{transition:transform 420ms cubic-bezier(.3,.7,.2,1)}
+.pocket:focus-visible,.tab:focus-visible,.act:focus-visible{outline:3px solid #ffcf5a;outline-offset:3px}
+.tabs{scrollbar-width:none}
+@media (prefers-reduced-motion: reduce){.card{transition:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#141a2b;color:#eef0f7;font-family:Manrope, sans-serif;overflow:hidden">
+  <header style="padding:20px 18px 0;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h1 style="margin:0;font-family:Unbounded, sans-serif;font-weight:800;font-size:22px">Shelf</h1>
+      <button class="act" type="button" aria-label="Search" style="width:44px;height:44px;border-radius:12px;border:1px solid #3a4565;background:transparent;color:#eef0f7;cursor:pointer;display:flex;align-items:center;justify-content:center">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      </button>
+    </div>
+    <nav class="tabs" aria-label="Dividers" style="display:flex;gap:6px;overflow-x:auto">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+        <button class="tab" type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">{{t.name}}</button>
+      </sc-for>
+    </nav>
+  </header>
+
+  <main style="flex:1;min-height:0;padding:16px 14px 0">
+    <section aria-label="Binder page 1" style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px;padding:14px;background:#1c2439;border-radius:14px;box-shadow:0 24px 50px rgb(0 0 0 / 0.45)">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="9">
+        <button class="pocket" type="button" onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.flipped}}" style="height:156px;padding:0;border:0;background:rgb(255 255 255 / 0.07);border-radius:8px;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 0.14);perspective:700px;cursor:pointer;position:relative">
+          <span class="card" style="{{c.cardStyle}}">
+            <span style="{{c.frontStyle}}">
+              <span style="font-size:10px;font-weight:700">{{c.type}}</span>
+              <span style="font-family:Unbounded, sans-serif;font-weight:700;font-size:12px;line-height:1.15">{{c.title}}</span>
+              <span style="margin-top:auto;font-family:Unbounded, sans-serif;font-weight:800;font-size:30px;line-height:1">{{c.big}}</span>
+            </span>
+            <span style="{{c.backStyle}}">
+              <span style="font-family:Unbounded, sans-serif;font-weight:700;font-size:11px;line-height:1.2">{{c.full}}</span>
+              <span style="font-size:11px;line-height:1.4">{{c.meta}}</span>
+            </span>
+          </span>
+          <span aria-hidden="true" style="position:absolute;inset:0;border-radius:8px;background:linear-gradient(125deg, rgb(255 255 255 / 0.16), transparent 40%);pointer-events:none"></span>
+        </button>
+      </sc-for>
+    </section>
+    <p style="margin:14px 4px 0;font-size:14px;line-height:1.5;color:#b4bbd0">Tap a card to flip it. Dashed pocket: a missing volume. Holo foil: still on your wishlist.</p>
+  </main>
+
+  <footer style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px 24px">
+    <button class="act" type="button" style="min-width:104px;height:46px;border-radius:999px;border:1px solid #3a4565;background:transparent;color:#eef0f7;font:600 15px Manrope, sans-serif;cursor:pointer">Previous</button>
+    <span style="font-size:14px;color:#b4bbd0">Page 1 of 4</span>
+    <button class="act" type="button" style="min-width:104px;height:46px;border-radius:999px;border:0;background:#ffcf5a;color:#241a00;font:700 15px Manrope, sans-serif;cursor:pointer">Next</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { flipped: { 'jjk-7': true }, tab: 'Manga' }; }
+
+  renderVals() {
+    const s = this.state;
+    const list = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => ({ id: 'jjk-' + v, type: 'Manga', title: 'Jujutsu Kaisen', big: String(v).padStart(2, '0'), full: 'Jujutsu Kaisen, vol. ' + v, meta: v === 7 ? 'Missing. You own 1 to 6 and 8.' : v === 9 ? 'Wishlist, max 12 €' : 'Gege Akutami. Viz.', kind: v === 7 ? 'empty' : v === 9 ? 'wish' : 'own' }));
+    const cards = list.map((c) => {
+      const flipped = !!s.flipped[c.id];
+      const face = 'position:absolute;inset:5px;box-sizing:border-box;border-radius:6px;padding:9px;display:flex;flex-direction:column;gap:4px;text-align:left;backface-visibility:hidden;-webkit-backface-visibility:hidden;';
+      let front = face + 'background:#2b1f3d;color:#f6efff;';
+      if (c.kind === 'wish') front = face + 'background:linear-gradient(135deg,#ffe08a,#ff9ad5 45%,#9ad8ff);color:#1d1030;';
+      if (c.kind === 'empty') front = face + 'background:transparent;border:2px dashed #ffcf5a;color:#ffcf5a;';
+      return {
+        aria: c.full + (c.kind === 'empty' ? ', missing' : c.kind === 'wish' ? ', on wishlist' : ''), flipped,
+        type: c.kind === 'empty' ? 'Missing' : c.kind === 'wish' ? 'Wishlist' : c.type, title: c.title, big: c.big, full: c.full, meta: c.meta,
+        cardStyle: 'position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(' + (flipped ? 180 : 0) + 'deg)',
+        frontStyle: front, backStyle: face + 'transform:rotateY(180deg);background:#eef0f7;color:#141a2b;',
+        pick: () => this.setState({ flipped: Object.assign({}, s.flipped, { [c.id]: !flipped }) }),
+      };
+    });
+    const tabs = [['Manga', '#ffcf5a', '#241a00'], ['Figures', '#9ad8ff', '#08233a'], ['Pops', '#ff9a6b', '#2d0f02'], ['CDs', '#c9a7ff', '#1e0d3a'], ['Books', '#9be3b8', '#06291a']].map(([n, bg, fg]) => ({
+      name: n, on: s.tab === n, pick: () => this.setState({ tab: n }),
+      style: 'flex:none;min-height:44px;padding:0 16px;border:0;border-radius:10px 10px 0 0;background:' + bg + ';color:' + fg + ';font:700 14px Manrope, sans-serif;cursor:pointer;' + (s.tab === n ? 'transform:translateY(0)' : 'transform:translateY(6px);opacity:0.75'),
+    }));
+    return { cards, tabs };
+  }
+}
+</script>
+</body>
+</html>

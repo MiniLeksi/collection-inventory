@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shop Check on the phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.verdict{animation:slam 240ms cubic-bezier(.2,.9,.3,1.2)}
+@keyframes slam{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
+.q:focus-visible,.ex:focus-visible,.vol:focus-visible,.act:focus-visible{outline:3px solid #0050c8;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.verdict{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#ececE8;color:#000;font-family:Barlow, sans-serif;overflow:hidden">
+  <header style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px 10px">
+    <h1 style="margin:0;font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:24px">Shelf <span style="font-weight:600;color:#555">Shop Check</span></h1>
+    <span style="font-size:13px;font-weight:600;color:#3d3d3d">Works offline</span>
+  </header>
+
+  <section aria-live="polite" style="flex:1;min-height:0;padding:6px 16px 0;display:flex;flex-direction:column;gap:12px">
+    <div class="verdict" key="{{vkey}}" style="{{v.style}}">
+      <span style="font-size:15px;font-weight:700">{{v.kicker}}</span>
+      <span style="font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:76px;line-height:0.92">{{v.big}}</span>
+      <span style="font-size:19px;font-weight:600;line-height:1.3">{{v.line}}</span>
+      <sc-if value="{{v.hasPrice}}" hint-placeholder-val="{{ false }}">
+        <span style="align-self:flex-start;margin-top:4px;padding:6px 12px;background:#000;color:#ffd400;font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:30px">max {{v.price}}</span>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{hasSeries}}" hint-placeholder-val="{{ true }}">
+      <div>
+        <p style="margin:0 0 8px;font-size:14px;font-weight:600;color:#3d3d3d">{{seriesName}}: tap a volume</p>
+        <div style="display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:6px">
+          <sc-for list="{{vols}}" as="c" hint-placeholder-count="9">
+            <button class="vol" type="button" onClick="{{c.pick}}" aria-label="{{c.aria}}" style="{{c.style}}">{{c.n}}</button>
+          </sc-for>
+        </div>
+        <p style="margin:8px 0 0;font-size:13px;color:#3d3d3d">Black: you have it. Yellow: wishlist. Dashed: missing.</p>
+      </div>
+    </sc-if>
+
+    <div style="display:flex;gap:8px;margin-top:auto">
+      <sc-for list="{{actions}}" as="a" hint-placeholder-count="2">
+        <button class="act" type="button" onClick="{{a.go}}" style="{{a.style}}">{{a.label}}</button>
+      </sc-for>
+    </div>
+  </section>
+
+  <footer style="padding:14px 16px 22px;display:flex;flex-direction:column;gap:10px;background:#fff;border-top:2px solid #000">
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">What's in your hand?
+      <input class="q" type="search" value="{{query}}" onInput="{{onQuery}}" autocomplete="off" style="height:56px;box-sizing:border-box;border:2px solid #000;border-radius:0;padding:0 14px;font:600 22px Barlow, sans-serif;background:#fff;color:#000">
+    </label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <sc-for list="{{examples}}" as="e" hint-placeholder-count="4">
+        <button class="ex" type="button" onClick="{{e.go}}" style="min-height:44px;padding:0 12px;border:1px solid #6b6b6b;background:#f6f6f3;color:#000;font:500 14px Barlow, sans-serif;cursor:pointer">{{e.q}}</button>
+      </sc-for>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { query: 'jujutsu kaizen 8', owned: { 'Jujutsu Kaisen': [1, 2, 3, 4, 5, 6, 8], 'Chainsaw Man': [1, 2, 3], Frieren: [1, 2] }, wish: { 'Jujutsu Kaisen': { 9: '12 €' } }, n: 0 }; }
+
+  find(q) {
+    const series = ['Jujutsu Kaisen', 'Chainsaw Man', 'Frieren'];
+    const alias = { jjk: 'Jujutsu Kaisen', csm: 'Chainsaw Man' };
+    const dist = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
+    const m = q.trim().toLowerCase().match(/^(.*?)\s*(?:vol\.?\s*)?(\d+)?$/);
+    const text = (m && m[1]) || '';
+    const vol = m && m[2] ? Number(m[2]) : null;
+    if (!text) return null;
+    const words = text.split(/\s+/);
+    const hit = alias[text] || series.find((s) => {
+      const sw = s.toLowerCase().split(/\s+/);
+      return words.every((w) => sw.some((h) => h.startsWith(w) || (w.length >= 5 && dist(w, h) <= Math.floor(w.length / 5))));
+    });
+    return { series: hit || null, vol, text };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const f = this.find(s.query);
+    const own = f && f.series ? s.owned[f.series] || [] : [];
+    const wish = f && f.series ? s.wish[f.series] || {} : {};
+    let v; let kind;
+    if (!f) { kind = 'idle'; v = { kicker: 'Shop Check', big: 'Type it in.', line: 'A name, a typo is fine, then the volume number.' }; }
+    else if (!f.series) { kind = 'none'; v = { kicker: '“' + f.text + '”', big: 'Not in your collection.', line: 'Nothing close to this on your shelves or your wishlist.' }; }
+    else if (f.vol === null) { kind = 'series'; v = { kicker: f.series, big: 'You collect this.', line: 'You have ' + own.length + ' volumes. Which one is in your hand?' }; }
+    else if (own.includes(f.vol)) { kind = 'own'; v = { kicker: f.series + ', vol. ' + f.vol, big: 'You have it.', line: 'Put it back. It is on your shelf already.' }; }
+    else if (wish[f.vol]) { kind = 'wish'; v = { kicker: f.series + ', vol. ' + f.vol, big: 'On your wishlist.', line: 'Buy it if the price is right:', hasPrice: true, price: wish[f.vol] }; }
+    else { kind = 'missing'; v = { kicker: f.series + ', vol. ' + f.vol, big: 'Not yet.', line: f.vol > Math.max(...own) + 1 ? 'Careful: it is ahead of what you have.' : 'This one is missing from your run.' }; }
+    const tone = { idle: 'background:#fff;color:#000;border:2px solid #000', none: 'background:#fff;color:#000;border:2px dashed #000', series: 'background:#fff;color:#000;border:2px solid #000', own: 'background:#b3261e;color:#fff;border:2px solid #b3261e', wish: 'background:#ffd400;color:#000;border:2px solid #000', missing: 'background:#000;color:#ffd400;border:2px solid #000' }[kind];
+    v.style = 'box-sizing:border-box;min-height:300px;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;' + tone;
+    const max = f && f.series ? Math.max(9, ...own, ...Object.keys(wish).map(Number)) : 0;
+    const vols = [];
+    for (let n = 1; n <= Math.min(max, 12); n++) {
+      const st = own.includes(n) ? 'own' : wish[n] ? 'wish' : 'gap';
+      const cur = f && f.vol === n;
+      vols.push({ n: String(n), aria: 'Volume ' + n + ', ' + (st === 'own' ? 'you have it' : st === 'wish' ? 'on wishlist' : 'missing'), pick: () => this.setState({ query: f.series.toLowerCase() + ' ' + n, n: s.n + 1 }),
+        style: 'height:44px;font:800 20px "Barlow Condensed", sans-serif;cursor:pointer;' + (st === 'own' ? 'background:#000;color:#fff;border:2px solid #000' : st === 'wish' ? 'background:#ffd400;color:#000;border:2px solid #000' : 'background:transparent;color:#000;border:2px dashed #555') + (cur ? ';box-shadow:0 0 0 3px #ececE8, 0 0 0 6px #0050c8' : '') });
+    }
+    const set = (patch) => this.setState(Object.assign({ n: s.n + 1 }, patch));
+    const btn = (primary) => 'flex:1;min-height:52px;font:700 17px Barlow, sans-serif;cursor:pointer;' + (primary ? 'background:#000;color:#fff;border:2px solid #000' : 'background:transparent;color:#000;border:2px solid #000');
+    let actions = [];
+    if (kind === 'missing') actions = [
+      { label: 'I am buying it', style: btn(true), go: () => set({ owned: Object.assign({}, s.owned, { [f.series]: own.concat([f.vol]).sort((a, b) => a - b) }) }) },
+      { label: 'Add to wishlist', style: btn(false), go: () => set({ wish: Object.assign({}, s.wish, { [f.series]: Object.assign({}, wish, { [f.vol]: 'any price' }) }) }) }];
+    if (kind === 'wish') actions = [{ label: 'Bought it', style: btn(true), go: () => { const w = Object.assign({}, wish); delete w[f.vol]; set({ owned: Object.assign({}, s.owned, { [f.series]: own.concat([f.vol]).sort((a, b) => a - b) }), wish: Object.assign({}, s.wish, { [f.series]: w }) }); } }];
+    if (kind === 'none') actions = [{ label: 'Add it to my shelf', style: btn(true), go: () => {} }, { label: 'Wishlist', style: btn(false), go: () => {} }];
+    return {
+      query: s.query, vkey: kind + s.n, v,
+      onQuery: (e) => this.setState({ query: e.target.value, n: s.n + 1 }),
+      hasSeries: !!(f && f.series), seriesName: f && f.series ? f.series : '', vols, actions,
+      examples: ['jujutsu kaizen 8', 'jjk 7', 'jujutsu 9', 'chainsw man 4', 'berserk 1'].map((q) => ({ q, go: () => this.setState({ query: q, n: s.n + 1 }) })),
+    };
+  }
+}
+</script>
+</body>
+</html>

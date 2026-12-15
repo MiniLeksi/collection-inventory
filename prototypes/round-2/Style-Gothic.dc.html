@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gothic cathedral: arch and rose window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&amp;family=Cormorant+Garamond:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}.scr{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}button{cursor:pointer;font:inherit}.q{display:flex;flex-direction:column;gap:6px}.q input{font:inherit;border-radius:0}.exs{display:flex;gap:8px}.ex{min-height:44px;padding:0 12px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:baseline}.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nav button{height:60px;border:0;background:transparent}@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.scr{background:#0a0708;color:#eadfc8;font-family:"Cormorant Garamond",serif;padding:22px 22px 0}.hd h1{margin:0;font-family:UnifrakturCook,cursive;font-size:44px;text-align:center;color:#eadfc8}.q{margin-top:10px;font-size:16px;font-weight:600}.q input{height:46px;border:1px solid #8a6d3b;background:#140e0f;color:#eadfc8;padding:0 12px;font-size:20px;font-weight:600}.exs{margin-top:10px}.ex{flex:1;border:1px solid #8a6d3b;border-radius:22px 22px 2px 2px;background:transparent;color:#d6c7a6;font-size:15px;font-weight:600}.ex.on{background:#6e0f1b;color:#fff;border-color:#c9a45c}.v{margin:18px auto 0;width:270px;height:300px;box-sizing:border-box;border:2px solid #8a6d3b;border-radius:135px 135px 4px 4px / 150px 150px 4px 4px;display:flex;flex-direction:column;align-items:center;padding:22px 16px 0;text-align:center;background:linear-gradient(#140e0f,#0a0708)}.rose{width:120px;height:120px;border-radius:50%;border:3px solid #8a6d3b;background:repeating-conic-gradient(#7a0f1d 0 15deg,#1f3d7a 15deg 30deg,#b8862b 30deg 45deg);transition:filter 500ms,transform 900ms;box-shadow:0 0 40px rgb(122 15 29 / .6)}.k-own .rose{transform:rotate(45deg)}.k-missing .rose{filter:grayscale(1) brightness(.5);box-shadow:none}.k-wish .rose{filter:hue-rotate(200deg);transform:rotate(-30deg)}.big{margin:16px 0 0;font-size:32px;font-weight:700;line-height:1.05}.line{margin:6px 0 0;font-size:17px;color:#d6c7a6}.rec{margin-top:16px}.rec h2{margin:0;font-size:19px;font-weight:700;border-bottom:3px double #8a6d3b;padding-bottom:4px}.list li{padding:6px 0;font-size:17px;border-bottom:1px solid #2c2020}.ty{font-size:14px;color:#c2b391}.nav{margin:auto -22px 0;border-top:1px solid #8a6d3b}.nav button{color:#c2b391;font-size:17px;font-weight:600}.nav [aria-current]{color:#fff;background:#3a0a12}button:focus-visible{outline:2px solid #c9a45c;outline-offset:2px}
+</style>
+</helmet>
+<div class="{{root}}">
+<header class="hd"><h1>Shelf</h1></header><label class="q"><span>Seek a volume</span><input type="search" readonly value="{{q}}"></label><div class="exs"><sc-for list="{{ex}}" as="e" hint-placeholder-count="3"><button type="button" class="{{e.cls}}" onClick="{{e.go}}" aria-pressed="{{e.on}}">{{e.label}}</button></sc-for></div><section class="v" aria-live="polite"><span class="rose" aria-hidden="true"></span><p class="big">{{big}}</p><p class="line">{{line}}</p></section><section class="rec" aria-label="Recently added"><h2>Lately added</h2><ul class="list"><sc-for list="{{items}}" as="it" hint-placeholder-count="5"><li><span>{{it.name}}</span><span class="ty">{{it.type}}</span></li></sc-for></ul></section><nav class="nav" aria-label="Main"><button type="button" aria-current="page">Check</button><button type="button">Shelf</button><button type="button">Add</button><button type="button">Settings</button></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'missing' }; }
+  renderVals() {
+    const k = this.state.k;
+    const V = { own: { q: 'jujutsu kaizen 8', big: 'You have it.', line: 'Volume 8 is on your shelf.' }, missing: { q: 'jjk 7', big: 'Not yet.', line: 'Volume 7 is missing from your run.' }, wish: { q: 'jujutsu 9', big: 'On your wishlist.', line: 'Pay at most 12 €.' } };
+    const M = {"own":"","missing":"","wish":""};
+    return {
+      root: 'scr k-' + k, k, q: V[k].q, big: V[k].big, line: V[k].line, mark: M[k],
+      words: V[k].big.split(' ').map((t) => ({ t })),
+      ex: ['own', 'missing', 'wish'].map((x) => ({ label: V[x].q, on: k === x, cls: k === x ? 'ex on' : 'ex', go: () => this.setState({ k: x }) })),
+      items: [['Jujutsu Kaisen, vol. 8', 'Manga'], ['Satoru Gojo', 'Figure'], ['Pochita', 'Funko Pop'], ['Hounds of Love', 'CD'], ['Piranesi', 'Book']].map(([name, type]) => ({ name, type })),
+    };
+  }
+}
+</script>
+</body>
+</html>

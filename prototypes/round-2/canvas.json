@@ -1,0 +1,239 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-15T18:32:21Z"
+  },
+  "title": "Shelf prototypes, round 2",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "flows",
+      "name": "Ways to use it"
+    },
+    {
+      "id": "styles",
+      "name": "Art styles"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Bookcase: laptop",
+      "is_interactive": true
+    },
+    "Bookcase-Phone.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Bookcase: phone",
+      "is_interactive": true
+    },
+    "ShopCheck-Phone.dc.html": {
+      "x": 0,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Shop Check: phone",
+      "is_interactive": true
+    },
+    "ShopCheck-Laptop.dc.html": {
+      "x": 470,
+      "y": 1290,
+      "w": 1280,
+      "h": 800,
+      "title": "Shop Check: laptop",
+      "is_interactive": true
+    },
+    "Binder-Laptop.dc.html": {
+      "x": 0,
+      "y": 2580,
+      "w": 1280,
+      "h": 800,
+      "title": "Binder: laptop",
+      "is_interactive": true
+    },
+    "Binder-Phone.dc.html": {
+      "x": 1360,
+      "y": 2580,
+      "w": 390,
+      "h": 844,
+      "title": "Binder: phone",
+      "is_interactive": true
+    },
+    "Style-Minimal.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Minimalism, after Dieter Rams",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Bauhaus.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Bauhaus",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Pop.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Pop art: comic panels",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Tech.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "High-end tech: glass and a ring gauge",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Luxe.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Luxury: oxblood and gold",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Gothic.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Gothic cathedral: arch and rose window",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Romantic.dc.html": {
+      "x": 0,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Romanticism: sea of fog",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Cubism.dc.html": {
+      "x": 470,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Cubism: broken planes",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Surreal.dc.html": {
+      "x": 940,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Surrealism: the floating apple",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Serbian.dc.html": {
+      "x": 1410,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Serbian: Pirot kilim",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Japanese.dc.html": {
+      "x": 1880,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Japanese: woodblock waves and a seal",
+      "page": "styles",
+      "is_interactive": true
+    },
+    "Style-Abstract.dc.html": {
+      "x": 2350,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Abstraction: colour fields, after Rothko",
+      "page": "styles",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Bookcase-Phone.dc.html",
+    "ShopCheck-Phone.dc.html",
+    "ShopCheck-Laptop.dc.html",
+    "Binder-Laptop.dc.html",
+    "Binder-Phone.dc.html",
+    "Style-Minimal.dc.html",
+    "Style-Bauhaus.dc.html",
+    "Style-Pop.dc.html",
+    "Style-Tech.dc.html",
+    "Style-Luxe.dc.html",
+    "Style-Gothic.dc.html",
+    "Style-Romantic.dc.html",
+    "Style-Cubism.dc.html",
+    "Style-Surreal.dc.html",
+    "Style-Serbian.dc.html",
+    "Style-Japanese.dc.html",
+    "Style-Abstract.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "text": "D. Bookcase: browse your shelves, gaps are missing volumes",
+      "kind": "title1",
+      "maxW": 1750
+    },
+    "t2": {
+      "x": 0,
+      "y": 990,
+      "text": "E. Shop Check: one big answer in the aisle",
+      "kind": "title1",
+      "maxW": 1750
+    },
+    "t3": {
+      "x": 0,
+      "y": 2280,
+      "text": "F. Binder: pockets, pages, and cards that flip",
+      "kind": "title1",
+      "maxW": 1750
+    },
+    "s1": {
+      "x": 0,
+      "y": -300,
+      "text": "Twelve art styles, one screen: Shop Check plus your shelf",
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "styles"
+    },
+    "s2": {
+      "x": 0,
+      "y": 990,
+      "text": "Painting, places and pure shape",
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "styles"
+    }
+  },
+  "designSystems": []
+}

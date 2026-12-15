@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Binder on the laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{transition:transform 420ms cubic-bezier(.3,.7,.2,1)}
+.pocket:hover .card{transform:translateY(-4px)}
+.pocket:focus-visible,.tab:focus-visible,.act:focus-visible,.q:focus-visible{outline:3px solid #ffcf5a;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.card{transition:none}}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#141a2b;color:#eef0f7;font-family:Manrope, sans-serif;overflow:hidden">
+  <header style="display:flex;align-items:center;gap:24px;padding:18px 40px">
+    <h1 style="margin:0;font-family:Unbounded, sans-serif;font-weight:800;font-size:24px">Shelf</h1>
+    <label style="display:flex;align-items:center;gap:10px;font-size:14px;color:#b4bbd0">Find a card
+      <input class="q" type="search" placeholder="pochta" style="width:300px;height:44px;border-radius:12px;border:1px solid #3a4565;background:#1c2439;color:#eef0f7;padding:0 14px;font:inherit;font-size:15px">
+    </label>
+    <span style="margin-left:auto;font-size:14px;color:#b4bbd0">Click a card to flip it</span>
+  </header>
+
+  <div style="flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start;gap:0;padding:4px 40px 30px">
+    <sc-for list="{{pages}}" as="pg" hint-placeholder-count="2">
+      <section aria-label="{{pg.label}}" style="{{pg.style}}">
+        <sc-for list="{{pg.cards}}" as="c" hint-placeholder-count="9">
+          <button class="pocket" type="button" onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.flipped}}" style="width:140px;height:186px;padding:0;border:0;background:rgb(255 255 255 / 0.07);border-radius:8px;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 0.14);perspective:800px;cursor:pointer;position:relative">
+            <span class="card" style="{{c.cardStyle}}">
+              <span style="{{c.frontStyle}}">
+                <span style="font-size:11px;font-weight:700">{{c.type}}</span>
+                <span style="font-family:Unbounded, sans-serif;font-weight:700;font-size:15px;line-height:1.15">{{c.title}}</span>
+                <span style="margin-top:auto;font-family:Unbounded, sans-serif;font-weight:800;font-size:40px;line-height:1">{{c.big}}</span>
+              </span>
+              <span style="{{c.backStyle}}">
+                <span style="font-family:Unbounded, sans-serif;font-weight:700;font-size:12px;line-height:1.2">{{c.full}}</span>
+                <span style="font-size:12px;line-height:1.45">{{c.meta}}</span>
+                <span style="margin-top:auto;font-size:12px;font-weight:800">{{c.status}}</span>
+              </span>
+            </span>
+            <span aria-hidden="true" style="position:absolute;inset:0;border-radius:8px;background:linear-gradient(125deg, rgb(255 255 255 / 0.16), transparent 40%);pointer-events:none"></span>
+          </button>
+        </sc-for>
+      </section>
+    </sc-for>
+    <nav aria-label="Dividers" style="display:flex;flex-direction:column;gap:8px;padding-top:26px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+        <button class="tab" type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">{{t.name}}</button>
+      </sc-for>
+    </nav>
+  </div>
+
+  <footer style="display:flex;justify-content:center;align-items:center;gap:20px;padding:0 0 24px">
+    <button class="act" type="button" style="min-width:120px;height:44px;border-radius:999px;border:1px solid #3a4565;background:transparent;color:#eef0f7;font:600 15px Manrope, sans-serif;cursor:pointer">Previous page</button>
+    <span style="font-size:14px;color:#b4bbd0">Pages 1 and 2 of 3</span>
+    <button class="act" type="button" style="min-width:120px;height:44px;border-radius:999px;border:0;background:#ffcf5a;color:#241a00;font:700 15px Manrope, sans-serif;cursor:pointer">Next page</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { flipped: { 'jjk-9': true }, tab: 'Manga' }; }
+
+  renderVals() {
+    const s = this.state;
+    const jjk = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => ({ id: 'jjk-' + v, type: 'Manga', title: 'Jujutsu Kaisen', big: String(v).padStart(2, '0'), full: 'Jujutsu Kaisen, vol. ' + v, meta: 'Gege Akutami. Viz. English edition.', kind: v === 7 ? 'empty' : v === 9 ? 'wish' : 'own', bg: '#2b1f3d', fg: '#f6efff', price: 'max 12 €' }));
+    const right = [
+      { id: 'gojo', type: 'Figure', title: 'Satoru Gojo', big: 'FIG', full: 'Satoru Gojo figure', meta: 'Series Jujutsu Kaisen. Good Smile Company.', kind: 'own', bg: '#dfe6fb', fg: '#14204d' },
+      ...[1, 2, 3].map((v) => ({ id: 'csm-' + v, type: 'Manga', title: 'Chainsaw Man', big: String(v).padStart(2, '0'), full: 'Chainsaw Man, vol. ' + v, meta: 'Tatsuki Fujimoto. Viz.', kind: 'own', bg: '#f1e9dc', fg: '#1a1410' })),
+      { id: 'pochita', type: 'Funko Pop', title: 'Pochita', big: 'POP', full: 'Pochita, no. 1679', meta: 'Series Chainsaw Man. Funko.', kind: 'own', bg: '#f08a3c', fg: '#2a1406' },
+      ...[1, 2].map((v) => ({ id: 'fr-' + v, type: 'Manga', title: 'Frieren', big: String(v).padStart(2, '0'), full: 'Frieren, vol. ' + v, meta: 'Kanehito Yamada. Viz.', kind: 'own', bg: '#cfe3dc', fg: '#0f2620' })),
+      { id: 'add-1', kind: 'add' }, { id: 'add-2', kind: 'add' },
+    ];
+    const card = (c) => {
+      const flipped = !!s.flipped[c.id];
+      const face = 'position:absolute;inset:6px;box-sizing:border-box;border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;backface-visibility:hidden;-webkit-backface-visibility:hidden;';
+      let front = face + 'background:' + c.bg + ';color:' + c.fg + ';';
+      let back = face + 'transform:rotateY(180deg);background:#eef0f7;color:#141a2b;';
+      if (c.kind === 'wish') front = face + 'background:linear-gradient(135deg,#ffe08a,#ff9ad5 45%,#9ad8ff);color:#1d1030;';
+      if (c.kind === 'empty') front = face + 'background:transparent;border:2px dashed #ffcf5a;color:#ffcf5a;';
+      if (c.kind === 'add') front = face + 'background:transparent;border:2px dashed #4b5677;color:#b4bbd0;align-items:center;justify-content:center;';
+      return {
+        aria: c.kind === 'empty' ? 'Empty pocket: volume 7 is missing' : c.kind === 'add' ? 'Empty pocket: add an item' : c.full + (c.kind === 'wish' ? ', on wishlist' : ''),
+        flipped, type: c.kind === 'add' ? '' : c.kind === 'empty' ? 'Missing' : c.kind === 'wish' ? 'Wishlist' : c.type,
+        title: c.kind === 'add' ? 'Add a card' : c.title || '', big: c.kind === 'add' ? '+' : c.big || '',
+        full: c.full || 'Empty pocket', meta: c.kind === 'empty' ? 'You own 1 to 6 and 8.' : c.kind === 'wish' ? 'Holo foil: you still want it.' : c.meta || '',
+        status: c.kind === 'wish' ? 'Wishlist, ' + c.price : c.kind === 'empty' ? 'Not on your shelf' : 'In your binder',
+        cardStyle: 'position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(' + (flipped && c.kind !== 'add' ? 180 : 0) + 'deg)',
+        frontStyle: front, backStyle: back,
+        pick: () => this.setState({ flipped: Object.assign({}, s.flipped, { [c.id]: !flipped }) }),
+      };
+    };
+    const pageStyle = (side) => 'display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px;padding:18px;background:#1c2439;box-shadow:0 30px 60px rgb(0 0 0 / 0.45);' + (side === 'l' ? 'border-radius:16px 4px 4px 16px;border-right:3px solid #0d1220' : 'border-radius:4px 16px 16px 4px');
+    const tabs = [['Manga', '#ffcf5a', '#241a00'], ['Figures', '#9ad8ff', '#08233a'], ['Pops', '#ff9a6b', '#2d0f02'], ['CDs', '#c9a7ff', '#1e0d3a'], ['Books', '#9be3b8', '#06291a']].map(([n, bg, fg]) => ({
+      name: n, on: s.tab === n, pick: () => this.setState({ tab: n }),
+      style: 'width:' + (s.tab === n ? 92 : 78) + 'px;min-height:44px;padding:0 12px;border:0;border-radius:0 10px 10px 0;background:' + bg + ';color:' + fg + ';font:700 13px Manrope, sans-serif;text-align:left;cursor:pointer;transition:width 160ms',
+    }));
+    return {
+      pages: [{ label: 'Left page', style: pageStyle('l'), cards: jjk.map(card) }, { label: 'Right page', style: pageStyle('r'), cards: right.map(card) }],
+      tabs,
+    };
+  }
+}
+</script>
+</body>
+</html>

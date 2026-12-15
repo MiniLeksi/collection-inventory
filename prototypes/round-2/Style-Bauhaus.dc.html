@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bauhaus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}.scr{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}button{cursor:pointer;font:inherit}.q{display:flex;flex-direction:column;gap:6px}.q input{font:inherit;border-radius:0}.exs{display:flex;gap:8px}.ex{min-height:44px;padding:0 12px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:baseline}.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nav button{height:60px;border:0;background:transparent}@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.scr{background:#dcdcd6;color:#111;font-family:Jost,sans-serif;padding:24px 24px 0}.hd{display:flex;align-items:center;gap:10px}.hd h1{margin:0 auto 0 0;font-weight:800;font-size:30px}.s1{width:22px;height:22px;background:#d0312d}.s2{width:22px;height:22px;border-radius:50%;background:#1e4fa3}.s3{width:24px;height:22px;background:#e7b416;clip-path:polygon(50% 0,100% 100%,0 100%)}.q{margin-top:26px;font-weight:500;font-size:14px}.q input{height:52px;border:3px solid #111;background:#fff;padding:0 12px;font-size:20px;font-weight:500}.exs{margin-top:10px}.ex{border:3px solid #111;background:transparent;font-weight:700;font-size:14px}.ex.on{background:#111;color:#fff}.v{margin-top:26px;display:grid;grid-template-columns:1fr 150px;gap:16px;align-items:end;min-height:180px}.big{margin:0;font-weight:800;font-size:46px;line-height:.95}.line{margin:10px 0 0;font-size:16px}.shape{width:150px;height:150px;transition:all 300ms cubic-bezier(.3,.7,.2,1)}.k-own .shape{background:#d0312d}.k-missing .shape{background:#1e4fa3;border-radius:50%}.k-wish .shape{background:#e7b416;clip-path:polygon(50% 0,100% 100%,0 100%)}.rec{margin-top:26px}.rec h2{margin:0 0 8px;font-size:15px;font-weight:700}.list li{padding:10px 0 10px 14px;border-bottom:2px solid #111;font-size:16px;position:relative}.list li::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:6px;background:#d0312d}.list li:nth-child(3n+2)::before{background:#1e4fa3}.list li:nth-child(3n)::before{background:#e7b416}.ty{font-size:13px}.nav{margin:auto -24px 0;background:#111}.nav button{color:#fff;font-weight:500}.nav [aria-current]{background:#d0312d;font-weight:700}button:focus-visible{outline:3px solid #1e4fa3;outline-offset:2px}
+</style>
+</helmet>
+<div class="{{root}}">
+<header class="hd"><h1>Shelf</h1><span class="s1"></span><span class="s2"></span><span class="s3"></span></header><label class="q"><span>Check</span><input type="search" readonly value="{{q}}"></label><div class="exs"><sc-for list="{{ex}}" as="e" hint-placeholder-count="3"><button type="button" class="{{e.cls}}" onClick="{{e.go}}" aria-pressed="{{e.on}}">{{e.label}}</button></sc-for></div><section class="v" aria-live="polite"><div><p class="big">{{big}}</p><p class="line">{{line}}</p></div><span class="shape" aria-hidden="true"></span></section><section class="rec" aria-label="Recently added"><h2>Recently added</h2><ul class="list"><sc-for list="{{items}}" as="it" hint-placeholder-count="5"><li><span>{{it.name}}</span><span class="ty">{{it.type}}</span></li></sc-for></ul></section><nav class="nav" aria-label="Main"><button type="button" aria-current="page">Check</button><button type="button">Shelf</button><button type="button">Add</button><button type="button">Settings</button></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'missing' }; }
+  renderVals() {
+    const k = this.state.k;
+    const V = { own: { q: 'jujutsu kaizen 8', big: 'You have it.', line: 'Volume 8 is on your shelf.' }, missing: { q: 'jjk 7', big: 'Not yet.', line: 'Volume 7 is missing from your run.' }, wish: { q: 'jujutsu 9', big: 'On your wishlist.', line: 'Pay at most 12 €.' } };
+    const M = {"own":"","missing":"","wish":""};
+    return {
+      root: 'scr k-' + k, k, q: V[k].q, big: V[k].big, line: V[k].line, mark: M[k],
+      words: V[k].big.split(' ').map((t) => ({ t })),
+      ex: ['own', 'missing', 'wish'].map((x) => ({ label: V[x].q, on: k === x, cls: k === x ? 'ex on' : 'ex', go: () => this.setState({ k: x }) })),
+      items: [['Jujutsu Kaisen, vol. 8', 'Manga'], ['Satoru Gojo', 'Figure'], ['Pochita', 'Funko Pop'], ['Hounds of Love', 'CD'], ['Piranesi', 'Book']].map(([name, type]) => ({ name, type })),
+    };
+  }
+}
+</script>
+</body>
+</html>

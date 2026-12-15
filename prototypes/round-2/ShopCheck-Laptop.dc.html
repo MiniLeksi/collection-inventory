@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shop Check planning on the laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tag{transition:transform 180ms ease-out}
+.tag:hover{transform:rotate(-1.5deg)}
+.q:focus-visible,.tick:focus-visible,.act:focus-visible{outline:3px solid #0050c8;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.tag{transition:none}.tag:hover{transform:none}}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#ececE8;color:#000;font-family:Barlow, sans-serif;overflow:hidden">
+  <header style="display:flex;align-items:center;gap:28px;padding:20px 40px;background:#fff;border-bottom:2px solid #000">
+    <h1 style="margin:0;font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:30px">Shelf <span style="font-weight:600;color:#555">Shop Check</span></h1>
+    <nav aria-label="Main" style="display:flex;gap:6px">
+      <a href="#" style="padding:10px 14px;color:#000;font-weight:600;text-decoration:none">Collection</a>
+      <a href="#" aria-current="page" style="padding:10px 14px;color:#000;font-weight:700;text-decoration:none;box-shadow:inset 0 -4px 0 #ffd400">Shopping list</a>
+      <a href="#" style="padding:10px 14px;color:#000;font-weight:600;text-decoration:none">Settings</a>
+    </nav>
+    <span style="margin-left:auto;font-size:14px;font-weight:600;color:#3d3d3d">Synced to your phone a minute ago</span>
+  </header>
+
+  <div style="flex:1;min-height:0;display:flex;gap:40px;padding:32px 40px">
+    <section aria-labelledby="chk" style="width:470px;flex:none;display:flex;flex-direction:column;gap:16px">
+      <h2 id="chk" style="margin:0;font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:34px">Quick check</h2>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600">Name and volume, typos are fine
+        <input class="q" type="search" value="{{query}}" onInput="{{onQuery}}" style="height:60px;box-sizing:border-box;border:2px solid #000;border-radius:0;padding:0 16px;font:600 24px Barlow, sans-serif;background:#fff;color:#000">
+      </label>
+      <div aria-live="polite" style="{{v.style}}">
+        <span style="font-size:16px;font-weight:700">{{v.kicker}}</span>
+        <span style="font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:84px;line-height:0.92">{{v.big}}</span>
+        <span style="font-size:20px;font-weight:600;line-height:1.3">{{v.line}}</span>
+      </div>
+      <p style="margin:0;font-size:15px;line-height:1.55;color:#3d3d3d">The same check sits on your phone, full screen, for the shop. It works without signal.</p>
+    </section>
+
+    <section aria-labelledby="list" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;align-items:baseline;gap:16px">
+        <h2 id="list" style="margin:0;font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:34px">Before you go</h2>
+        <span style="font-size:16px;font-weight:600;color:#3d3d3d">{{left}}</span>
+        <button class="act" type="button" style="margin-left:auto;min-height:44px;padding:0 18px;border:2px solid #000;background:#fff;color:#000;font:700 15px Barlow, sans-serif;cursor:pointer">Print the list</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:18px">
+        <sc-for list="{{tags}}" as="t" hint-placeholder-count="6">
+          <article class="tag" style="{{t.style}}">
+            <span aria-hidden="true" style="position:absolute;top:14px;right:16px;width:14px;height:14px;border-radius:50%;background:#ececE8;border:2px solid #000"></span>
+            <span style="font-size:14px;font-weight:700">{{t.why}}</span>
+            <h3 style="margin:0;font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:30px;line-height:1">{{t.title}}</h3>
+            <span style="font-size:15px;font-weight:600">{{t.sub}}</span>
+            <span style="margin-top:auto;font-family:'Barlow Condensed', sans-serif;font-weight:800;font-size:40px;line-height:1">{{t.price}}</span>
+            <label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:700;cursor:pointer">
+              <input class="tick" type="checkbox" checked="{{t.done}}" onChange="{{t.toggle}}" style="width:22px;height:22px;accent-color:#000">Got it
+            </label>
+          </article>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { query: 'jjk 7', done: { 'csm-4': true } }; }
+
+  renderVals() {
+    const s = this.state;
+    const list = [
+      { id: 'jjk-9', why: 'On your wishlist', title: 'Jujutsu Kaisen', sub: 'Volume 9', price: 'max 12 €', wish: true },
+      { id: 'jjk-7', why: 'Missing from your run', title: 'Jujutsu Kaisen', sub: 'Volume 7', price: 'any price', wish: false },
+      { id: 'csm-4', why: 'Next in the series', title: 'Chainsaw Man', sub: 'Volume 4', price: 'max 9 €', wish: true },
+      { id: 'fr-3', why: 'Next in the series', title: 'Frieren', sub: 'Volume 3', price: 'max 10 €', wish: true },
+      { id: 'pop', why: 'On your wishlist', title: 'Makima', sub: 'Funko Pop no. 1680', price: 'max 18 €', wish: true },
+      { id: 'cd', why: 'On your wishlist', title: 'Blue', sub: 'CD by Joni Mitchell', price: 'max 15 €', wish: true },
+    ];
+    const tags = list.map((t) => {
+      const done = !!s.done[t.id];
+      return Object.assign({}, t, { done, toggle: () => this.setState({ done: Object.assign({}, s.done, { [t.id]: !done }) }),
+        style: 'position:relative;box-sizing:border-box;height:236px;padding:18px 20px 10px;display:flex;flex-direction:column;gap:4px;border:2px solid #000;' + (t.wish ? 'background:#ffd400;' : 'background:#fff;border-style:dashed;') + (done ? 'opacity:0.45;text-decoration:line-through' : '') });
+    });
+    const q = s.query.trim().toLowerCase();
+    const m = q.match(/^(.*?)\s*(\d+)?$/);
+    const name = /^(jjk|juj)/.test(q) ? 'Jujutsu Kaisen' : /^(csm|chain)/.test(q) ? 'Chainsaw Man' : /^fri/.test(q) ? 'Frieren' : null;
+    const vol = m && m[2] ? Number(m[2]) : null;
+    const owned = { 'Jujutsu Kaisen': [1, 2, 3, 4, 5, 6, 8], 'Chainsaw Man': [1, 2, 3], Frieren: [1, 2] };
+    let v;
+    if (!q) v = { kicker: 'Quick check', big: 'Type it in.', line: 'A name, then the volume.', tone: 'background:#fff;color:#000' };
+    else if (!name) v = { kicker: '“' + s.query + '”', big: 'Not in your collection.', line: 'Nothing close on your shelves or wishlist.', tone: 'background:#fff;color:#000;border-style:dashed' };
+    else if (vol === null) v = { kicker: name, big: 'You collect this.', line: 'Add a volume number.', tone: 'background:#fff;color:#000' };
+    else if (owned[name].includes(vol)) v = { kicker: name + ', vol. ' + vol, big: 'You have it.', line: 'It is on your shelf already.', tone: 'background:#b3261e;color:#fff;border-color:#b3261e' };
+    else if (list.find((t) => t.title === name && t.sub === 'Volume ' + vol && t.wish)) v = { kicker: name + ', vol. ' + vol, big: 'On your wishlist.', line: 'It is on the list on the right.', tone: 'background:#ffd400;color:#000' };
+    else v = { kicker: name + ', vol. ' + vol, big: 'Not yet.', line: 'Missing from your run. It is on the list.', tone: 'background:#000;color:#ffd400' };
+    v.style = 'box-sizing:border-box;min-height:280px;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;border:2px solid #000;' + v.tone;
+    const left = list.filter((t) => !s.done[t.id]).length;
+    return { query: s.query, onQuery: (e) => this.setState({ query: e.target.value }), v, tags, left: left + ' of ' + list.length + ' still to find' };
+  }
+}
+</script>
+</body>
+</html>

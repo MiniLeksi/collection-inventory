@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bookcase on the laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e7b94a}a:hover{color:#f3d27e}
+.spine{transition:transform 220ms ease-out, box-shadow 220ms ease-out, opacity 160ms;cursor:pointer}
+.spine:hover{transform:translateY(-6px)}
+.spine:focus-visible,.rail-btn:focus-visible,.act:focus-visible,.search:focus-visible{outline:3px solid #e7b94a;outline-offset:3px}
+.rail-btn:hover{background:#3a4a66}
+.act:hover{filter:brightness(1.08)}
+@media (prefers-reduced-motion: reduce){.spine{transition:none}}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;background:#2d3b52;color:#eef1f6;font-family:Figtree, sans-serif;overflow:hidden">
+
+  <nav aria-label="Shelves" style="width:232px;flex:none;box-sizing:border-box;padding:28px 20px;display:flex;flex-direction:column;gap:22px;background:#253146">
+    <h1 style="margin:0;font-family:Archivo, sans-serif;font-stretch:125%;font-weight:800;font-size:30px;letter-spacing:-0.5px">Shelf</h1>
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#aeb8c8">Find on your shelves
+      <input class="search" type="search" value="{{query}}" onInput="{{onQuery}}" placeholder="Try “jujutsu kaizen”" style="height:44px;border-radius:10px;border:1px solid #4a5b78;background:#2d3b52;color:#eef1f6;padding:0 12px;font:inherit;font-size:15px">
+    </label>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <sc-for list="{{types}}" as="t" hint-placeholder-count="6">
+        <button class="rail-btn" type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">
+          <span>{{t.name}}</span><span style="color:#aeb8c8;font-size:13px">{{t.count}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <p style="margin:auto 0 0;font-size:13px;line-height:1.5;color:#aeb8c8">Tap a spine to pull it out. An empty slot is a volume you don't have yet.</p>
+  </nav>
+
+  <main style="flex:1;min-width:0;box-sizing:border-box;padding:30px 34px;display:flex;flex-direction:column;gap:26px;overflow:hidden">
+    <sc-for list="{{rows}}" as="row" hint-placeholder-count="3">
+      <section aria-label="{{row.title}}" style="{{row.wrapStyle}}">
+        <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:10px">
+          <h2 style="margin:0;font-family:Archivo, sans-serif;font-stretch:110%;font-weight:700;font-size:19px">{{row.title}}</h2>
+          <span style="font-size:13px;color:#aeb8c8">{{row.note}}</span>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:5px;height:186px;padding:0 10px">
+          <sc-for list="{{row.spines}}" as="s" hint-placeholder-count="8">
+            <button class="spine" type="button" onClick="{{s.pick}}" aria-label="{{s.aria}}" style="{{s.style}}">
+              <span style="font-size:11px;font-weight:700;font-family:Archivo, sans-serif">{{s.top}}</span>
+              <span style="{{s.textStyle}}">{{s.text}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div aria-hidden="true" style="height:14px;background:#d6ccbb;border-bottom:5px solid #b7aa93;border-radius:2px;box-shadow:0 10px 18px rgb(10 16 28 / 0.45)"></div>
+      </section>
+    </sc-for>
+  </main>
+
+  <aside aria-label="Pulled out" style="width:360px;flex:none;box-sizing:border-box;padding:30px 28px;background:#eef0f3;color:#1b2230;display:flex;flex-direction:column;gap:18px">
+    <sc-if value="{{isGap}}" hint-placeholder-val="{{ false }}">
+      <div style="height:250px;border:3px dashed #b9892a;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#7a5a17">
+        <span style="font-family:Archivo, sans-serif;font-stretch:125%;font-weight:800;font-size:64px">{{gapVol}}</span>
+        <span style="font-size:15px;font-weight:600">not on your shelf</span>
+      </div>
+      <h2 style="margin:0;font-family:Archivo, sans-serif;font-size:24px;line-height:1.15">Jujutsu Kaisen, vol. {{gapVol}} is missing</h2>
+      <p style="margin:0;font-size:15px;line-height:1.55;color:#4d5869">{{gapText}}</p>
+      <button class="act" type="button" onClick="{{wishGap}}" style="height:48px;border:0;border-radius:10px;background:#2d3b52;color:#fff;font:600 16px Figtree, sans-serif;cursor:pointer">{{gapButton}}</button>
+    </sc-if>
+    <sc-if value="{{isItem}}" hint-placeholder-val="{{ true }}">
+      <div style="{{cover.style}}">
+        <span style="font-size:12px;font-weight:700;letter-spacing:0.5px">{{cover.type}}</span>
+        <span style="font-family:Archivo, sans-serif;font-stretch:115%;font-weight:800;font-size:26px;line-height:1.05">{{cover.title}}</span>
+        <span style="margin-top:auto;font-family:Archivo, sans-serif;font-stretch:125%;font-weight:800;font-size:58px;line-height:1">{{cover.big}}</span>
+      </div>
+      <div>
+        <h2 style="margin:0 0 4px;font-family:Archivo, sans-serif;font-size:24px;line-height:1.15">{{sel.title}}</h2>
+        <p style="margin:0;font-size:15px;color:#4d5869">{{sel.creator}}</p>
+      </div>
+      <span style="{{chipStyle}}">{{sel.chip}}</span>
+      <dl style="margin:0;display:grid;grid-template-columns:96px 1fr;gap:8px 12px;font-size:14px">
+        <sc-for list="{{sel.fields}}" as="f" hint-placeholder-count="3">
+          <dt style="color:#4d5869">{{f.k}}</dt><dd style="margin:0;font-weight:600">{{f.v}}</dd>
+        </sc-for>
+      </dl>
+      <div style="margin-top:auto;display:flex;gap:10px">
+        <sc-if value="{{sel.wish}}" hint-placeholder-val="{{ false }}">
+          <button class="act" type="button" onClick="{{markBought}}" style="flex:1;height:48px;border:0;border-radius:10px;background:#2d3b52;color:#fff;font:600 16px Figtree, sans-serif;cursor:pointer">Mark as bought</button>
+        </sc-if>
+        <button class="act" type="button" style="flex:1;height:48px;border:1px solid #9aa5b5;border-radius:10px;background:transparent;color:#1b2230;font:600 16px Figtree, sans-serif;cursor:pointer">Edit</button>
+      </div>
+    </sc-if>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 'jjk-8', type: 'All', query: '', bought: {}, wished: {} }; }
+
+  data() {
+    const s = this.state;
+    const jjk = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => {
+      if (v === 7) return s.wished[7] ? { id: 'jjk-7', kind: 'wish', type: 'Manga', series: 'Jujutsu Kaisen', title: 'Jujutsu Kaisen, vol. 7', vol: 7, creator: 'Gege Akutami', price: 'max 9 €' } : { id: 'gap-7', kind: 'gap', type: 'Manga', vol: 7 };
+      const wish = v === 9 && !s.bought['jjk-9'];
+      return { id: 'jjk-' + v, kind: wish ? 'wish' : 'vol', type: 'Manga', series: 'Jujutsu Kaisen', title: 'Jujutsu Kaisen, vol. ' + v, vol: v, creator: 'Gege Akutami', bg: '#232a3a', fg: '#f4f1f8', band: '#c2413a', price: wish ? 'max 12 €' : '' };
+    });
+    return [
+      { title: 'Jujutsu Kaisen', note: 'Manga 1 to 9, missing 7, plus a figure', items: jjk.concat([{ id: 'gojo', kind: 'box', type: 'Figure', series: 'Jujutsu Kaisen', title: 'Satoru Gojo', creator: 'Good Smile Company', bg: '#e9ecf5', fg: '#1d2a5c', band: '#4c6fd6' }]) },
+      { title: 'Chainsaw Man and Frieren', note: 'Two series sharing a shelf', items: [1, 2, 3].map((v) => ({ id: 'csm-' + v, kind: 'vol', type: 'Manga', series: 'Chainsaw Man', title: 'Chainsaw Man, vol. ' + v, vol: v, creator: 'Tatsuki Fujimoto', bg: '#ece7dc', fg: '#141414', band: '#d1402f' })).concat([{ id: 'pochita', kind: 'box', type: 'Funko Pop', series: 'Chainsaw Man', title: 'Pochita', creator: 'Funko, no. 1679', bg: '#f08a3c', fg: '#2a1406', band: '#2a1406' }, { id: 'end', kind: 'end' }], [1, 2].map((v) => ({ id: 'fr-' + v, kind: 'vol', type: 'Manga', series: 'Frieren', title: 'Frieren, vol. ' + v, vol: v, creator: 'Kanehito Yamada', bg: '#7fa7a0', fg: '#10201d', band: '#f2efe6' }))) },
+      { title: 'Music and books', note: 'CDs stand thin, books stand tall', items: [
+        { id: 'cd-1', kind: 'cd', type: 'CD', title: 'Hounds of Love', creator: 'Kate Bush', bg: '#b9c3cf', fg: '#16202c', band: '#6c3b8c' },
+        { id: 'cd-2', kind: 'cd', type: 'CD', title: 'In Rainbows', creator: 'Radiohead', bg: '#c8b28a', fg: '#1d170c', band: '#c0392b' },
+        { id: 'end2', kind: 'end' },
+        { id: 'bk-1', kind: 'book', type: 'Book', title: 'Piranesi', creator: 'Susanna Clarke', bg: '#3e6f86', fg: '#f2f6f8', band: '#e7b94a' }] },
+    ];
+  }
+
+  match(item) {
+    const q = this.state.query.trim().toLowerCase();
+    if (!q || !item.title) return true;
+    const hay = (item.title + ' ' + (item.series || '') + ' ' + (item.creator || '')).toLowerCase();
+    if (hay.includes(q)) return true;
+    const dist = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
+    const words = hay.split(/\s+/);
+    return q.split(/\s+/).every((w) => words.some((h) => h.startsWith(w) || (w.length >= 5 && dist(w, h) <= Math.floor(w.length / 5))));
+  }
+
+  spineStyle(it, on, hit) {
+    const lift = on ? 'transform:translateY(-18px) rotate(-3deg);box-shadow:0 18px 26px rgb(8 12 22 / 0.55);' : '';
+    const dim = hit ? '' : 'opacity:0.22;';
+    const base = 'box-sizing:border-box;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;border-radius:3px 3px 1px 1px;font-family:Figtree, sans-serif;' + lift + dim;
+    if (it.kind === 'gap') return base + 'width:40px;height:166px;background:transparent;border:2px dashed #e7b94a;color:#e7b94a;';
+    if (it.kind === 'wish') return base + 'width:40px;height:166px;background:rgb(255 255 255 / 0.06);border:2px solid #aeb8c8;color:#eef1f6;';
+    if (it.kind === 'box') return base + 'width:96px;height:132px;justify-content:space-between;border:0;border-top:8px solid ' + it.band + ';background:' + it.bg + ';color:' + it.fg + ';';
+    if (it.kind === 'cd') return base + 'width:24px;height:150px;padding:8px 0;border:0;border-top:5px solid ' + it.band + ';background:' + it.bg + ';color:' + it.fg + ';';
+    if (it.kind === 'book') return base + 'width:52px;height:178px;border:0;border-top:10px solid ' + it.band + ';background:' + it.bg + ';color:' + it.fg + ';';
+    return base + 'width:40px;height:166px;border:0;border-top:10px solid ' + it.band + ';background:' + it.bg + ';color:' + it.fg + ';';
+  }
+
+  renderVals() {
+    const s = this.state;
+    const rows = this.data();
+    const all = rows.flatMap((r) => r.items).filter((i) => i.kind !== 'end' && i.kind !== 'gap');
+    const counts = { All: all.length };
+    all.forEach((i) => (counts[i.type] = (counts[i.type] || 0) + 1));
+    const types = ['All', 'Manga', 'Figure', 'Funko Pop', 'CD', 'Book'].map((t) => ({
+      name: t === 'All' ? 'Everything' : t === 'CD' ? 'CDs' : t + 's', count: String(counts[t] || 0), on: s.type === t,
+      pick: () => this.setState({ type: t }),
+      style: 'display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:10px;cursor:pointer;font:500 15px Figtree, sans-serif;color:#eef1f6;text-align:left;background:' + (s.type === t ? '#3a4a66' : 'transparent') + ';' + (s.type === t ? 'box-shadow:inset 3px 0 0 #e7b94a;' : ''),
+    }));
+    const view = rows.map((r) => {
+      const shown = r.items.filter((i) => s.type === 'All' || i.type === s.type || i.kind === 'end');
+      const has = shown.some((i) => i.kind !== 'end');
+      return {
+        title: r.title, note: r.note, wrapStyle: has ? '' : 'display:none',
+        spines: shown.filter((i, n, a) => i.kind !== 'end' || (s.type === 'All' && n > 0 && n < a.length - 1)).map((it) => {
+          if (it.kind === 'end') return { aria: 'Bookend', style: 'width:10px;height:120px;flex:none;border:0;background:#8a95a8;border-radius:2px;pointer-events:none', top: '', text: '', textStyle: 'display:none', pick: () => {} };
+          const on = s.sel === it.id;
+          const vertical = 'writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;white-space:nowrap;overflow:hidden;';
+          const text = it.kind === 'gap' ? 'missing' : it.kind === 'wish' ? 'wishlist' : it.kind === 'box' ? it.title : it.kind === 'cd' ? it.title : it.series || it.title;
+          return {
+            aria: it.kind === 'gap' ? 'Volume ' + it.vol + ' is missing' : it.title + (it.kind === 'wish' ? ', on wishlist' : ''),
+            top: it.vol ? String(it.vol) : '', text,
+            textStyle: it.kind === 'box' ? 'font-weight:800;font-size:13px;text-align:center;padding:0 6px;font-family:Archivo, sans-serif' : vertical + 'font-size:' + (it.kind === 'cd' ? '10px' : '13px') + ';font-family:Archivo, sans-serif;font-stretch:' + (it.kind === 'cd' ? '75%' : '90%'),
+            style: this.spineStyle(it, on, this.match(it)),
+            pick: () => this.setState({ sel: it.id }),
+          };
+        }),
+      };
+    });
+    const pickedRaw = rows.flatMap((r) => r.items).find((i) => i.id === s.sel) || rows[0].items[7];
+    const isGap = pickedRaw.kind === 'gap';
+    const it = pickedRaw;
+    const wish = it.kind === 'wish';
+    const fields = [['Type', it.type], ['Series', it.series], ['Volume', it.vol ? String(it.vol) : ''], ['Price', wish ? it.price : '']].filter((f) => f[1]).map((f) => ({ k: f[0], v: f[1] }));
+    return {
+      query: s.query, onQuery: (e) => this.setState({ query: e.target.value }), types, rows: view,
+      isGap, isItem: !isGap, gapVol: '7',
+      gapText: s.wished[7] ? 'It is on your wishlist now, so Shop Check will flag it in the shop.' : 'You own volumes 1 to 6, 8 and 9 is on your wishlist. Add 7 so you remember it in the shop.',
+      gapButton: s.wished[7] ? 'On your wishlist' : 'Add vol. 7 to wishlist',
+      wishGap: () => this.setState({ wished: { 7: true }, sel: 'jjk-7' }),
+      markBought: () => this.setState({ bought: Object.assign({}, s.bought, { [it.id]: true }), wished: it.id === 'jjk-7' ? {} : s.wished }),
+      sel: { title: it.title || '', creator: it.creator || '', chip: wish ? 'On wishlist, ' + it.price : 'On your shelf', wish, fields },
+      chipStyle: 'align-self:flex-start;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:700;' + (wish ? 'background:#fbecc7;color:#5d4310' : 'background:#dce7f7;color:#1d3a66'),
+      cover: { type: it.type || '', title: it.series || it.title || '', big: it.vol ? String(it.vol).padStart(2, '0') : it.type === 'Figure' ? 'FIG' : it.type === 'Funko Pop' ? 'POP' : '', style: 'height:250px;box-sizing:border-box;padding:20px;border-radius:8px;display:flex;flex-direction:column;gap:6px;background:' + (wish ? '#d9dee7' : it.bg || '#232a3a') + ';color:' + (wish ? '#1b2230' : it.fg || '#fff') + ';border-top:12px solid ' + (it.band || '#c2413a') + (wish ? ';outline:2px dashed #7a879b;outline-offset:-8px' : '') },
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bookcase on the phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.spine{transition:transform 220ms ease-out, box-shadow 220ms ease-out;cursor:pointer}
+.sheet{transition:transform 260ms cubic-bezier(.2,.8,.2,1)}
+.spine:focus-visible,.chip:focus-visible,.act:focus-visible,.search:focus-visible{outline:3px solid #e7b94a;outline-offset:3px}
+.rowscroll{scrollbar-width:none}
+@media (prefers-reduced-motion: reduce){.spine,.sheet{transition:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#2d3b52;color:#eef1f6;font-family:Figtree, sans-serif">
+  <header style="padding:22px 18px 12px;display:flex;flex-direction:column;gap:12px;background:#253146">
+    <h1 style="margin:0;font-family:Archivo, sans-serif;font-stretch:125%;font-weight:800;font-size:26px">Shelf</h1>
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#aeb8c8">Find on your shelves
+      <input class="search" type="search" placeholder="Try “chainsw man”" style="height:46px;border-radius:12px;border:1px solid #4a5b78;background:#2d3b52;color:#eef1f6;padding:0 14px;font:inherit;font-size:16px">
+    </label>
+    <div class="rowscroll" style="display:flex;gap:8px;overflow-x:auto">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+        <button class="chip" type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.name}}</button>
+      </sc-for>
+    </div>
+  </header>
+
+  <main style="padding:16px 0 0;display:flex;flex-direction:column;gap:16px">
+    <sc-for list="{{rows}}" as="row" hint-placeholder-count="3">
+      <section aria-label="{{row.title}}">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:0 18px 8px">
+          <h2 style="margin:0;font-family:Archivo, sans-serif;font-stretch:110%;font-weight:700;font-size:17px">{{row.title}}</h2>
+          <span style="font-size:13px;color:#aeb8c8">{{row.note}}</span>
+        </div>
+        <div class="rowscroll" style="display:flex;align-items:flex-end;gap:4px;height:148px;padding:0 18px;overflow-x:auto">
+          <sc-for list="{{row.spines}}" as="s" hint-placeholder-count="8">
+            <button class="spine" type="button" onClick="{{s.pick}}" aria-label="{{s.aria}}" style="{{s.style}}">
+              <span style="font-size:11px;font-weight:700;font-family:Archivo, sans-serif">{{s.top}}</span>
+              <span style="{{s.textStyle}}">{{s.text}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div aria-hidden="true" style="margin:0 10px;height:11px;background:#d6ccbb;border-bottom:4px solid #b7aa93;border-radius:2px;box-shadow:0 8px 14px rgb(10 16 28 / 0.45)"></div>
+      </section>
+    </sc-for>
+  </main>
+
+  <div class="sheet" role="dialog" aria-label="{{sheet.title}}" style="{{sheetStyle}}">
+    <div aria-hidden="true" style="width:44px;height:5px;border-radius:3px;background:#b8c0cc;align-self:center"></div>
+    <div style="display:flex;gap:16px;align-items:flex-start">
+      <div style="{{sheet.coverStyle}}">{{sheet.big}}</div>
+      <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+        <h2 style="margin:0;font-family:Archivo, sans-serif;font-size:21px;line-height:1.15">{{sheet.title}}</h2>
+        <p style="margin:0;font-size:15px;color:#4d5869">{{sheet.sub}}</p>
+        <span style="{{sheet.chipStyle}}">{{sheet.chip}}</span>
+      </div>
+    </div>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:#4d5869">{{sheet.text}}</p>
+    <div style="display:flex;gap:10px;margin-top:auto">
+      <button class="act" type="button" onClick="{{sheet.action}}" style="flex:1;height:50px;border:0;border-radius:12px;background:#2d3b52;color:#fff;font:600 16px Figtree, sans-serif;cursor:pointer">{{sheet.button}}</button>
+      <button class="act" type="button" onClick="{{close}}" style="width:96px;height:50px;border:1px solid #9aa5b5;border-radius:12px;background:transparent;color:#1b2230;font:600 16px Figtree, sans-serif;cursor:pointer">Close</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 'gap-7', open: true, type: 'All', wished: false, bought: false }; }
+
+  items() {
+    const s = this.state;
+    const jjk = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => {
+      if (v === 7) return s.wished ? { id: 'jjk-7', kind: 'wish', type: 'Manga', title: 'Jujutsu Kaisen, vol. 7', vol: 7, sub: 'Gege Akutami', price: 'max 9 €' } : { id: 'gap-7', kind: 'gap', type: 'Manga', vol: 7 };
+      const wish = v === 9 && !s.bought;
+      return { id: 'jjk-' + v, kind: wish ? 'wish' : 'vol', type: 'Manga', title: 'Jujutsu Kaisen, vol. ' + v, series: 'Jujutsu Kaisen', vol: v, sub: 'Gege Akutami', bg: '#232a3a', fg: '#f4f1f8', band: '#c2413a', price: wish ? 'max 12 €' : '' };
+    });
+    return [
+      { title: 'Jujutsu Kaisen', note: '8 of 9', items: jjk.concat([{ id: 'gojo', kind: 'box', type: 'Figure', title: 'Satoru Gojo', sub: 'Figure, Good Smile Company', bg: '#e9ecf5', fg: '#1d2a5c', band: '#4c6fd6' }]) },
+      { title: 'Chainsaw Man', note: '3 volumes and a Pop', items: [1, 2, 3].map((v) => ({ id: 'csm-' + v, kind: 'vol', type: 'Manga', title: 'Chainsaw Man, vol. ' + v, series: 'Chainsaw Man', vol: v, sub: 'Tatsuki Fujimoto', bg: '#ece7dc', fg: '#141414', band: '#d1402f' })).concat([{ id: 'pochita', kind: 'box', type: 'Funko Pop', title: 'Pochita', sub: 'Funko Pop no. 1679', bg: '#f08a3c', fg: '#2a1406', band: '#2a1406' }]) },
+      { title: 'Music and books', note: '3 items', items: [
+        { id: 'cd-1', kind: 'cd', type: 'CD', title: 'Hounds of Love', sub: 'Kate Bush', bg: '#b9c3cf', fg: '#16202c', band: '#6c3b8c' },
+        { id: 'cd-2', kind: 'cd', type: 'CD', title: 'In Rainbows', sub: 'Radiohead', bg: '#c8b28a', fg: '#1d170c', band: '#c0392b' },
+        { id: 'bk-1', kind: 'book', type: 'Book', title: 'Piranesi', sub: 'Susanna Clarke', bg: '#3e6f86', fg: '#f2f6f8', band: '#e7b94a' }] },
+    ];
+  }
+
+  renderVals() {
+    const s = this.state;
+    const rows = this.items();
+    const chips = [['All', 'Everything'], ['Manga', 'Manga'], ['Figure', 'Figures'], ['Funko Pop', 'Pops'], ['CD', 'CDs'], ['Book', 'Books']].map(([t, name]) => ({
+      name, on: s.type === t, pick: () => this.setState({ type: t }),
+      style: 'flex:none;min-height:44px;padding:0 16px;border-radius:999px;font:600 14px Figtree, sans-serif;cursor:pointer;' + (s.type === t ? 'background:#e7b94a;color:#1f1a0d;border:0' : 'background:transparent;color:#eef1f6;border:1px solid #4a5b78'),
+    }));
+    const view = rows.map((r) => ({
+      title: r.title, note: r.note,
+      spines: r.items.filter((i) => s.type === 'All' || i.type === s.type).map((it) => {
+        const on = s.open && s.sel === it.id;
+        const base = 'box-sizing:border-box;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-radius:3px 3px 1px 1px;' + (on ? 'transform:translateY(-14px) rotate(-3deg);box-shadow:0 14px 22px rgb(8 12 22 / 0.55);' : '');
+        let style = base + 'width:34px;height:140px;border:0;border-top:8px solid ' + it.band + ';background:' + it.bg + ';color:' + it.fg + ';';
+        if (it.kind === 'gap') style = base + 'width:34px;height:140px;background:transparent;border:2px dashed #e7b94a;color:#e7b94a;';
+        if (it.kind === 'wish') style = base + 'width:34px;height:140px;background:rgb(255 255 255 / 0.06);border:2px solid #aeb8c8;color:#eef1f6;';
+        if (it.kind === 'box') style = base + 'width:84px;height:112px;justify-content:space-between;border:0;border-top:7px solid ' + it.band + ';background:' + it.bg + ';color:' + it.fg + ';';
+        if (it.kind === 'cd') style = base + 'width:22px;height:126px;border:0;border-top:5px solid ' + it.band + ';background:' + it.bg + ';color:' + it.fg + ';';
+        if (it.kind === 'book') style = base + 'width:46px;height:150px;border:0;border-top:9px solid ' + it.band + ';background:' + it.bg + ';color:' + it.fg + ';';
+        const vertical = 'writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;white-space:nowrap;overflow:hidden;font-family:Archivo, sans-serif;';
+        return {
+          aria: it.kind === 'gap' ? 'Volume 7 is missing' : it.title, top: it.vol ? String(it.vol) : '',
+          text: it.kind === 'gap' ? 'missing' : it.kind === 'wish' ? 'wishlist' : it.series || it.title,
+          textStyle: it.kind === 'box' ? 'font-weight:800;font-size:12px;text-align:center;padding:0 4px;font-family:Archivo, sans-serif' : vertical + 'font-size:' + (it.kind === 'cd' ? '10px;font-stretch:75%' : '12px;font-stretch:90%'),
+          style, pick: () => this.setState({ sel: it.id, open: true }),
+        };
+      }),
+    }));
+    const it = rows.flatMap((r) => r.items).find((i) => i.id === s.sel) || rows[0].items[6];
+    const gap = it.kind === 'gap';
+    const wish = it.kind === 'wish';
+    const sheet = gap
+      ? { title: 'Vol. 7 is missing', sub: 'Jujutsu Kaisen', chip: 'Not on your shelf', text: 'You own 1 to 6 and 8. Put 7 on your wishlist and Shop Check will remind you in the store.', button: 'Add to wishlist', action: () => this.setState({ wished: true, sel: 'jjk-7' }), big: '07' }
+      : wish
+        ? { title: it.title, sub: it.sub, chip: 'Wishlist, ' + it.price, text: 'Bought it? Mark it and it moves onto the shelf with its photos and names.', button: 'Mark as bought', action: () => this.setState(it.id === 'jjk-7' ? { wished: false, sel: 'jjk-8' } : { bought: true }), big: String(it.vol).padStart(2, '0') }
+        : { title: it.title, sub: it.sub, chip: 'On your shelf', text: it.type + (it.series ? ', series ' + it.series : '') + '.', button: 'Edit', action: () => {}, big: it.vol ? String(it.vol).padStart(2, '0') : it.type === 'CD' ? 'CD' : it.type === 'Book' ? 'BK' : it.type === 'Figure' ? 'FIG' : 'POP' };
+    return {
+      chips, rows: view, close: () => this.setState({ open: false }),
+      sheetStyle: 'position:absolute;left:0;right:0;bottom:0;height:356px;box-sizing:border-box;padding:12px 20px 26px;display:flex;flex-direction:column;gap:16px;background:#eef0f3;color:#1b2230;border-radius:22px 22px 0 0;box-shadow:0 -16px 40px rgb(8 12 22 / 0.5);transform:translateY(' + (s.open ? '0' : '110%') + ')',
+      sheet: Object.assign(sheet, {
+        coverStyle: 'flex:none;width:96px;height:128px;box-sizing:border-box;border-radius:6px;display:flex;align-items:flex-end;padding:10px;font-family:Archivo, sans-serif;font-stretch:125%;font-weight:800;font-size:34px;' + (gap ? 'border:3px dashed #b9892a;color:#7a5a17;background:transparent' : wish ? 'background:#d9dee7;color:#1b2230;outline:2px dashed #7a879b;outline-offset:-7px' : 'background:' + it.bg + ';color:' + it.fg + ';border-top:10px solid ' + it.band),
+        chipStyle: 'align-self:flex-start;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:700;' + (gap ? 'background:#fbecc7;color:#5d4310' : wish ? 'background:#fbecc7;color:#5d4310' : 'background:#dce7f7;color:#1d3a66'),
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>High-end tech: glass and a ring gauge</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}.scr{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}button{cursor:pointer;font:inherit}.q{display:flex;flex-direction:column;gap:6px}.q input{font:inherit;border-radius:0}.exs{display:flex;gap:8px}.ex{min-height:44px;padding:0 12px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:baseline}.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nav button{height:60px;border:0;background:transparent}@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.scr{background:radial-gradient(420px 300px at 80% 10%,rgb(94 230 255 / .18),transparent),radial-gradient(380px 300px at 0 70%,rgb(140 90 255 / .16),transparent),linear-gradient(rgb(255 255 255 / .04) 1px,transparent 1px) 0 0/100% 32px,#000;color:#f2f5f8;font-family:Geist,sans-serif;padding:22px 20px 0;gap:16px}.hd{display:flex;justify-content:space-between;align-items:center}.hd h1{margin:0;font-size:18px;font-weight:600}.live{font-family:"Geist Mono",monospace;font-size:12px;color:#9fb3c2}.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#5ee6ff;margin-right:6px;box-shadow:0 0 10px #5ee6ff}.glass{background:rgb(255 255 255 / .06);border:1px solid rgb(255 255 255 / .14);border-radius:18px;backdrop-filter:blur(14px)}.q{padding:12px 14px;font-size:12px;color:#9fb3c2}.q input{height:40px;border:0;background:transparent;color:#fff;font-size:20px;padding:0}.ex{border:1px solid rgb(255 255 255 / .2);border-radius:999px;background:transparent;color:#dfe7ee;font-family:"Geist Mono",monospace;font-size:12px}.ex.on{background:#5ee6ff;color:#001318;border-color:#5ee6ff}.v{padding:22px;display:flex;align-items:center;gap:22px}.ring{flex:none;width:118px;height:118px;border-radius:50%;display:grid;place-items:center;font-family:"Geist Mono",monospace;font-size:28px;transition:background 500ms}.ring::before{content:"";grid-area:1/1;width:96px;height:96px;border-radius:50%;background:#05080b}.ring span{grid-area:1/1}.k-own .ring{background:conic-gradient(#5ee6ff 0 100%)}.k-missing .ring{background:conic-gradient(#5ee6ff 0 66%,#ff7a45 66% 77%,#5ee6ff 77% 88%,rgb(255 255 255 / .14) 88%)}.k-wish .ring{background:repeating-conic-gradient(#b48cff 0 6deg,transparent 6deg 12deg)}.big{margin:0;font-size:30px;font-weight:600;line-height:1.05}.line{margin:8px 0 0;font-size:14px;color:#b9c7d2}.rec{padding:14px 16px}.rec h2{margin:0 0 6px;font-size:13px;font-weight:500;color:#9fb3c2}.list li{padding:9px 0;border-top:1px solid rgb(255 255 255 / .08);font-size:15px}.ty{font-family:"Geist Mono",monospace;font-size:12px;color:#9fb3c2}.nav{margin:auto -20px 0;border-top:1px solid rgb(255 255 255 / .1)}.nav button{color:#9fb3c2;font-size:13px}.nav [aria-current]{color:#5ee6ff}button:focus-visible{outline:2px solid #5ee6ff;outline-offset:2px}
+</style>
+</helmet>
+<div class="{{root}}">
+<header class="hd"><h1>Shelf</h1><span class="live">synced, offline ready</span></header><div class="glass"><label class="q"><span>Check an item</span><input type="search" readonly value="{{q}}"></label></div><div class="exs"><sc-for list="{{ex}}" as="e" hint-placeholder-count="3"><button type="button" class="{{e.cls}}" onClick="{{e.go}}" aria-pressed="{{e.on}}">{{e.label}}</button></sc-for></div><section class="v glass" aria-live="polite"><span class="ring" aria-hidden="true"><span>{{mark}}</span></span><div><p class="big">{{big}}</p><p class="line">{{line}}</p></div></section><div class="glass"><section class="rec" aria-label="Recently added"><h2>Recently added</h2><ul class="list"><sc-for list="{{items}}" as="it" hint-placeholder-count="5"><li><span>{{it.name}}</span><span class="ty">{{it.type}}</span></li></sc-for></ul></section></div><nav class="nav" aria-label="Main"><button type="button" aria-current="page">Check</button><button type="button">Shelf</button><button type="button">Add</button><button type="button">Settings</button></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'missing' }; }
+  renderVals() {
+    const k = this.state.k;
+    const V = { own: { q: 'jujutsu kaizen 8', big: 'You have it.', line: 'Volume 8 is on your shelf.' }, missing: { q: 'jjk 7', big: 'Not yet.', line: 'Volume 7 is missing from your run.' }, wish: { q: 'jujutsu 9', big: 'On your wishlist.', line: 'Pay at most 12 €.' } };
+    const M = {"own":"08","missing":"07","wish":"09"};
+    return {
+      root: 'scr k-' + k, k, q: V[k].q, big: V[k].big, line: V[k].line, mark: M[k],
+      words: V[k].big.split(' ').map((t) => ({ t })),
+      ex: ['own', 'missing', 'wish'].map((x) => ({ label: V[x].q, on: k === x, cls: k === x ? 'ex on' : 'ex', go: () => this.setState({ k: x }) })),
+      items: [['Jujutsu Kaisen, vol. 8', 'Manga'], ['Satoru Gojo', 'Figure'], ['Pochita', 'Funko Pop'], ['Hounds of Love', 'CD'], ['Piranesi', 'Book']].map(([name, type]) => ({ name, type })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Serbian: Pirot kilim</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}.scr{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}button{cursor:pointer;font:inherit}.q{display:flex;flex-direction:column;gap:6px}.q input{font:inherit;border-radius:0}.exs{display:flex;gap:8px}.ex{min-height:44px;padding:0 12px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:baseline}.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nav button{height:60px;border:0;background:transparent}@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.scr{background:#b3122a;color:#fff;font-family:"PT Sans",sans-serif;padding:0 0 0}.band{height:26px;flex:none;background:linear-gradient(135deg,#1a1414 25%,transparent 25%) -13px 0/26px 26px,linear-gradient(225deg,#1a1414 25%,transparent 25%) -13px 0/26px 26px,linear-gradient(315deg,#1a1414 25%,transparent 25%) 0 0/26px 26px,linear-gradient(45deg,#1a1414 25%,transparent 25%) 0 0/26px 26px,#f3ece0}.inner{padding:14px 20px 0;display:flex;flex-direction:column;flex:1;min-height:0}.hd{display:flex;align-items:baseline;gap:10px}.hd h1{margin:0;font-family:Philosopher,sans-serif;font-weight:700;font-size:34px}.hd span{font-size:15px}.q{margin-top:10px;font-size:14px;font-weight:700}.q input{height:46px;border:3px solid #1a1414;background:#f3ece0;color:#1a1414;padding:0 10px;font-size:19px;font-weight:700}.exs{margin-top:10px}.ex{border:2px solid #f3ece0;background:#1a1414;color:#fff;font-weight:700;font-size:13px}.ex.on{background:#f3ece0;color:#1a1414}.v{margin-top:24px;display:flex;align-items:center;gap:22px}.med{flex:none;width:80px;height:80px;margin:30px 22px 30px 26px;transform:rotate(45deg);background:#1a1414;box-shadow:0 0 0 6px #f3ece0,0 0 0 12px #1a1414,0 0 0 16px #2e5a8a;display:grid;place-items:center;transition:transform 500ms}.med::before{content:"";width:32px;height:32px;background:#f3ece0;box-shadow:0 0 0 8px #b3122a}.k-own .med::before{background:#2e5a8a}.k-missing .med::before{background:transparent;outline:3px dashed #f3ece0}.k-wish .med{transform:rotate(135deg)}.k-wish .med::before{background:#e9b23c}.big{margin:0;font-family:Philosopher,sans-serif;font-weight:700;font-size:36px;line-height:1}.line{margin:8px 0 0;font-size:16px}.rec{margin-top:26px;padding:12px 14px;background:#f3ece0;color:#1a1414;border-top:6px solid #1a1414}.rec h2{margin:0 0 4px;font-family:Philosopher,sans-serif;font-size:18px}.list li{padding:5px 0;border-bottom:1px dashed #b3122a;font-size:15px}.ty{font-size:13px;color:#5a1a22}.nav{margin:auto -20px 0;background:#1a1414}.nav button{color:#f3ece0;font-size:14px;font-weight:700}.nav [aria-current]{background:#f3ece0;color:#b3122a}button:focus-visible{outline:3px solid #e9b23c;outline-offset:2px}
+</style>
+</helmet>
+<div class="{{root}}">
+<div class="band" aria-hidden="true"></div><div class="inner"><header class="hd"><h1 lang="sr">Полица</h1><span>Shelf</span></header><label class="q"><span>Шта држиш? What are you holding?</span><input type="search" readonly value="{{q}}"></label><div class="exs"><sc-for list="{{ex}}" as="e" hint-placeholder-count="3"><button type="button" class="{{e.cls}}" onClick="{{e.go}}" aria-pressed="{{e.on}}">{{e.label}}</button></sc-for></div><section class="v" aria-live="polite"><span class="med" aria-hidden="true"></span><div><p class="big">{{big}}</p><p class="line">{{line}}</p></div></section><section class="rec" aria-label="Recently added"><h2>Recently added</h2><ul class="list"><sc-for list="{{items}}" as="it" hint-placeholder-count="5"><li><span>{{it.name}}</span><span class="ty">{{it.type}}</span></li></sc-for></ul></section><nav class="nav" aria-label="Main"><button type="button" aria-current="page">Check</button><button type="button">Shelf</button><button type="button">Add</button><button type="button">Settings</button></nav></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'missing' }; }
+  renderVals() {
+    const k = this.state.k;
+    const V = { own: { q: 'jujutsu kaizen 8', big: 'You have it.', line: 'Volume 8 is on your shelf.' }, missing: { q: 'jjk 7', big: 'Not yet.', line: 'Volume 7 is missing from your run.' }, wish: { q: 'jujutsu 9', big: 'On your wishlist.', line: 'Pay at most 12 €.' } };
+    const M = {"own":"","missing":"","wish":""};
+    return {
+      root: 'scr k-' + k, k, q: V[k].q, big: V[k].big, line: V[k].line, mark: M[k],
+      words: V[k].big.split(' ').map((t) => ({ t })),
+      ex: ['own', 'missing', 'wish'].map((x) => ({ label: V[x].q, on: k === x, cls: k === x ? 'ex on' : 'ex', go: () => this.setState({ k: x }) })),
+      items: [['Jujutsu Kaisen, vol. 8', 'Manga'], ['Satoru Gojo', 'Figure'], ['Pochita', 'Funko Pop'], ['Hounds of Love', 'CD'], ['Piranesi', 'Book']].map(([name, type]) => ({ name, type })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Abstraction: colour fields, after Rothko</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}.scr{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}button{cursor:pointer;font:inherit}.q{display:flex;flex-direction:column;gap:6px}.q input{font:inherit;border-radius:0}.exs{display:flex;gap:8px}.ex{min-height:44px;padding:0 12px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:baseline}.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nav button{height:60px;border:0;background:transparent}@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.scr{font-family:Sora,sans-serif;padding:18px 18px 0;gap:14px;transition:background-color 900ms}.k-own{background:#2a0e10;color:#f6e9e0}.k-missing{background:#8f3517;color:#fff6ec}.k-wish{background:#142033;color:#e8f0f5}.hd h1{margin:0;font-weight:300;font-size:22px}.q{font-size:13px}.q input{height:42px;border:0;border-bottom:1px solid currentColor;background:transparent;color:inherit;padding:0;font-size:18px;font-weight:300}.ex{border:1px solid currentColor;border-radius:22px;background:transparent;color:inherit;font-size:12px}.ex.on{background:#fff6ec;color:#1a1010}.field{border-radius:6px;box-shadow:0 0 22px 6px var(--c);background:var(--c);transition:background-color 900ms,box-shadow 900ms}.v{--c:#5c1a1b;height:260px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end}.k-missing .v{--c:#e8b33a;color:#2a1206}.k-wish .v{--c:#2f5d50}.big{margin:0;font-weight:600;font-size:40px;line-height:1}.line{margin:8px 0 0;font-size:15px;font-weight:400}.rec{--c:#120607;padding:14px 18px}.k-missing .rec{--c:#5a1f0b}.k-wish .rec{--c:#0b1424}.rec h2{margin:0 0 4px;font-weight:400;font-size:14px}.list li{padding:5px 0;font-size:14px;font-weight:300}.ty{font-size:12px;opacity:.85}.nav{margin:auto -18px 0}.nav button{color:inherit;font-size:13px;font-weight:300}.nav [aria-current]{font-weight:600}button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+</style>
+</helmet>
+<div class="{{root}}">
+<header class="hd"><h1>Shelf</h1></header><label class="q"><span>Check</span><input type="search" readonly value="{{q}}"></label><div class="exs"><sc-for list="{{ex}}" as="e" hint-placeholder-count="3"><button type="button" class="{{e.cls}}" onClick="{{e.go}}" aria-pressed="{{e.on}}">{{e.label}}</button></sc-for></div><section class="v field" aria-live="polite"><p class="big">{{big}}</p><p class="line">{{line}}</p></section><section class="rec field" aria-label="Recently added"><h2>Recently added</h2><ul class="list"><sc-for list="{{items}}" as="it" hint-placeholder-count="5"><li><span>{{it.name}}</span><span class="ty">{{it.type}}</span></li></sc-for></ul></section><nav class="nav" aria-label="Main"><button type="button" aria-current="page">Check</button><button type="button">Shelf</button><button type="button">Add</button><button type="button">Settings</button></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'missing' }; }
+  renderVals() {
+    const k = this.state.k;
+    const V = { own: { q: 'jujutsu kaizen 8', big: 'You have it.', line: 'Volume 8 is on your shelf.' }, missing: { q: 'jjk 7', big: 'Not yet.', line: 'Volume 7 is missing from your run.' }, wish: { q: 'jujutsu 9', big: 'On your wishlist.', line: 'Pay at most 12 €.' } };
+    const M = {"own":"","missing":"","wish":""};
+    return {
+      root: 'scr k-' + k, k, q: V[k].q, big: V[k].big, line: V[k].line, mark: M[k],
+      words: V[k].big.split(' ').map((t) => ({ t })),
+      ex: ['own', 'missing', 'wish'].map((x) => ({ label: V[x].q, on: k === x, cls: k === x ? 'ex on' : 'ex', go: () => this.setState({ k: x }) })),
+      items: [['Jujutsu Kaisen, vol. 8', 'Manga'], ['Satoru Gojo', 'Figure'], ['Pochita', 'Funko Pop'], ['Hounds of Love', 'CD'], ['Piranesi', 'Book']].map(([name, type]) => ({ name, type })),
+    };
+  }
+}
+</script>
+</body>
+</html>

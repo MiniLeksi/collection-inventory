@@ -19,3 +19,19 @@ What every prototype shows (the same sample data, so only the look differs):
 - An Effects on/off switch (F12) that also respects the system's reduce-motion setting.
 
 The search logic was run in Node against sample queries before handing over. For example, "jujutsu kaizen", "Jujutsu Kaisn", "pochta" and "chainsw man" all find the right items, and "xyzzy" finds nothing.
+
+## Round 2: ways to use it, and art styles
+
+Canvas: "Shelf prototypes, round 2" (owner's private claude.ai canvas). Sources in [round-2/](round-2/). The style screens come from `round-2/gen-styles.cjs` (run `node gen-styles.cjs <folder>`).
+
+**Page 1, ways to use it** (each on laptop and phone, all clickable):
+
+| Direction | Files | Idea |
+|---|---|---|
+| D. Bookcase | `Main.dc.html`, `Bookcase-Phone.dc.html` | Items stand as spines on shelves, one shelf per series. A missing volume is an empty dashed slot; tap it to add it to the wishlist. Tap a spine to pull it out and see details |
+| E. Shop Check | `ShopCheck-Phone.dc.html`, `ShopCheck-Laptop.dc.html` | Phone: type what is in your hand (typos fine) and get one huge answer: red "You have it", black "Not yet", yellow "On your wishlist" with the max price, plus a volume strip. Laptop: a "Before you go" shopping list of price tags |
+| F. Binder | `Binder-Laptop.dc.html`, `Binder-Phone.dc.html` | A card binder with divider tabs. Cards flip to show details; holo foil marks wishlist items; an empty dashed pocket is a missing volume |
+
+**Page 2, art styles:** the same phone screen (Shop Check plus recently added) in twelve styles: Minimalism (after Dieter Rams), Bauhaus, Pop art comics, high-end tech (glass and a ring gauge), luxury (oxblood and gold), Gothic cathedral (arch and rose window), Romanticism (sea of fog), Cubism (broken planes), Surrealism (the floating apple), Serbian Pirot kilim (Cyrillic "Полица"), Japanese woodblock (waves and a hanko seal) and Rothko colour fields. The three example buttons switch the answer so each style's "have it / not yet / wishlist" can be compared.
+
+Checked before handing over: every screen was rendered and looked at. That caught three faults, all fixed: Pop's speech-bubble text was cut off, the Serbian medallion ran off the screen, and text on a flipped Binder card overflowed.

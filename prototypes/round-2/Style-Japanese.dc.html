@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Japanese: woodblock waves and a seal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}.scr{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}button{cursor:pointer;font:inherit}.q{display:flex;flex-direction:column;gap:6px}.q input{font:inherit;border-radius:0}.exs{display:flex;gap:8px}.ex{min-height:44px;padding:0 12px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:baseline}.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nav button{height:60px;border:0;background:transparent}@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.scr{background:#efe6d2;color:#1b1b22;font-family:"Zen Kaku Gothic New",sans-serif;padding:22px 20px 0}.hd{display:flex;gap:12px;align-items:flex-start}.kanji{writing-mode:vertical-rl;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:44px;line-height:1;color:#1f3a68}.hd h1{margin:4px 0 0;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:26px}.hd p{margin:2px 0 0;font-size:13px;color:#4a4a52}.q{margin-top:12px;font-size:14px;font-weight:500}.q input{height:46px;border:0;border-bottom:2px solid #1f3a68;background:transparent;padding:0;font-size:20px;color:#1b1b22}.exs{margin-top:10px}.ex{border:1px solid #1f3a68;background:transparent;color:#1f3a68;font-size:13px;font-weight:500}.ex.on{background:#1f3a68;color:#efe6d2}.v{margin-top:22px;display:flex;gap:18px;align-items:center;min-height:130px}.seal{flex:none;width:96px;height:96px;display:grid;place-items:center;background:#c8402a;color:#fff;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:34px;border-radius:6px;transform:rotate(-5deg);box-shadow:inset 0 0 0 4px #c8402a,inset 0 0 0 6px #efe6d2;animation:stamp 280ms cubic-bezier(.2,1.4,.4,1)}.k-missing .seal{background:transparent;color:#c8402a;box-shadow:inset 0 0 0 3px #c8402a}.k-wish .seal{background:#1f3a68;box-shadow:inset 0 0 0 4px #1f3a68,inset 0 0 0 6px #efe6d2}@keyframes stamp{from{transform:scale(1.6) rotate(-5deg);opacity:0}}.big{margin:0;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:32px;line-height:1.1}.line{margin:6px 0 0;font-size:15px;color:#3a3a42}.waves{height:64px;margin:18px -20px 0;background:radial-gradient(circle at 50% 100%,#efe6d2 0 6px,#1f3a68 6px 10px,#efe6d2 10px 14px,#1f3a68 14px 18px,#efe6d2 18px 22px,#1f3a68 22px 26px,transparent 26px) 0 0/52px 26px,radial-gradient(circle at 50% 100%,#efe6d2 0 6px,#1f3a68 6px 10px,#efe6d2 10px 14px,#1f3a68 14px 18px,#efe6d2 18px 22px,#1f3a68 22px 26px,transparent 26px) 26px 13px/52px 26px,#1f3a68}.rec{margin-top:16px}.rec h2{margin:0 0 4px;font-family:"Shippori Mincho B1",serif;font-size:17px}.list li{padding:6px 0;border-bottom:1px solid #cdbf9f;font-size:15px}.ty{font-size:13px;color:#4a4a52}.nav{margin:auto -20px 0;background:#1f3a68}.nav button{color:#d9cfb8;font-size:14px}.nav [aria-current]{color:#fff;box-shadow:inset 0 -4px 0 #c8402a}button:focus-visible{outline:3px solid #c8402a;outline-offset:2px}
+</style>
+</helmet>
+<div class="{{root}}">
+<header class="hd"><span class="kanji" lang="ja" aria-hidden="true">棚</span><div><h1>Shelf</h1><p>Your collection, offline</p></div></header><label class="q"><span>Check</span><input type="search" readonly value="{{q}}"></label><div class="exs"><sc-for list="{{ex}}" as="e" hint-placeholder-count="3"><button type="button" class="{{e.cls}}" onClick="{{e.go}}" aria-pressed="{{e.on}}">{{e.label}}</button></sc-for></div><section class="v" aria-live="polite"><span class="seal" key="{{k}}" lang="ja" aria-hidden="true">{{mark}}</span><div><p class="big">{{big}}</p><p class="line">{{line}}</p></div></section><div class="waves" aria-hidden="true"></div><section class="rec" aria-label="Recently added"><h2>Recently added</h2><ul class="list"><sc-for list="{{items}}" as="it" hint-placeholder-count="5"><li><span>{{it.name}}</span><span class="ty">{{it.type}}</span></li></sc-for></ul></section><nav class="nav" aria-label="Main"><button type="button" aria-current="page">Check</button><button type="button">Shelf</button><button type="button">Add</button><button type="button">Settings</button></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'missing' }; }
+  renderVals() {
+    const k = this.state.k;
+    const V = { own: { q: 'jujutsu kaizen 8', big: 'You have it.', line: 'Volume 8 is on your shelf.' }, missing: { q: 'jjk 7', big: 'Not yet.', line: 'Volume 7 is missing from your run.' }, wish: { q: 'jujutsu 9', big: 'On your wishlist.', line: 'Pay at most 12 €.' } };
+    const M = {"own":"所蔵","missing":"未","wish":"欲"};
+    return {
+      root: 'scr k-' + k, k, q: V[k].q, big: V[k].big, line: V[k].line, mark: M[k],
+      words: V[k].big.split(' ').map((t) => ({ t })),
+      ex: ['own', 'missing', 'wish'].map((x) => ({ label: V[x].q, on: k === x, cls: k === x ? 'ex on' : 'ex', go: () => this.setState({ k: x }) })),
+      items: [['Jujutsu Kaisen, vol. 8', 'Manga'], ['Satoru Gojo', 'Figure'], ['Pochita', 'Funko Pop'], ['Hounds of Love', 'CD'], ['Piranesi', 'Book']].map(([name, type]) => ({ name, type })),
+    };
+  }
+}
+</script>
+</body>
+</html>
