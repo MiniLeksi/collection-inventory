@@ -30,5 +30,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 26 | 2026-12-15 | "Download the app on my PC and open it"; "why use Edge? can't you use my default browser, Brave?" | done, install click by the owner | Opened in Brave; Brave steps in install.md (decision 65). The Install button is Brave's own, so the owner presses it |
 | 27 | 2026-12-15 | "Clicking Connect on the iPhone, nothing opens; on the PC it doesn't seem to work properly" | fixed | Bugs B-006 (iPhone Connect) and B-005 (PC stuck on an old version) |
 | 28 | 2026-12-15 | "Use my browser with Playwright CLI; type fields char by char" | done | Brave driven by Playwright; typing one character at a time. The owner still types passwords and pastes the Dropbox code |
+| 29 | 2026-12-15 | "I connected it in Safari, but in the app on the Home Screen it's not connected" | answered and fixed | Safari and Home Screen app have separate storage (decision 58), so each connects on its own; found and fixed B-007 (code box lost if iOS restarts the app) on the way |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

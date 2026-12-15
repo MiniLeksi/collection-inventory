@@ -57,6 +57,8 @@ Tell me, for each device: **did it install, did it open offline, and were both t
 
 ## Connect Dropbox (sync)
 
+**iPhone: Safari and the Home Screen app are two separate copies.** Apple keeps their storage apart, so connecting in Safari does not connect the Home Screen app. Use the Home Screen app for Shelf; a Safari copy that is connected does no harm (it just syncs too), and can be disconnected in its Settings.
+
 Do this once on each device. You don't need Dropbox's own app; Shelf talks to Dropbox directly.
 
 **Before the first sync:** if you typed the same items on both devices, they will show twice afterwards (each device made its own). Delete the extra copies once; after that, everything is entered once and appears everywhere.

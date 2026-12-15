@@ -32,6 +32,7 @@ import { SeriesList, SeriesPage, seriesCounts } from './ui/SeriesViews';
 import { confetti, createFx } from './looks/fx';
 import { applyLooks, loadLooks, saveLooks, stepZoom, type Looks } from './looks/looks';
 import { SyncController } from './sync/controller';
+import { waitingForCode } from './sync/dropboxAuth';
 import { redirectUriFor } from './sync/dropboxAuth';
 import { Backdrop } from './ui/Backdrop';
 import { SyncStatus } from './ui/SyncStatus';
@@ -71,7 +72,8 @@ const getDefaultDb = () => (defaultDb ??= new CollectionDb());
 
 export default function App({ db = getDefaultDb(), confirm = (m) => window.confirm(m), undoMs = 10_000, saveFile = defaultSaveFile, syncFetch }: Props) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
-  const [view, setView] = useState<View>({ kind: 'collection' });
+  // Straight to Settings when a code sign-in waits for its code: the iPhone may have restarted Shelf (B-007).
+  const [view, setView] = useState<View>(() => (waitingForCode() ? { kind: 'settings' } : { kind: 'collection' }));
   const [tab, setTab] = useState<Tab>('All');
   const [filters, setFilters] = useState<Filters>({});
   const [query, setQuery] = useState('');

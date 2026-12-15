@@ -32,6 +32,8 @@ interface Pending {
   state: string;
   mode: SignInMode;
   redirectUri?: string;
+  /** When the owner tapped Connect (milliseconds), so a forgotten code sign-in is not offered forever. */
+  startedAt?: number;
 }
 
 type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -87,14 +89,31 @@ export async function prepareSignIn(mode: SignInMode, options: { redirectUri?: s
 }
 
 /** Starts a prepared sign-in at once (no waiting): remembers it and returns Dropbox's address. */
-export function beginSignIn(prepared: PreparedSignIn, storage: KeyValue = localStorage): string {
-  storage.setItem(PENDING_KEY, JSON.stringify(prepared.pending));
+export function beginSignIn(prepared: PreparedSignIn, storage: KeyValue = localStorage, now = Date.now()): string {
+  storage.setItem(PENDING_KEY, JSON.stringify({ ...prepared.pending, startedAt: now }));
   return prepared.url;
 }
 
 /** Prepares and starts a sign-in in one go. Returns the address of Dropbox's sign-in page. */
 export async function startSignIn(mode: SignInMode, options: { storage?: KeyValue; redirectUri?: string } = {}): Promise<string> {
   return beginSignIn(await prepareSignIn(mode, options), options.storage ?? localStorage);
+}
+
+/** How long a started code sign-in waits for its code (Dropbox's codes expire well before). */
+export const CODE_WAIT_MS = 30 * 60 * 1000;
+
+/**
+ * True when the owner started signing in with a code in the last 30 minutes and has not finished. An iPhone often
+ * restarts a Home Screen app while the owner copies the code from Dropbox, so Shelf uses this to bring the code
+ * box back (bug B-007) instead of starting over, which would make the copied code useless.
+ */
+export function waitingForCode(storage: KeyValue = localStorage, now = Date.now()): boolean {
+  try {
+    const pending = JSON.parse(storage.getItem(PENDING_KEY) ?? 'null') as Pending | null;
+    return pending?.mode === 'code' && now - (pending.startedAt ?? 0) < CODE_WAIT_MS;
+  } catch {
+    return false;
+  }
 }
 
 export function hasPendingSignIn(storage: KeyValue = localStorage): boolean {

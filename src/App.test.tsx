@@ -321,6 +321,14 @@ describe('App', () => {
       open.mockRestore();
     });
 
+    it('B-007: opens on Settings with the code box when a code sign-in waits for its code', async () => {
+      const { beginSignIn, prepareSignIn } = await import('./sync/dropboxAuth');
+      beginSignIn(await prepareSignIn('code'), localStorage, Date.now() - 60_000);
+      render(<App db={db} syncFetch={fakeDropbox().fetcher} />);
+      expect(await screen.findByLabelText('Code from Dropbox')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    });
+
     it('finishes connecting when Dropbox sends the browser back, and tidies the address', async () => {
       const { startSignIn } = await import('./sync/dropboxAuth');
       const url = new URL(await startSignIn('redirect', { redirectUri: 'http://localhost:3000/' }));

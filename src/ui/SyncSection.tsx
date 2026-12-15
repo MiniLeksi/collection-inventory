@@ -1,7 +1,7 @@
 // Settings → Sync with Dropbox (decisions 57–61). Connect, see how sync is going, sync now, or disconnect.
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SyncController } from '../sync/controller';
-import { beginSignIn, cancelSignIn, prepareSignIn, redirectUriFor, startSignIn, type PreparedSignIn, type SignInMode } from '../sync/dropboxAuth';
+import { beginSignIn, cancelSignIn, prepareSignIn, redirectUriFor, startSignIn, waitingForCode, type PreparedSignIn, type SignInMode } from '../sync/dropboxAuth';
 import { statusText, useSyncStatus } from './SyncStatus';
 
 interface Props {
@@ -24,7 +24,8 @@ const defaultGo = (url: string, mode: SignInMode) => {
 export function SyncSection({ controller, notice, confirm, go = defaultGo }: Props) {
   const id = useId();
   const status = useSyncStatus(controller);
-  const [codeMode, setCodeMode] = useState(false);
+  // Back from copying the code, even if the iPhone restarted Shelf meanwhile (B-007).
+  const [codeMode, setCodeMode] = useState(() => status.kind === 'off' && waitingForCode());
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; message: string } | null>(notice ?? null);
