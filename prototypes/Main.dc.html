@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clean Shelf, laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F4F1}
+a{color:#0E6B58}a:hover{color:#0A4F41}
+button{font:inherit;cursor:pointer}
+.fx .card{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+.fx .card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(14,107,88,.20)}
+.fx .pill{transition:transform .12s,box-shadow .12s}
+.fx .pill:hover{transform:scale(1.04);box-shadow:0 0 0 4px rgba(14,107,88,.16)}
+button:focus-visible,input:focus-visible{outline:3px solid #0E6B58;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.fx *{transition:none!important;transform:none!important}}
+</style>
+</helmet>
+<div class="{{fxClass}}" style="min-height: 1000px; box-sizing: border-box; background: #F3F4F1; color: #1B211E; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-size: 16px; display: flex; flex-wrap: wrap; align-items: stretch">
+  <nav aria-label="Collection types" style="flex: 1 1 220px; max-width: 260px; box-sizing: border-box; padding: 28px 18px; display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; border-right: 1px solid #D9DDD6">
+    <div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.02em; margin: 0 10px 22px">Shelf<span style="color: #0E6B58">.</span></div>
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="7">
+      <button class="pill" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="{{t.style}}"><span>{{t.label}}</span><span style="font-size: 13px; opacity: 0.8">{{t.count}}</span></button>
+    </sc-for>
+    <div style="margin-top: auto; padding: 24px 6px 0; display: flex; flex-direction: column; gap: 10px">
+      <button class="pill" onClick="{{toggleFx}}" aria-pressed="{{fxOn}}" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 999px; border: 1px solid #D9DDD6; background: #F3F4F1; color: #1B211E; font-size: 14px"><span>Effects</span><span style="font-weight: 700; color: #0E6B58">{{fxLabel}}</span></button>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #56605A; padding: 0 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #1F9D6B"></span>Synced · 2 min ago</div>
+    </div>
+  </nav>
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 36px 40px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div>
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -0.03em; line-height: 1.05">{{heading}}</h1>
+        <p style="margin: 6px 0 0; color: #56605A">{{resultLine}}</p>
+      </div>
+      <button class="pill" style="padding: 12px 22px; border-radius: 999px; border: 0; background: #0E6B58; color: #FFFFFF; font-weight: 700; font-size: 16px; min-height: 44px">+ Add item</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="search" style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #56605A">Search names, series, authors</label>
+      <input id="search" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Try “jujutsu kaizen”" style="box-sizing: border-box; width: 100%; max-width: 640px; padding: 14px 20px; border-radius: 999px; border: 1.5px solid #C9CFC6; background: #FFFFFF; color: #1B211E; font: inherit; font-size: 17px">
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+      <div style="flex: 999 1 460px; min-width: 0">
+        <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 48px 24px; border-radius: 20px; border: 1.5px dashed #C9CFC6; text-align: center; color: #56605A">
+            <p style="margin: 0 0 6px; font-weight: 700; color: #1B211E; font-size: 18px">Nothing matches “{{q}}”</p>
+            <p style="margin: 0 0 16px">It isn't in your collection or wishlist yet.</p>
+            <button class="pill" style="padding: 10px 20px; border-radius: 999px; border: 1.5px solid #0E6B58; background: #FFFFFF; color: #0E6B58; font-weight: 700">Add it</button>
+          </div>
+        </sc-if>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 18px">
+          <sc-for list="{{cards}}" as="c" hint-placeholder-count="8">
+            <button class="card" onClick="{{c.pick}}" aria-label="{{c.aria}}" style="{{c.cardStyle}}">
+              <div aria-hidden="true" style="{{c.coverStyle}}">
+                <span style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.9">{{c.typeLabel}}</span>
+                <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 20px; line-height: 1.05">{{c.coverTitle}}</span>
+                <span style="margin-top: auto; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 46px; line-height: 0.9; letter-spacing: -0.04em">{{c.coverBig}}</span>
+              </div>
+              <div style="padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 6px; text-align: left">
+                <span style="font-weight: 700; font-size: 15px; line-height: 1.25">{{c.title}}</span>
+                <span style="font-size: 13px; color: #56605A; line-height: 1.3">{{c.sub}}</span>
+                <span style="{{c.badgeStyle}}">{{c.badge}}</span>
+              </div>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+        <aside aria-label="Item details" style="flex: 1 1 300px; max-width: 360px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #D9DDD6; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #56605A">{{d.typeLabel}}</span>
+            <button onClick="{{closeSel}}" aria-label="Close details" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #D9DDD6; background: #F3F4F1; color: #1B211E; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+          </div>
+          <div aria-hidden="true" style="{{d.coverStyle}}">
+            <span style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.9">{{d.typeLabel}}</span>
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; line-height: 1.05">{{d.coverTitle}}</span>
+            <span style="margin-top: auto; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 84px; line-height: 0.9; letter-spacing: -0.04em">{{d.coverBig}}</span>
+          </div>
+          <div>
+            <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.02em; line-height: 1.1">{{d.title}}</h2>
+            <p style="margin: 4px 0 0; color: #56605A">{{d.sub}}</p>
+          </div>
+          <span style="{{d.badgeStyle}}">{{d.badge}}</span>
+          <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 15px">
+            <sc-for list="{{d.rows}}" as="r" hint-placeholder-count="4">
+              <dt style="color: #56605A">{{r.k}}</dt><dd style="margin: 0; font-weight: 700">{{r.v}}</dd>
+            </sc-for>
+          </dl>
+          <sc-if value="{{d.hasMissing}}" hint-placeholder-val="{{ true }}">
+            <p style="margin: 0; padding: 10px 14px; border-radius: 14px; background: #FBEBD0; color: #7A4700; font-size: 14px; font-weight: 700">{{d.missing}}</p>
+          </sc-if>
+          <sc-if value="{{d.justBought}}" hint-placeholder-val="{{ false }}">
+            <p role="status" style="margin: 0; padding: 10px 14px; border-radius: 14px; background: #DCEFE8; color: #0B5A49; font-size: 14px; font-weight: 700">Moved to Owned. Nice find!</p>
+          </sc-if>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <sc-if value="{{d.isWish}}" hint-placeholder-val="{{ true }}">
+              <button class="pill" onClick="{{d.buy}}" style="flex: 1 1 100%; min-height: 48px; border-radius: 999px; border: 0; background: #0E6B58; color: #FFFFFF; font-weight: 700; font-size: 16px">Mark as bought</button>
+            </sc-if>
+            <button class="pill" style="flex: 1 1 0; min-height: 44px; border-radius: 999px; border: 1.5px solid #C9CFC6; background: #FFFFFF; color: #1B211E; font-weight: 700">Edit</button>
+            <button class="pill" style="flex: 1 1 0; min-height: 44px; border-radius: 999px; border: 1.5px solid #E7B9AE; background: #FFFFFF; color: #A2321C; font-weight: 700">Delete</button>
+          </div>
+        </aside>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1640}}'>
+// Sample data: the same in every prototype, so only the look differs.
+const ITEMS = [
+  { id: 'jjk1', type: 'Manga', name: 'Jujutsu Kaisen', alt: ['JJK'], vol: 1, creator: 'Gege Akutami', series: 'Jujutsu Kaisen', publisher: 'Viz Media', year: 2019, status: 'Owned', price: 9.99 },
+  { id: 'jjk2', type: 'Manga', name: 'Jujutsu Kaisen', alt: ['JJK'], vol: 2, creator: 'Gege Akutami', series: 'Jujutsu Kaisen', publisher: 'Viz Media', year: 2020, status: 'Owned', price: 9.99 },
+  { id: 'jjk4', type: 'Manga', name: 'Jujutsu Kaisen', alt: ['JJK'], vol: 4, creator: 'Gege Akutami', series: 'Jujutsu Kaisen', publisher: 'Viz Media', year: 2020, status: 'Owned', price: 9.99 },
+  { id: 'jjk5', type: 'Manga', name: 'Jujutsu Kaisen', alt: ['JJK'], vol: 5, edition: 'Limited', creator: 'Gege Akutami', series: 'Jujutsu Kaisen', publisher: 'Viz Media', year: 2021, status: 'Wishlist', price: 14 },
+  { id: 'gojo', type: 'Figure', name: 'Satoru Gojo', series: 'Jujutsu Kaisen', publisher: 'Good Smile Company', status: 'Owned', price: 54 },
+  { id: 'yuji', type: 'Funko Pop', name: 'Yuji Itadori', series: 'Jujutsu Kaisen', publisher: 'Funko', status: 'Owned', price: 14 },
+  { id: 'csm1', type: 'Manga', name: 'Chainsaw Man', vol: 1, creator: 'Tatsuki Fujimoto', series: 'Chainsaw Man', publisher: 'Viz Media', year: 2020, status: 'Owned', price: 9.99 },
+  { id: 'poch', type: 'Funko Pop', name: 'Pochita', series: 'Chainsaw Man', publisher: 'Funko', status: 'Wishlist', price: 15 },
+  { id: 'stray', type: 'CD', name: 'Stray Sheep', creator: 'Kenshi Yonezu', genre: 'J-pop', year: 2020, status: 'Owned', price: 24 },
+  { id: 'kyogen', type: 'CD', name: 'Kyōgen', creator: 'Ado', genre: 'J-pop', year: 2022, status: 'Owned' },
+  { id: 'nw', type: 'Book', name: 'Norwegian Wood', creator: 'Haruki Murakami', publisher: 'Vintage', genre: 'Fiction', status: 'Owned', price: 11 }
+].map((it, i) => ({ ...it, ci: i }));
+const TABS = [['All', 'All'], ['Manga', 'Manga'], ['CD', 'CDs'], ['Figure', 'Figures'], ['Funko Pop', 'Funko Pops'], ['Book', 'Books'], ['Wishlist', 'Wishlist']];
+
+// Forgiving search (spec F5): words of 5+ letters match at 80% similarity, shorter ones match word starts.
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function lev(a, b) { let p = []; for (let j = 0; j <= b.length; j++) p[j] = j; for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+function sim(a, b) { const l = Math.max(a.length, b.length); return l ? 1 - lev(a, b) / l : 1; }
+function wordHit(q, w) { if (w.startsWith(q)) return true; if (q.length < 5) return false; return sim(q, w) >= 0.8 || sim(q, w.slice(0, q.length)) >= 0.8; }
+function hit(it, q) { const qs = norm(q).split(' ').filter(Boolean); if (!qs.length) return true; const ws = norm([it.name, (it.alt || []).join(' '), it.series, it.creator, it.type, it.edition].join(' ')).split(' '); return qs.every((x) => ws.some((w) => wordHit(x, w))); }
+function missing(items, series) { const v = items.filter((i) => i.type === 'Manga' && i.series === series && i.status === 'Owned').map((i) => i.vol); if (!v.length) return []; const m = []; for (let n = 1; n < Math.max(...v); n++) if (!v.includes(n)) m.push(n); return m; }
+function eur(p) { return p.toFixed(2).replace('.', ',').replace(',00', '') + ' €'; }
+function initials(s) { return String(s || '').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase(); }
+
+// The look of this prototype (A · Clean Shelf).
+const COVERS = [['#0E6B58', '#FFFFFF'], ['#2F3E8F', '#FFFFFF'], ['#B5462C', '#FFFFFF'], ['#E8D9B5', '#3A2E12'], ['#1B211E', '#F3F4F1'], ['#A9C4BB', '#10201B']];
+function coverStyle(it, big) { const [bg, fg] = COVERS[it.ci % COVERS.length]; return 'aspect-ratio: 3 / 4; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: ' + (big ? '20px' : '14px') + '; border-radius: ' + (big ? '18px' : '14px') + '; background: ' + bg + '; color: ' + fg + '; text-align: left'; }
+const BADGE = 'align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; ';
+const OWNED = BADGE + 'background: #DCEFE8; color: #0B5A49';
+const WISH = BADGE + 'background: #FBEBD0; color: #7A4700';
+const CARD = 'display: flex; flex-direction: column; padding: 8px; border-radius: 20px; border: 1px solid #D9DDD6; background: #FFFFFF; color: #1B211E; text-align: left';
+const CARD_SEL = 'display: flex; flex-direction: column; padding: 8px; border-radius: 20px; border: 2px solid #0E6B58; background: #FFFFFF; color: #1B211E; text-align: left';
+function tabStyle(on) { return 'display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 0; font-size: 16px; text-align: left; ' + (on ? 'background: #0E6B58; color: #FFFFFF; font-weight: 700' : 'background: transparent; color: #1B211E'); }
+
+function view(it) {
+  const wish = it.status === 'Wishlist';
+  const big = it.type === 'Manga' ? String(it.vol).padStart(2, '0') : it.type === 'Funko Pop' ? 'POP' : it.type === 'Figure' ? 'FIG' : initials(it.creator);
+  return {
+    typeLabel: it.type,
+    coverTitle: it.type === 'Manga' ? it.series : it.name,
+    coverBig: big,
+    title: it.type === 'Manga' ? it.name + ', vol. ' + it.vol : it.name,
+    sub: [it.edition ? it.edition + ' edition' : '', it.creator || it.series].filter(Boolean).join(' · '),
+    badge: wish ? (it.price ? 'Wishlist · max ' + eur(it.price) : 'Wishlist') : 'Owned',
+    badgeStyle: wish ? WISH : OWNED,
+    aria: (it.type === 'Manga' ? it.name + ' volume ' + it.vol : it.name) + ', ' + (wish ? 'on wishlist' : 'owned')
+  };
+}
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: '', tab: 'All', sel: 'jjk5', bought: {}, fx: true, justBought: null }; }
+  renderVals() {
+    const s = this.state;
+    const items = ITEMS.map((it) => (s.bought[it.id] ? { ...it, status: 'Owned' } : it));
+    const inTab = (it, t) => t === 'All' || (t === 'Wishlist' ? it.status === 'Wishlist' : it.type === t);
+    const shown = items.filter((it) => inTab(it, s.tab) && hit(it, s.q));
+    const sel = items.find((i) => i.id === s.sel);
+    let d = {};
+    if (sel) {
+      const rows = [['Author', sel.type === 'CD' ? null : sel.creator], ['Artist', sel.type === 'CD' ? sel.creator : null], ['Series', sel.series], ['Volume', sel.vol], ['Edition', sel.edition], ['Publisher', sel.publisher], ['Genre', sel.genre], ['Year', sel.year], [sel.status === 'Wishlist' ? 'Max price' : 'Paid', sel.price ? eur(sel.price) : null]]
+        .filter((r) => r[1]).map((r) => ({ k: r[0], v: String(r[1]) }));
+      const miss = sel.type === 'Manga' ? missing(items, sel.series) : [];
+      d = { ...view(sel), coverStyle: coverStyle(sel, true), rows, hasMissing: miss.length > 0, missing: sel.series + ': you are missing vol. ' + miss.join(', '), isWish: sel.status === 'Wishlist', justBought: s.justBought === sel.id, buy: () => this.setState({ bought: { ...s.bought, [sel.id]: true }, justBought: sel.id }) };
+    }
+    return {
+      fxClass: s.fx ? 'fx' : '', fxOn: s.fx, fxLabel: s.fx ? 'On' : 'Off',
+      toggleFx: () => this.setState({ fx: !s.fx }),
+      q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
+      heading: s.tab === 'All' ? 'Your collection' : TABS.find((t) => t[0] === s.tab)[1],
+      resultLine: shown.length + (shown.length === 1 ? ' item' : ' items') + (s.q ? ' match “' + s.q + '”' : ''),
+      tabs: TABS.map(([key, label]) => ({ label, count: String(items.filter((it) => inTab(it, key)).length), pressed: s.tab === key, style: tabStyle(s.tab === key), pick: () => this.setState({ tab: key }) })),
+      cards: shown.map((it) => ({ ...view(it), coverStyle: coverStyle(it, false), cardStyle: it.id === s.sel ? CARD_SEL : CARD, pick: () => this.setState({ sel: it.id, justBought: null }) })),
+      empty: shown.length === 0,
+      hasSel: !!sel, d, closeSel: () => this.setState({ sel: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

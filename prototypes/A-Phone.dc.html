@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clean Shelf, phone shop check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0E6B58}a:hover{color:#0A4F41}
+button{font:inherit;cursor:pointer}
+.fx .pill{transition:transform .12s,box-shadow .12s}
+.fx .pill:active{transform:scale(.96)}
+.fx .row{animation:rise .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+button:focus-visible,input:focus-visible{outline:3px solid #0E6B58;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.fx *{transition:none!important;animation:none!important;transform:none!important}}
+</style>
+</helmet>
+<div class="{{fxClass}}" style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F3F4F1; color: #1B211E; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-size: 16px">
+  <header style="padding: 22px 18px 16px; display: flex; flex-direction: column; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #D9DDD6">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.02em">Shelf<span style="color: #0E6B58">.</span></span>
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #56605A"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #B07A12"></span>Offline · changes saved</span>
+    </div>
+    <label for="q" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 28px; letter-spacing: -0.02em; line-height: 1.1">Do I own this?</label>
+    <input id="q" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Type a name, even misspelled" style="box-sizing: border-box; width: 100%; padding: 14px 18px; border-radius: 999px; border: 1.5px solid #0E6B58; background: #FFFFFF; color: #1B211E; font: inherit; font-size: 17px">
+    <span style="font-size: 14px; color: #56605A">{{resultLine}}</span>
+  </header>
+  <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+    <sc-if value="{{hasMissing}}" hint-placeholder-val="{{ true }}">
+      <p style="margin: 0; padding: 10px 14px; border-radius: 14px; background: #FBEBD0; color: #7A4700; font-size: 14px; font-weight: 700">{{missingLine}}</p>
+    </sc-if>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 32px 18px; border-radius: 20px; border: 1.5px dashed #C9CFC6; background: #FFFFFF; text-align: center">
+        <p style="margin: 0 0 4px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px">Not in your collection</p>
+        <p style="margin: 0 0 14px; color: #56605A">Safe to buy. Add it after paying?</p>
+        <button class="pill" style="min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: #0E6B58; color: #FFFFFF; font-weight: 700">+ Add it</button>
+      </div>
+    </sc-if>
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+      <div class="row" style="display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 18px; background: #FFFFFF; border: 1px solid #D9DDD6">
+        <div aria-hidden="true" style="{{r.coverStyle}}">{{r.coverBig}}</div>
+        <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+          <span style="font-weight: 700; font-size: 16px; line-height: 1.2">{{r.title}}</span>
+          <span style="font-size: 13px; color: #56605A">{{r.sub}}</span>
+          <span style="{{r.badgeStyle}}">{{r.badge}}</span>
+        </div>
+        <sc-if value="{{r.isWish}}" hint-placeholder-val="{{ false }}">
+          <button class="pill" onClick="{{r.buy}}" style="flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: #0E6B58; color: #FFFFFF; font-weight: 700; font-size: 14px">Bought</button>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 22px; background: #FFFFFF; border-top: 1px solid #D9DDD6">
+    <button aria-current="page" style="min-height: 52px; border: 0; background: transparent; color: #0E6B58; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Check</button>
+    <button style="min-height: 52px; border: 0; background: transparent; color: #56605A; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="12" y="4" width="4" height="16" rx="1"/><path d="M18 5l3 14"/></svg>Collection</button>
+    <button style="min-height: 52px; border: 0; background: transparent; color: #56605A; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+    <button onClick="{{toggleFx}}" aria-pressed="{{fxOn}}" style="min-height: 52px; border: 0; background: transparent; color: #56605A; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2.2 5.6L20 9.5l-4.4 3.8L17 19l-5-3-5 3 1.4-5.7L4 9.5l5.8-.9z"/></svg>{{fxLabel}}</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// Sample data: the same in every prototype, so only the look differs.
+const ITEMS = [
+  { id: 'jjk1', type: 'Manga', name: 'Jujutsu Kaisen', alt: ['JJK'], vol: 1, creator: 'Gege Akutami', series: 'Jujutsu Kaisen', status: 'Owned' },
+  { id: 'jjk2', type: 'Manga', name: 'Jujutsu Kaisen', alt: ['JJK'], vol: 2, creator: 'Gege Akutami', series: 'Jujutsu Kaisen', status: 'Owned' },
+  { id: 'jjk4', type: 'Manga', name: 'Jujutsu Kaisen', alt: ['JJK'], vol: 4, creator: 'Gege Akutami', series: 'Jujutsu Kaisen', status: 'Owned' },
+  { id: 'jjk5', type: 'Manga', name: 'Jujutsu Kaisen', alt: ['JJK'], vol: 5, edition: 'Limited', creator: 'Gege Akutami', series: 'Jujutsu Kaisen', status: 'Wishlist', price: 14 },
+  { id: 'gojo', type: 'Figure', name: 'Satoru Gojo', series: 'Jujutsu Kaisen', status: 'Owned' },
+  { id: 'yuji', type: 'Funko Pop', name: 'Yuji Itadori', series: 'Jujutsu Kaisen', status: 'Owned' },
+  { id: 'csm1', type: 'Manga', name: 'Chainsaw Man', vol: 1, creator: 'Tatsuki Fujimoto', series: 'Chainsaw Man', status: 'Owned' },
+  { id: 'poch', type: 'Funko Pop', name: 'Pochita', series: 'Chainsaw Man', status: 'Wishlist', price: 15 },
+  { id: 'stray', type: 'CD', name: 'Stray Sheep', creator: 'Kenshi Yonezu', status: 'Owned' },
+  { id: 'kyogen', type: 'CD', name: 'Kyōgen', creator: 'Ado', status: 'Owned' },
+  { id: 'nw', type: 'Book', name: 'Norwegian Wood', creator: 'Haruki Murakami', status: 'Owned' }
+].map((it, i) => ({ ...it, ci: i }));
+
+// Forgiving search (spec F5): words of 5+ letters match at 80% similarity, shorter ones match word starts.
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function lev(a, b) { let p = []; for (let j = 0; j <= b.length; j++) p[j] = j; for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+function sim(a, b) { const l = Math.max(a.length, b.length); return l ? 1 - lev(a, b) / l : 1; }
+function wordHit(q, w) { if (w.startsWith(q)) return true; if (q.length < 5) return false; return sim(q, w) >= 0.8 || sim(q, w.slice(0, q.length)) >= 0.8; }
+function hit(it, q) { const qs = norm(q).split(' ').filter(Boolean); if (!qs.length) return true; const ws = norm([it.name, (it.alt || []).join(' '), it.series, it.creator, it.type, it.edition].join(' ')).split(' '); return qs.every((x) => ws.some((w) => wordHit(x, w))); }
+function missing(items, series) { const v = items.filter((i) => i.type === 'Manga' && i.series === series && i.status === 'Owned').map((i) => i.vol); if (!v.length) return []; const m = []; for (let n = 1; n < Math.max(...v); n++) if (!v.includes(n)) m.push(n); return m; }
+function eur(p) { return p.toFixed(2).replace('.', ',').replace(',00', '') + ' €'; }
+function initials(s) { return String(s || '').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase(); }
+
+// The look of this prototype (A · Clean Shelf).
+const COVERS = [['#0E6B58', '#FFFFFF'], ['#2F3E8F', '#FFFFFF'], ['#B5462C', '#FFFFFF'], ['#E8D9B5', '#3A2E12'], ['#1B211E', '#F3F4F1'], ['#A9C4BB', '#10201B']];
+const BADGE = 'align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; ';
+const OWNED = BADGE + 'background: #DCEFE8; color: #0B5A49';
+const WISH = BADGE + 'background: #FBEBD0; color: #7A4700';
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: 'jujutsu kaizen', bought: {}, fx: true }; }
+  renderVals() {
+    const s = this.state;
+    const items = ITEMS.map((it) => (s.bought[it.id] ? { ...it, status: 'Owned' } : it));
+    const shown = s.q.trim() ? items.filter((it) => hit(it, s.q)) : [];
+    const series = shown.find((it) => it.type === 'Manga');
+    const miss = series ? missing(items, series.series) : [];
+    const owned = shown.filter((it) => it.status === 'Owned').length;
+    return {
+      fxClass: s.fx ? 'fx' : '', fxOn: s.fx, fxLabel: s.fx ? 'Effects on' : 'Effects off',
+      toggleFx: () => this.setState({ fx: !s.fx }),
+      q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
+      resultLine: !s.q.trim() ? 'Start typing: results appear as you type' : shown.length ? 'You own ' + owned + ' of ' + shown.length + ' matches' : 'No matches',
+      empty: !!s.q.trim() && shown.length === 0,
+      hasMissing: miss.length > 0, missingLine: series ? series.series + ': you are missing vol. ' + miss.join(', ') : '',
+      rows: shown.map((it) => {
+        const [bg, fg] = COVERS[it.ci % COVERS.length];
+        const wish = it.status === 'Wishlist';
+        return {
+          coverStyle: 'flex: 0 0 auto; width: 54px; height: 72px; border-radius: 10px; display: flex; align-items: flex-end; padding: 6px; box-sizing: border-box; font-family: Bricolage Grotesque, sans-serif; font-weight: 800; font-size: 20px; line-height: 1; background: ' + bg + '; color: ' + fg,
+          coverBig: it.type === 'Manga' ? String(it.vol).padStart(2, '0') : it.type === 'Funko Pop' ? 'POP' : it.type === 'Figure' ? 'FIG' : initials(it.creator),
+          title: it.type === 'Manga' ? it.name + ', vol. ' + it.vol : it.name,
+          sub: [it.type, it.edition ? it.edition + ' edition' : ''].filter(Boolean).join(' · '),
+          badge: wish ? 'On wishlist · max ' + eur(it.price) : 'You own this',
+          badgeStyle: wish ? WISH : OWNED,
+          isWish: wish,
+          buy: () => this.setState({ bought: { ...s.bought, [it.id]: true } })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

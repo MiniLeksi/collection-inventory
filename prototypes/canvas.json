@@ -1,0 +1,17 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-15T16:30:00Z"},"title":"Collection Inventory prototypes","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1280,"h":1640,"title":"A · Clean Shelf · laptop","expand":"fill","is_interactive":true},
+"A-Phone.dc.html":{"x":1360,"y":0,"w":390,"h":844,"title":"A · Clean Shelf · phone","is_interactive":true},
+"B-Laptop.dc.html":{"x":0,"y":2060,"w":1280,"h":1640,"title":"B · Gothic Cabinet · laptop","expand":"fill","is_interactive":true},
+"B-Phone.dc.html":{"x":1360,"y":2060,"w":390,"h":844,"title":"B · Gothic Cabinet · phone","is_interactive":true},
+"C-Laptop.dc.html":{"x":0,"y":4120,"w":1280,"h":1640,"title":"C · Pop Arcade · laptop","expand":"fill","is_interactive":true},
+"C-Phone.dc.html":{"x":1360,"y":4120,"w":390,"h":844,"title":"C · Pop Arcade · phone","is_interactive":true}
+},
+"order":["Main.dc.html","A-Phone.dc.html","B-Laptop.dc.html","B-Phone.dc.html","C-Laptop.dc.html","C-Phone.dc.html"],
+"notes":{
+"tA":{"x":0,"y":-300,"text":"A · Clean Shelf: calm, rounded, pill buttons","kind":"title1","maxW":1750},
+"tB":{"x":0,"y":1760,"text":"B · Gothic Cabinet: dark, sharp, ornate, glow","kind":"title1","maxW":1750},
+"tC":{"x":0,"y":3820,"text":"C · Pop Arcade: bold, chunky, playful","kind":"title1","maxW":1750},
+"how":{"x":1830,"y":0,"w":340,"size":"m","fill":"orange","text":"How to try them\n\nPress Play on any screen, then:\n• type in the search (try a typo like \"jujutsu kaizen\")\n• click the type tabs\n• click a card to open it\n• press Mark as bought on a wishlist item\n• switch Effects off and on\n\nAll items are sample data. Pick one look, or mix parts (\"A's layout with B's colours\")."}
+},
+"designSystems":[]}
