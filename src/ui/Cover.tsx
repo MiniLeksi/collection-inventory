@@ -1,4 +1,5 @@
 // An item's cover: its first photo, or a drawn cover (as in the Clean Shelf prototype) when it has none.
+import { useEffect, useRef, useState } from 'react';
 import { type Item } from '../domain/item';
 import { usePhotoUrl } from './photoUrl';
 
@@ -24,13 +25,40 @@ function bigText(item: Item): string {
     .toUpperCase();
 }
 
+/**
+ * True once the element is on screen or close to it (600 px ahead). A long list then reads only the photos that
+ * are about to be seen, instead of every photo at once, which an iPhone may not have the memory for.
+ * Where the browser can't tell (the test environment), everything counts as on screen.
+ */
+export function useNearScreen<T extends Element>(): [React.RefObject<T | null>, boolean] {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (near || !ref.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '600px' },
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [near]);
+  return [ref, near];
+}
+
 export function Cover({ item, large = false }: { item: Item; large?: boolean }) {
-  const url = usePhotoUrl(item.photos?.[0]);
+  const [ref, near] = useNearScreen<HTMLDivElement>();
+  // The big cover in the details is always on screen; list covers load when they come near it.
+  const url = usePhotoUrl(large || near ? item.photos?.[0] : undefined);
   const size = large ? 'cover--large' : '';
   // Decorative: the title is always written next to it, so screen readers skip it.
-  if (url) return <img className={`cover cover--photo ${size}`} src={url} alt="" />;
+  if (url) return <img className={`cover cover--photo ${size}`} src={url} alt="" decoding="async" />;
   return (
-    <div className={`cover cover--drawn cover--tone-${tone(item.id)} ${size}`} aria-hidden="true">
+    <div ref={ref} className={`cover cover--drawn cover--tone-${tone(item.id)} ${size}`} aria-hidden="true">
       <span className="cover__type">{item.type}</span>
       <span className="cover__title">{item.names[0]}</span>
       <span className="cover__big">{bigText(item)}</span>

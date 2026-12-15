@@ -4,12 +4,12 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 
 | # | Date | Request or question | Status | Where it went |
 |---|---|---|---|---|
-| 1 | 2026-12-15 | Full original brief (features F1 to F12, tech, workflow, docs and git rules) | in progress | [original-brief.md](original-brief.md) |
+| 1 | 2026-12-15 | Full original brief (features F1 to F12, tech, workflow, docs and git rules) | built, owner tests pending | [original-brief.md](original-brief.md) |
 | 2 | 2026-12-15 | Add a Volume field for manga; one entry per volume; see every volume and its cover separately | in spec | Decision 4, ADR 0002 |
 | 3 | 2026-12-15 | Add a wishlist | in spec | Decision 5 |
 | 4 | 2026-12-15 | Effects inspiration: github.com/MiniLeksi/spotify-theme-studio | in spec | Decision 6 |
 | 5 | 2026-12-15 | Author mandatory only for manga and books; Artist for CDs; figures and Funko Pops use Series and Publisher/Manufacturer | in spec | Decision 3 |
-| 6 | 2026-12-15 | Grill the plan before the spec (`/grilling`) | in progress | Step 1.5 |
+| 6 | 2026-12-15 | Grill the plan before the spec (`/grilling`) | done | Step 1.5 |
 | 7 | 2026-12-15 | The phone can edit, not only look up | in spec | Decision 10 |
 | 8 | 2026-12-15 | Sync through a private online account as well as on the devices | in spec | Decision 11, ADR 0003 |
 | 9 | 2026-12-15 | Edition field and a duplicate warning when adding | in spec | Decision 12 |
@@ -25,5 +25,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 21 | 2026-12-15 | "Do I need to download the Dropbox desktop app, or can I use it only through the browser?" | answered | Browser only; Shelf talks to Dropbox directly, and not installing Dropbox's apps keeps the free plan's device slots free |
 | 22 | 2026-12-15 | Made a Dropbox account, registered the Shelf app, sent the App key | done | Slices 3b and 6b (decisions 57–62) |
 | 23 | 2026-12-15 | "Can we also use Google Drive as backup?" | done | Owner chose the no-code way (decision 63): weekly backup folder inside Google Drive for desktop (laptop), Export → Drive (iPhone). Steps in install.md |
+| 24 | 2026-12-15 | "Do it now, while I'm away": the final whole-app check and the list of what is missing | done | [whats-missing.md](whats-missing.md); bugs B-003, B-004 |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

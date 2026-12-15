@@ -23,6 +23,7 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 | Everything the owner asked or wished for | [docs/requests.md](docs/requests.md) |
 | Domain words and what they mean | [docs/glossary.md](docs/glossary.md) |
 | Where the project stands and what comes next | [docs/status.md](docs/status.md) |
+| What is not built, not yet tried, or rough | [docs/whats-missing.md](docs/whats-missing.md) |
 
 ## Working rules (from the brief)
 

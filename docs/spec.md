@@ -1,6 +1,6 @@
 # Spec: Collection Inventory
 
-Status: **draft, waiting for the owner's OK**. If the plan changes, update this file first, then the code (CLAUDE.md).
+Status: **approved by the owner on 2026-12-15, and built** (what is left: [whats-missing.md](whats-missing.md)). If the plan changes, update this file first, then the code (CLAUDE.md).
 
 ## 1. Intents
 

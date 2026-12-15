@@ -8,7 +8,7 @@ Where the project stands, so a new session can pick up without rereading the cha
 - [x] Step 1.5: grilling. Decisions 10 to 16 settled (phone edits, private online sync, edition and duplicate warning, wishlist status, price). Waiting for the owner to confirm the plan summary
 - [x] Step 2a: `docs/spec.md` and `docs/design.md` written and approved by the owner (2026-12-15); tech ADRs 0004 to 0006
 - [x] Step 2b: three prototypes built; owner picked A "Clean Shelf" (decision 25)
-- [ ] Step 3: build, one slice at a time (spec section 6)
+- [x] Step 3: build, one slice at a time (spec section 6)
   - [x] Slice 1, walking skeleton: add, list and delete a manga on this device, with empty, loading and error states. 26 tests green, build OK, checked in the browser at laptop and phone size. Bug B-001 found and fixed
   - [x] Slice 2 (built): installable and offline (manifest, icons, service worker, self-hosted fonts, persistent-storage request); published to https://minileksi.github.io/collection-inventory/ by GitHub Actions. 30 unit tests and 8 browser tests (laptop and phone size) green, locally, in GitHub Actions, and against the live site (`npm run test:live`)
   - [ ] Slice 2 (owner test): install on Windows (Edge) and iPhone (Safari) and check offline, following [how-to/install.md](how-to/install.md). **Waiting for the owner's report**
@@ -19,11 +19,11 @@ Where the project stands, so a new session can pick up without rereading the cha
   - [x] Slice 6a: backup (F17). Settings screen with "Your data": Export makes one ZIP file (readable data.json plus the photos as pictures; share sheet on the phone, download on the laptop); Import merges it by the sync rule and never wipes; weekly backup into a folder the owner picks on the laptop, keeping the newest 4, with a "Back up now" reminder when Edge wants permission again (decisions 44–49). 154 unit tests and 17 browser tests green (export, then import into a fresh browser profile with a photo); checked in the browser at laptop, phone and 320 px width
   - [x] Slice 6b: automatic sync (F16): on open, 5 s after a change, every minute, on reconnect; status line (Synced, Syncing, Offline, Sync problem with Retry) and a Settings section. 200 unit tests and 22 browser tests green, including two browser profiles syncing through a pretend Dropbox at laptop and phone size
   - [x] Slice 7: looks (F8 to F12), in Settings → Looks, per device (decision 50). Six themes (Clean Shelf, Gothic, Pop Arcade, Sakura, Vinyl, Midnight), each checked by a test at 4.5:1 contrast, also over a background picture; eight fonts; zoom 50–200 % with Ctrl + / − / 0 and sidebar buttons; background picture under a 90 % veil; Effects switch (hover glow and grow, confetti on Mark as bought, a silly sound about 1 action in 8). Decisions 50–56. 177 unit tests and 20 browser tests green; checked in the browser at laptop and phone size, at 50–200 % zoom, and over a busy picture
-- [ ] Step 4: whole-app test, README with how to run, list of what is missing
+- [x] Step 4: whole-app test (2026-12-15): every spec check F1–F17 has a test; 202 unit and 25 browser tests green locally and on the live site; 1,000-item speed test (about 40 ms, F6) and phone touch-target test added; bugs B-003 (small zoom buttons) and B-004 (every photo read at once) fixed with regression tests; README updated; the list of what is missing is [whats-missing.md](whats-missing.md)
 
 ## Next action
 
-All slices are built. The owner connects Dropbox on the laptop (Edge) and the iPhone, following docs/how-to/install.md, and reports: does the iPhone code sign-in work, do items and photos arrive on the other device, and does Dropbox complain about a device limit (ADR 0005 risk). Then: the final whole-app check and the list of what is missing.
+The app is built and checked. Waiting for the owner to try it on their devices (the table in [whats-missing.md](whats-missing.md)): install and offline, Dropbox on the laptop and iPhone (iPhone code sign-in, items and photos arriving, any device-limit message), the Google Drive backup. Then fix what they report, each bug with a regression test. Open choice: the currency setting (whats-missing.md).
 
 For the owner to try: Settings → Looks on both devices; the sounds can only be judged by ear (Effects on, then add a few items).
 
