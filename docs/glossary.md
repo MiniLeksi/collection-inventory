@@ -18,6 +18,10 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Price | Optional. For an owned item, what was paid; for a wishlist item, the most the owner would pay |
 | Status | Whether an item is Owned or on the Wishlist |
 | Owned | An item the owner has |
+| Alternative name | Another spelling or title of an item (for example "JJK"). Search and the duplicate warning look at these too |
+| Cover | An item's first photo. Items with no photo get a drawn cover in one of six colours |
+| Duplicate warning | "You may already own this": shown while adding when an item of the same type, volume and edition has a similar name. It never blocks saving |
+| Edition | Which version of an item it is (for example Limited). Two editions of the same volume are not duplicates |
 | Wishlist | Items the owner wants but does not have yet. "Mark as bought" turns one into an owned item |
 | Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
 | Pocket Check | The product direction: the phone can check "do I own this?" in a shop (ADR 0001) |

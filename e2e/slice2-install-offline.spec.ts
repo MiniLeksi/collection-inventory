@@ -2,11 +2,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function addManga(page: Page, name: string, author: string, volume: string) {
-  await page.getByLabel('Name').fill(name);
-  await page.getByLabel('Author').fill(author);
-  await page.getByLabel(/Volume/).fill(volume);
+  // Open the form if it isn't open yet (slice 4: it lives in a panel).
+  if (!(await page.getByRole('button', { name: 'Add manga' }).isVisible())) await page.getByRole('button', { name: 'Add item' }).click();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Author', { exact: true }).fill(author);
+  await page.getByLabel(/^Volume/).fill(volume);
   await page.getByRole('button', { name: 'Add manga' }).click();
-  await expect(page.getByText(volume ? `${name}, vol. ${volume}` : name)).toBeVisible();
+  // The form says what it saved (on the phone it covers the list until it is closed).
+  await expect(page.getByText(`Added “${volume ? `${name}, vol. ${volume}` : name}”.`)).toBeVisible();
 }
 
 /** Waits until the offline helper (service worker) is installed and in control of the page. */
@@ -46,10 +49,10 @@ test('opens, shows saved items and saves new ones with no internet', async ({ pa
   await page.reload();
 
   await expect(page.getByRole('heading', { name: 'Shelf.' })).toBeVisible();
-  await expect(page.getByText('Jujutsu Kaisen, vol. 1')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Your items' }).getByText('Jujutsu Kaisen, vol. 1')).toBeVisible();
   await addManga(page, 'Chainsaw Man', 'Tatsuki Fujimoto', '1');
   await page.reload();
-  await expect(page.getByText('Chainsaw Man, vol. 1')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Your items' }).getByText('Chainsaw Man, vol. 1')).toBeVisible();
 
   await context.setOffline(false);
 });
@@ -62,13 +65,17 @@ test('uses the bundled fonts, so text looks the same offline', async ({ page }) 
   expect(loaded.join(' ')).toContain('Bricolage Grotesque Variable');
 });
 
-test('deletes an item after the owner confirms', async ({ page }) => {
+test('deletes an item after the owner confirms, and Undo brings it back', async ({ page }) => {
   await page.goto('./');
   await addManga(page, 'Chainsaw Man', 'Tatsuki Fujimoto', '2');
   page.once('dialog', (dialog) => {
     expect(dialog.message()).toBe('Delete "Chainsaw Man, vol. 2"?');
     void dialog.accept();
   });
-  await page.getByRole('button', { name: 'Delete Chainsaw Man, vol. 2' }).click();
+  await page.getByRole('button', { name: 'Close form' }).click();
+  await page.getByRole('list', { name: 'Your items' }).getByRole('button', { name: /Chainsaw Man, vol\. 2/ }).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('Your shelf is empty.')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('heading', { name: 'Chainsaw Man, vol. 2' })).toBeVisible();
 });

@@ -1,0 +1,63 @@
+// Photos (spec F2, decision 34). A picked image is shrunk on the device, then stored once under the hash of its
+// bytes (ADR 0006): the same picture added twice is stored once, and sync can later copy it by that name.
+import type { CollectionDb, PhotoRow } from './db';
+
+/** A photo that can't be read (for example a HEIC file on Windows) or saved. The message is shown as-is. */
+export class PhotoError extends Error {}
+
+const MAX_SIDE = 1600;
+const QUALITY = 0.85;
+
+/** The SHA-256 of the bytes, as 64 hex characters. */
+export async function hashBytes(data: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Stores the bytes (once) and returns their hash, which is what an item keeps in its `photos` list. */
+export async function savePhoto(db: CollectionDb, photo: { type: string; data: ArrayBuffer }): Promise<string> {
+  const hash = await hashBytes(photo.data);
+  if (!(await db.photos.get(hash))) await db.photos.put({ hash, type: photo.type, data: photo.data });
+  return hash;
+}
+
+export async function loadPhoto(db: CollectionDb, hash: string): Promise<PhotoRow | undefined> {
+  return db.photos.get(hash);
+}
+
+function readBytes(file: Blob): Promise<ArrayBuffer> {
+  if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+/**
+ * Shrinks a picked image so its longest side is at most 1600 px, as JPEG. A phone photo of 3–5 MB becomes about
+ * 0.3 MB. Where the browser can't resize (the test environment), the original bytes are kept.
+ */
+export async function shrinkImage(file: Blob): Promise<{ type: string; data: ArrayBuffer }> {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined' || !('toBlob' in HTMLCanvasElement.prototype)) {
+    return { type: file.type || 'image/jpeg', data: await readBytes(file) };
+  }
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new PhotoError("This photo can't be read here. Try a JPG or PNG picture.");
+  }
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext('2d');
+  if (!context) throw new PhotoError("This photo can't be read here. Try a JPG or PNG picture.");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
+  if (!blob) throw new PhotoError("This photo can't be read here. Try a JPG or PNG picture.");
+  return { type: 'image/jpeg', data: await readBytes(blob) };
+}

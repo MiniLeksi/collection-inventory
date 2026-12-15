@@ -42,3 +42,11 @@ export async function removeItem(db: CollectionDb, id: string): Promise<void> {
     await recordChanges(tx, id, { [DELETED]: true });
   });
 }
+
+/** Undo for a delete (F1, decision 36): puts the item back and records a newer "not deleted" change, so it syncs. */
+export async function restoreItem(db: CollectionDb, item: Item): Promise<void> {
+  await db.transaction('rw', db.items, db.changes, db.meta, async (tx) => {
+    await db.items.put(item);
+    await recordChanges(tx, item.id, { [DELETED]: false });
+  });
+}

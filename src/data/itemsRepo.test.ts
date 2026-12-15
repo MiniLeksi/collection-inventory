@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createManga } from '../domain/item';
 import { CollectionDb } from './db';
-import { addItem, listItems, removeItem, updateItem } from './itemsRepo';
+import { addItem, listItems, removeItem, restoreItem, updateItem } from './itemsRepo';
 
 // Every test gets its own fresh in-memory database (fake-indexeddb, see src/test/setup.ts).
 let db: CollectionDb;
@@ -68,5 +68,17 @@ describe('items repository', () => {
     const reopened = new CollectionDb(db.name);
     expect((await listItems(reopened)).map((i) => i.id)).toEqual(['c1']);
     reopened.close();
+  });
+});
+
+describe('Undo after delete (F1, decision 36)', () => {
+  it('restores the item and records a newer "not deleted" change, so other devices restore it too', async () => {
+    const item = manga('Jujutsu Kaisen', '1', 'j1');
+    await addItem(db, item);
+    await removeItem(db, 'j1');
+    await restoreItem(db, item);
+    expect(await listItems(db)).toEqual([item]);
+    const markers = (await db.changes.where('itemId').equals('j1').toArray()).filter((c) => c.field === '_deleted').sort((a, b) => a.seq - b.seq);
+    expect(markers.map((c) => c.value)).toEqual([true, false]);
   });
 });

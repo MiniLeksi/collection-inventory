@@ -21,6 +21,22 @@
   --c-on-wishlist: #7a4700;
   --c-danger: #a2321c;
   --c-danger-border: #e7b9ae;
+  --c-toast: #1b211e;
+  --c-on-toast: #f3f4f1;
+
+  /* Drawn covers for items with no photo: 6 tones, each background/text pair at 4.5:1 or more. */
+  --cover-0-bg: #0e6b58;
+  --cover-0-fg: #ffffff;
+  --cover-1-bg: #2f3e8f;
+  --cover-1-fg: #ffffff;
+  --cover-2-bg: #b5462c;
+  --cover-2-fg: #ffffff;
+  --cover-3-bg: #e8d9b5;
+  --cover-3-fg: #3a2e12;
+  --cover-4-bg: #1b211e;
+  --cover-4-fg: #f3f4f1;
+  --cover-5-bg: #a9c4bb;
+  --cover-5-fg: #10201b;
 
   /* Type: a 1.25 scale from 16 px. */
   /* The fonts ship with the app (self-hosted in main.tsx), so they work offline and nothing is fetched from Google. */

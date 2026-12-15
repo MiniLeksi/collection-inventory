@@ -1,9 +1,10 @@
 // The local database on each device (ADR 0004): IndexedDB, used through the Dexie library.
-// It holds three tables:
+// It holds four tables:
 //  - items:   the collection as it stands now, ready to show on screen;
 //  - changes: every add, edit and delete ever made here or received from another device (ADR 0006).
 //             Items can always be rebuilt from these, and these are what sync sends to Dropbox;
-//  - meta:    small bookkeeping records (this device's id and clock, how far sync got).
+//  - meta:    small bookkeeping records (this device's id and clock, how far sync got);
+//  - photos:  picture bytes, stored once per content hash (decision 34). Items list the hashes they use.
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import type { Item } from '../domain/item';
 import type { Change } from '../sync/change';
@@ -24,6 +25,13 @@ export interface SyncState {
   pulled: Record<string, number>;
 }
 
+/** One stored picture. Raw bytes rather than a Blob, because older iPhones could not store Blobs reliably. */
+export interface PhotoRow {
+  hash: string;
+  type: string;
+  data: ArrayBuffer;
+}
+
 export interface MetaRow {
   key: 'device' | 'sync';
   value: DeviceState | SyncState;
@@ -33,6 +41,7 @@ export class CollectionDb extends Dexie {
   items!: EntityTable<Item, 'id'>;
   changes!: EntityTable<Change, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
+  photos!: EntityTable<PhotoRow, 'hash'>;
 
   /** Tests pass their own name, so each one gets a separate, empty database. */
   constructor(name: string = DEFAULT_DB_NAME) {
@@ -47,6 +56,8 @@ export class CollectionDb extends Dexie {
         const items = (await tx.table('items').toArray()) as Item[];
         for (const item of items) await recordChanges(tx, item.id, fieldsOf(item));
       });
+    // Version 3 (slice 4): photos. Photo bytes are not in the change log; sync copies them by hash (slice 3b).
+    this.version(3).stores({ photos: 'hash' });
   }
 }
 

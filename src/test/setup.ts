@@ -6,3 +6,9 @@ import { afterEach } from 'vitest';
 
 // Remove whatever a screen test rendered, so tests cannot affect each other.
 afterEach(() => cleanup());
+
+// Showing a stored photo needs an object URL. jsdom has none, and Vitest's own stand-in fails on jsdom Blobs,
+// so screen tests use this simple one (they never load the picture itself).
+let urlCount = 0;
+URL.createObjectURL = () => `blob:test/${(urlCount += 1)}`;
+URL.revokeObjectURL = () => {};

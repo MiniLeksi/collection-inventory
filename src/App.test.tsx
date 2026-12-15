@@ -1,10 +1,12 @@
-// Screen tests for build slice 1 (spec F1, minimum): add, list and delete a manga.
-// They use the app the way the owner does: typing into labelled fields and pressing buttons.
+// Screen tests for the whole app, written from the spec's checks (spec section 3): F1, F3, F5, F13,
+// plus the empty, error and saved-across-restart states. They use the app the way the owner does.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { CollectionDb } from './data/db';
+import { addItem } from './data/itemsRepo';
+import { createItem, emptyInput, type ItemInput } from './domain/item';
 
 let db: CollectionDb;
 beforeEach(() => {
@@ -14,39 +16,44 @@ afterEach(async () => {
   await db.delete();
 });
 
-async function addManga(user: ReturnType<typeof userEvent.setup>, name: string, author: string, volume: string) {
+type User = ReturnType<typeof userEvent.setup>;
+const seed = (patch: Partial<ItemInput>, id: string) => addItem(db, createItem({ ...emptyInput('Manga'), ...patch }, new Date(), id));
+const list = () => screen.findByRole('list', { name: 'Your items' });
+const card = async (name: RegExp) => within(await list()).findByRole('button', { name });
+
+async function addManga(user: User, name: string, author: string, volume: string) {
   await user.type(screen.getByLabelText('Name'), name);
   await user.type(screen.getByLabelText('Author'), author);
-  if (volume) await user.type(screen.getByLabelText(/Volume/), volume);
+  if (volume) await user.type(screen.getByLabelText(/^Volume/), volume);
   await user.click(screen.getByRole('button', { name: 'Add manga' }));
 }
 
-describe('App, slice 1', () => {
+describe('App', () => {
   it('shows the empty state when the collection has nothing in it', async () => {
     render(<App db={db} />);
     expect(await screen.findByText('Your shelf is empty.')).toBeInTheDocument();
   });
 
-  it('F1: given an empty collection, when I add a manga, then it appears in the list', async () => {
+  it('F1: given an empty collection, when I add a manga, then it appears in All and in Manga', async () => {
     const user = userEvent.setup();
     render(<App db={db} />);
-    await screen.findByText('Your shelf is empty.');
+    await user.click(await screen.findByRole('button', { name: 'Add your first item' }));
 
     await addManga(user, 'Jujutsu Kaisen', 'Gege Akutami', '1');
 
-    const list = await screen.findByRole('list', { name: 'Your items' });
-    expect(within(list).getByText('Jujutsu Kaisen, vol. 1')).toBeInTheDocument();
-    expect(within(list).getByText('Gege Akutami')).toBeInTheDocument();
-    expect(screen.queryByText('Your shelf is empty.')).not.toBeInTheDocument();
-    // The form clears itself, ready for the next volume.
+    expect(await card(/Jujutsu Kaisen, vol\. 1/)).toHaveTextContent('Gege Akutami');
+    expect(screen.getByText('Added “Jujutsu Kaisen, vol. 1”.')).toBeInTheDocument();
+    // The form clears itself, ready for the next one.
     expect(screen.getByLabelText('Name')).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: /^Manga/ }));
+    expect(await card(/Jujutsu Kaisen, vol\. 1/)).toBeInTheDocument();
   });
 
-  it('shows what is missing instead of saving an incomplete manga', async () => {
+  it('shows what is missing instead of saving an incomplete item', async () => {
     const user = userEvent.setup();
     render(<App db={db} />);
-    await screen.findByText('Your shelf is empty.');
-
+    await user.click(await screen.findByRole('button', { name: 'Add item' }));
     await user.click(screen.getByRole('button', { name: 'Add manga' }));
 
     expect(screen.getByText('Please enter a name.')).toBeInTheDocument();
@@ -54,40 +61,134 @@ describe('App, slice 1', () => {
     expect(screen.getByText('Your shelf is empty.')).toBeInTheDocument();
   });
 
-  it('F1: when I delete an item and confirm, then it is gone', async () => {
+  it('F3: All shows every type, and each type tab shows only its own', async () => {
+    await seed({ names: ['Jujutsu Kaisen'], creator: 'Gege Akutami', volume: '1' }, 'm');
+    await seed({ type: 'CD', names: ['Stray Sheep'], creator: 'Kenshi Yonezu' }, 'c');
+    await seed({ type: 'Figure', names: ['Satoru Gojo'], series: 'Jujutsu Kaisen' }, 'f');
+    await seed({ type: 'Funko Pop', names: ['Pochita'], status: 'Wishlist' }, 'p');
+    await seed({ type: 'Book', names: ['Norwegian Wood'], creator: 'Haruki Murakami' }, 'b');
+    const user = userEvent.setup();
+    render(<App db={db} />);
+
+    expect(within(await list()).getAllByRole('button')).toHaveLength(5);
+    expect(screen.getByRole('button', { name: 'All 5' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'CDs 1' }));
+    expect(within(await list()).getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Stray Sheep')]);
+
+    await user.click(screen.getByRole('button', { name: 'Wishlist 1' }));
+    expect(within(await list()).getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Pochita')]);
+  });
+
+  it('F1: when I edit the volume to 2, the list shows vol. 2', async () => {
+    await seed({ names: ['Jujutsu Kaisen'], creator: 'Gege Akutami', volume: '1' }, 'j1');
+    const user = userEvent.setup();
+    render(<App db={db} />);
+
+    await user.click(await card(/Jujutsu Kaisen, vol\. 1/));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const volume = screen.getByLabelText(/^Volume/);
+    await user.clear(volume);
+    await user.type(volume, '2');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await card(/Jujutsu Kaisen, vol\. 2/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jujutsu Kaisen, vol. 2' })).toBeInTheDocument();
+    // Only the changed field (and the edit time) was recorded, so edits on two devices merge (ADR 0006).
+    const fields = (await db.changes.where('itemId').equals('j1').toArray()).map((c) => c.field);
+    expect(fields.filter((f) => f === 'volume')).toHaveLength(2);
+    expect(fields.filter((f) => f === 'names')).toHaveLength(1);
+  });
+
+  it('F1: when I delete an item and confirm, it is gone, and Undo brings it back', async () => {
+    await seed({ names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto', volume: '1' }, 'c1');
     const user = userEvent.setup();
     const confirm = vi.fn(() => true);
     render(<App db={db} confirm={confirm} />);
-    await screen.findByText('Your shelf is empty.');
-    await addManga(user, 'Chainsaw Man', 'Tatsuki Fujimoto', '1');
 
-    await user.click(await screen.findByRole('button', { name: 'Delete Chainsaw Man, vol. 1' }));
+    await user.click(await card(/Chainsaw Man, vol\. 1/));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(confirm).toHaveBeenCalledWith('Delete "Chainsaw Man, vol. 1"?');
     expect(await screen.findByText('Your shelf is empty.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted “Chainsaw Man, vol. 1”.');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await card(/Chainsaw Man, vol\. 1/)).toBeInTheDocument();
+  });
+
+  it('Undo goes away by itself after its time is up', async () => {
+    await seed({ names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto' }, 'c1');
+    const user = userEvent.setup();
+    render(<App db={db} confirm={() => true} undoMs={50} />);
+    await user.click(await card(/Chainsaw Man/));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument());
   });
 
   it('keeps the item when I cancel the delete', async () => {
+    await seed({ names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto', volume: '1' }, 'c1');
     const user = userEvent.setup();
     render(<App db={db} confirm={() => false} />);
-    await screen.findByText('Your shelf is empty.');
-    await addManga(user, 'Chainsaw Man', 'Tatsuki Fujimoto', '1');
+    await user.click(await card(/Chainsaw Man, vol\. 1/));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await card(/Chainsaw Man, vol\. 1/)).toBeInTheDocument();
+  });
 
-    await user.click(await screen.findByRole('button', { name: 'Delete Chainsaw Man, vol. 1' }));
+  it('F5: given Jujutsu Kaisen exists, typing "Jujutsu Kaizen" finds it, and nonsense offers to add it', async () => {
+    await seed({ names: ['Jujutsu Kaisen'], creator: 'Gege Akutami', volume: '1' }, 'j1');
+    await seed({ names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto', volume: '1' }, 'c1');
+    const user = userEvent.setup();
+    render(<App db={db} />);
+    const search = await screen.findByLabelText('Search names, series, authors');
 
-    expect(screen.getByText('Chainsaw Man, vol. 1')).toBeInTheDocument();
+    await user.type(search, 'Jujutsu Kaizen');
+    expect(within(await list()).getAllByRole('button')).toHaveLength(1);
+    expect(await card(/Jujutsu Kaisen/)).toBeInTheDocument();
+    expect(screen.getByText('1 item match “Jujutsu Kaizen”')).toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, 'Dandadan');
+    expect(await screen.findByText('Nothing matches “Dandadan”')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add it' }));
+    expect(screen.getByLabelText('Name')).toHaveValue('Dandadan');
+  });
+
+  it('F13: a wishlist item shows "On wishlist · max 12 €"; Mark as bought makes it Owned and asks the price paid', async () => {
+    await seed({ type: 'Funko Pop', names: ['Pochita'], series: 'Chainsaw Man', status: 'Wishlist', price: '12', photos: ['p-hash'] }, 'p');
+    const user = userEvent.setup();
+    render(<App db={db} />);
+    await user.type(await screen.findByLabelText('Search names, series, authors'), 'pochita');
+
+    const pochita = await card(/Pochita/);
+    expect(pochita).toHaveTextContent('On wishlist · max 12 €');
+    await user.click(pochita);
+    await user.click(screen.getByRole('button', { name: 'Mark as bought' }));
+
+    expect(await screen.findByText('Moved to Owned. Nice find!')).toBeInTheDocument();
+    expect(await card(/Pochita/)).toHaveTextContent('Owned');
+    const paid = screen.getByLabelText(/^Price paid/);
+    expect(paid).toHaveValue('12');
+    await user.clear(paid);
+    await user.type(paid, '10,50');
+    await user.click(screen.getByRole('button', { name: 'Save price' }));
+
+    await waitFor(() => expect(screen.queryByText('Moved to Owned. Nice find!')).not.toBeInTheDocument());
+    const stored = await db.items.get('p');
+    expect(stored).toMatchObject({ status: 'Owned', price: 10.5, names: ['Pochita'], photos: ['p-hash'] });
   });
 
   it('still shows saved items after the app is closed and opened again', async () => {
     const user = userEvent.setup();
     const first = render(<App db={db} />);
-    await screen.findByText('Your shelf is empty.');
+    await user.click(await screen.findByRole('button', { name: 'Add your first item' }));
     await addManga(user, 'Jujutsu Kaisen', 'Gege Akutami', '2');
-    await screen.findByText('Jujutsu Kaisen, vol. 2');
+    await card(/Jujutsu Kaisen, vol\. 2/);
     first.unmount();
 
     render(<App db={new CollectionDb(db.name)} />);
-    expect(await screen.findByText('Jujutsu Kaisen, vol. 2')).toBeInTheDocument();
+    expect(await card(/Jujutsu Kaisen, vol\. 2/)).toBeInTheDocument();
   });
 
   it('shows an error with a Retry button when the collection cannot be read', async () => {
