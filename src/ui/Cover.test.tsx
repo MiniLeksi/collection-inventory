@@ -61,3 +61,15 @@ describe('Cover (B-004)', () => {
     await vi.waitFor(() => expect(container.querySelector('img.cover--photo')).not.toBeNull());
   });
 });
+
+describe('Cover: volume 0 (decision 66)', () => {
+  it('a drawn manga cover shows 00 for volume 0, not 1', () => {
+    const item = createItem({ ...emptyInput('Manga'), names: ['Jujutsu Kaisen'], creator: 'Gege Akutami', volume: '0' }, new Date(), 'v0');
+    render(
+      <DbContext.Provider value={db}>
+        <Cover item={item} />
+      </DbContext.Provider>,
+    );
+    expect(screen.getByText('00')).toBeInTheDocument();
+  });
+});

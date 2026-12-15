@@ -89,7 +89,7 @@ export function validateItem(input: ItemInput): InputErrors {
   if (!input.names[0]?.trim()) errors.name = 'Please enter a name.';
   if (fields.creator && !input.creator.trim()) errors.creator = `Please enter the ${fields.creator.toLowerCase()}.`;
   const volume = input.volume.trim();
-  if (fields.optional.includes('volume') && volume && !/^[1-9]\d*$/.test(volume)) errors.volume = 'Volume must be a whole number, 1 or more.';
+  if (fields.optional.includes('volume') && volume && !/^(0|[1-9]\d*)$/.test(volume)) errors.volume = 'Volume must be a whole number, 0 or more.';
   const year = input.year.trim();
   if (fields.optional.includes('year') && year && !/^\d{4}$/.test(year)) errors.year = 'Year must have 4 digits, like 2020.';
   if (input.price.trim() && Number.isNaN(parsePrice(input.price))) errors.price = 'Price must be a number, like 12 or 9,99.';
@@ -177,7 +177,7 @@ export function nextVolumeInput(saved: ItemInput): ItemInput {
 /** The name shown on screen, for example "Jujutsu Kaisen, vol. 7". */
 export function displayTitle(item: Item): string {
   const name = item.names[0] ?? '';
-  return item.volume ? `${name}, vol. ${item.volume}` : name;
+  return item.volume !== undefined ? `${name}, vol. ${item.volume}` : name; // vol. 0 exists (decision 66)
 }
 
 /** The shop-check answer on every card (F13): "Owned" or "On wishlist · max 12 €". */

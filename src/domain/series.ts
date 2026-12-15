@@ -80,10 +80,11 @@ export interface MissingVolume {
 
 /** Volume numbers from 1 to the highest owned one that I don't own (decision 42). */
 export function missingVolumes(manga: readonly Item[]): MissingVolume[] {
-  const owned = new Set(manga.filter((m) => m.status === 'Owned' && m.volume).map((m) => m.volume!));
-  const wished = new Set(manga.filter((m) => m.status === 'Wishlist' && m.volume).map((m) => m.volume!));
+  const owned = new Set(manga.filter((m) => m.status === 'Owned' && m.volume !== undefined).map((m) => m.volume!));
+  const wished = new Set(manga.filter((m) => m.status === 'Wishlist' && m.volume !== undefined).map((m) => m.volume!));
   if (owned.size === 0) return [];
   const missing: MissingVolume[] = [];
+  // From 1: a missing volume 0 is not a gap, many series have none (decision 66).
   for (let v = 1; v < Math.max(...owned); v++) if (!owned.has(v)) missing.push({ volume: v, onWishlist: wished.has(v) });
   return missing;
 }

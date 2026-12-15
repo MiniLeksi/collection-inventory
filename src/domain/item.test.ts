@@ -37,8 +37,12 @@ describe('validateItem: required fields per type (spec section 2, decision 3)', 
     expect(validateItem(input({ names: ['Goodbye, Eri'], creator: 'Tatsuki Fujimoto' }))).toEqual({});
   });
 
-  it.each(['0', '-3', '2.5', 'seven'])('rejects the volume "%s"', (volume) => {
-    expect(validateItem(input({ names: ['X'], creator: 'Y', volume }))).toEqual({ volume: 'Volume must be a whole number, 1 or more.' });
+  it.each(['-3', '2.5', 'seven', '01'])('rejects the volume "%s"', (volume) => {
+    expect(validateItem(input({ names: ['X'], creator: 'Y', volume }))).toEqual({ volume: 'Volume must be a whole number, 0 or more.' });
+  });
+
+  it.each(['0', '1', '120'])('accepts the volume "%s" (volume 0 exists, decision 66)', (volume) => {
+    expect(validateItem(input({ names: ['X'], creator: 'Y', volume }))).toEqual({});
   });
 
   it.each(['20', '19999', 'soon'])('rejects the year "%s"', (year) => {
@@ -152,6 +156,8 @@ describe('what the screens show', () => {
   it('displayTitle adds the volume for manga only', () => {
     expect(displayTitle(createManga({ name: 'Chainsaw Man', author: 'T', volume: '1' }, now, 'a'))).toBe('Chainsaw Man, vol. 1');
     expect(displayTitle(createManga({ name: 'Goodbye, Eri', author: 'T', volume: '' }, now, 'b'))).toBe('Goodbye, Eri');
+    expect(displayTitle(createManga({ name: 'Jujutsu Kaisen', author: 'T', volume: '0' }, now, 'c'))).toBe('Jujutsu Kaisen, vol. 0');
+    expect(createManga({ name: 'Jujutsu Kaisen', author: 'T', volume: '0' }, now, 'd').volume).toBe(0);
   });
 
   it('statusLabel gives the shop-check answer (F13)', () => {

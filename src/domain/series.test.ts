@@ -7,6 +7,17 @@ const make = (patch: Partial<ItemInput>): Item => createItem({ ...emptyInput('Ma
 const vol = (v: number, patch: Partial<ItemInput> = {}) => make({ names: ['Jujutsu Kaisen', 'JJK'], volume: String(v), ...patch });
 
 describe('missingVolumes (F15, decision 42)', () => {
+  it('counts volume 0 as owned but never lists it as missing (decision 66)', () => {
+    expect(missingVolumes([vol(0), vol(1), vol(3)])).toEqual([{ volume: 2, onWishlist: false }]);
+    expect(missingVolumes([vol(1), vol(2)])).toEqual([]);
+    expect(missingVolumes([vol(0)])).toEqual([]);
+  });
+
+  it('puts volume 0 first on the series page (decision 66)', () => {
+    const [v1, v0] = [vol(1), vol(0)];
+    expect(buildSeries([v1, v0])[0]!.manga).toEqual([v0, v1]);
+  });
+
   it('given I own vols 1–6 and 8, then vol. 7 is missing', () => {
     expect(missingVolumes([1, 2, 3, 4, 5, 6, 8].map((v) => vol(v)))).toEqual([{ volume: 7, onWishlist: false }]);
   });

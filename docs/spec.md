@@ -21,7 +21,7 @@ All types have: **Names** (one main name plus any number of alternative spelling
 | Funko Pop | Name | Series, number, publisher/manufacturer | yes |
 | Book | Name, Author | Publisher, genre | no |
 
-- One manga **volume** = one item (ADR 0002). ASSUMPTION: Volume is optional, so a one-shot has none.
+- One manga **volume** = one item (ADR 0002). ASSUMPTION: Volume is optional, so a one-shot has none. A volume is a whole number from **0** up: some series have a volume 0 (decision 66, the owner's request). Volume 0 shows as "vol. 0", sorts first, and is never listed as missing (ASSUMPTION: many series have no volume 0, so its absence is not a gap).
 - A **Series** is a shared name (ADR 0007): a manga's name is its series title, and figures and Funko Pops have a Series field that suggests names already used. Items with the same series name (ignoring case and accents, and counting a manga's alternative names) belong together.
 - Prices are in euros (€) only; there is no currency setting (decision 64, the owner's choice, replacing decision 16).
 

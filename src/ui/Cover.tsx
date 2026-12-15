@@ -12,7 +12,7 @@ function tone(id: string): number {
 
 /** The big text on a drawn cover: volume number, "POP", "FIG", or the creator's initials. */
 function bigText(item: Item): string {
-  if (item.type === 'Manga') return item.volume ? String(item.volume).padStart(2, '0') : '1';
+  if (item.type === 'Manga') return item.volume !== undefined ? String(item.volume).padStart(2, '0') : '1'; // vol. 0 shows 00
   if (item.type === 'Funko Pop') return 'POP';
   if (item.type === 'Figure') return 'FIG';
   const source = item.creator ?? item.names[0] ?? '';

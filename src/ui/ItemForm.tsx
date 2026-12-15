@@ -286,5 +286,5 @@ export function ItemForm({ mode, initial, items, editingId, onSave, onClose, onO
 /** Just enough of an Item to build the "Edit …" title from the form's starting values. */
 function initialItemShape(input: ItemInput): Item {
   const volume = input.volume.trim() ? Number(input.volume) : undefined;
-  return { id: '', type: input.type, names: input.names, status: input.status, createdAt: '', updatedAt: '', ...(volume ? { volume } : {}) };
+  return { id: '', type: input.type, names: input.names, status: input.status, createdAt: '', updatedAt: '', ...(volume !== undefined ? { volume } : {}) };
 }
