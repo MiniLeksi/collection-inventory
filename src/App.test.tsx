@@ -278,6 +278,90 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("This file isn't a Shelf backup.");
   });
 
+  describe('looks (slice 7)', () => {
+    const root = document.documentElement;
+    const openSettings = async (user: User) => user.click((await screen.findAllByRole('button', { name: 'Settings' }))[0]!);
+
+    it('F9: picking Gothic restyles the whole app at once, and it is remembered', async () => {
+      const user = userEvent.setup();
+      const { unmount } = render(<App db={db} />);
+      await openSettings(user);
+      await user.click(screen.getByRole('radio', { name: /Gothic/ }));
+      expect(root.dataset.theme).toBe('gothic');
+      expect(root.style.getPropertyValue('--c-bg')).toBe('#0f0b0d');
+
+      unmount();
+      root.removeAttribute('style');
+      render(<App db={db} />);
+      await openSettings(user);
+      expect(screen.getByRole('radio', { name: /Gothic/ })).toBeChecked();
+      expect(root.style.getPropertyValue('--c-bg')).toBe('#0f0b0d');
+    });
+
+    it('F8: Ctrl + and Ctrl − zoom in steps, the sidebar buttons too, and the zoom is remembered', async () => {
+      const user = userEvent.setup();
+      const { unmount } = render(<App db={db} />);
+      await screen.findByText('Your shelf is empty.');
+      await user.keyboard('{Control>}={/Control}');
+      await user.keyboard('{Control>}={/Control}');
+      expect(root.style.getPropertyValue('zoom')).toBe('1.2');
+      await user.keyboard('{Control>}-{/Control}');
+      expect(root.style.getPropertyValue('zoom')).toBe('1.1');
+      await user.click(screen.getAllByRole('button', { name: 'Zoom in' })[0]!);
+      expect(screen.getAllByRole('button', { name: /^Zoom 120 %/ })[0]).toBeInTheDocument();
+
+      unmount();
+      render(<App db={db} />);
+      await screen.findByText('Your shelf is empty.');
+      expect(root.style.getPropertyValue('zoom')).toBe('1.2');
+      await user.keyboard('{Control>}0{/Control}');
+      expect(root.style.getPropertyValue('zoom')).toBe('1');
+    });
+
+    it('F11: a font from the list is used for all text', async () => {
+      const user = userEvent.setup();
+      render(<App db={db} />);
+      await openSettings(user);
+      await user.click(screen.getByRole('radio', { name: /Comic Neue/ }));
+      for (const token of ['--font-body', '--font-display', '--font-heading']) expect(root.style.getPropertyValue(token)).toContain('Comic Neue');
+    });
+
+    it('F10: a chosen picture becomes the background, and Remove brings back the theme background', async () => {
+      const user = userEvent.setup();
+      render(<App db={db} />);
+      await openSettings(user);
+      await user.upload(screen.getByLabelText('Choose a picture'), new File([new Uint8Array([1, 2, 3])], 'sky.jpg', { type: 'image/jpeg' }));
+      expect(await screen.findByTestId('backdrop')).toHaveStyle({ backgroundImage: expect.stringContaining('var(--c-veil)') });
+      expect(await screen.findByRole('img', { name: 'Your background picture' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Remove picture' }));
+      await waitFor(() => expect(screen.queryByTestId('backdrop')).not.toBeInTheDocument());
+      expect(screen.getByLabelText('Choose a picture')).toBeInTheDocument();
+    });
+
+    it('F12: with effects on, Mark as bought throws confetti; with Effects off, nothing moves', async () => {
+      await seed({ names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto', volume: '5', status: 'Wishlist' }, 'c5');
+      await seed({ names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto', volume: '6', status: 'Wishlist' }, 'c6');
+      const user = userEvent.setup();
+      render(<App db={db} />);
+      expect(root.dataset.effects).toBe('on');
+      await user.click(await card(/vol\. 5/));
+      await user.click(screen.getByRole('button', { name: 'Mark as bought' }));
+      await screen.findByText('Moved to Owned. Nice find!');
+      expect(document.querySelector('.confetti')).not.toBeNull();
+      document.querySelectorAll('.confetti').forEach((n) => n.remove());
+
+      await openSettings(user);
+      await user.click(screen.getByRole('switch', { name: 'Effects' }));
+      expect(root.dataset.effects).toBe('off');
+      await user.click(screen.getAllByRole('button', { name: /^All/ })[0]!);
+      await user.click(await card(/vol\. 6/));
+      await user.click(screen.getByRole('button', { name: 'Mark as bought' }));
+      await waitFor(() => expect(screen.getAllByText('Moved to Owned. Nice find!').length).toBeGreaterThan(0));
+      expect(document.querySelector('.confetti')).toBeNull();
+    });
+  });
+
   it('still shows saved items after the app is closed and opened again', async () => {
     const user = userEvent.setup();
     const first = render(<App db={db} />);

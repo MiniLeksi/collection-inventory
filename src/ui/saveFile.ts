@@ -5,7 +5,7 @@ export type SaveFile = (blob: Blob, name: string) => Promise<SaveResult>;
 
 export const saveFile: SaveFile = async (blob, name) => {
   const file = new File([blob], name, { type: blob.type });
-  const touch = window.matchMedia?.('(pointer: coarse)').matches;
+  const touch = window.matchMedia?.('(pointer: coarse)')?.matches;
   if (touch && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });

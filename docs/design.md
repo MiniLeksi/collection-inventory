@@ -67,6 +67,8 @@ They are set once as CSS custom properties, and every component uses tokens only
 5. **Vinyl:** retro browns and mustard, record-sleeve feel.
 6. **Midnight:** a calm, neutral dark mode.
 
+Built in slice 7 with these fonts: Gothic uses UnifrakturMaguntia for page headings only and EB Garamond for everything else; Pop Arcade uses Bungee for headings and Rubik; Sakura uses Nunito; Vinyl uses Fraunces with Atkinson Hyperlegible; Midnight keeps Clean Shelf's fonts. The exact values are in `src/looks/themes.ts`.
+
 ## 6. Effects (F12)
 
 The effects are inspired by spotify-theme-studio:

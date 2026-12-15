@@ -1,10 +1,12 @@
-// Settings (design.md section 1). Slice 6a brings the "Your data" part (decisions 44–48): export, import and the
-// weekly backup. The look settings (theme, font, zoom, effects) join in slice 7.
+// Settings (design.md section 1): Looks (slice 7: theme, font, zoom, background, effects) and Your data
+// (slice 6a, decisions 44–48: export, import and the weekly backup).
 import { useId, useState } from 'react';
 import { canBackUpToFolder, pickFolder, runFolderBackup, setBackupFolder, type FolderHandle } from '../data/autoBackup';
 import { BackupError, backupFileName, buildBackup, importBackup, readBackup, type Backup } from '../data/backup';
 import type { BackupState } from '../data/db';
+import type { Looks } from '../looks/looks';
 import { useDb } from './DbContext';
+import { LooksSection } from './LooksSection';
 import type { SaveFile } from './saveFile';
 
 /** "15 December 2026" */
@@ -15,11 +17,15 @@ interface Props {
   saveFile: SaveFile;
   /** Called after an import or a backup-setting change, so the app reloads what changed. */
   onChanged: () => Promise<void>;
+  looks: Looks;
+  onLooks: (looks: Looks) => void;
+  backgroundVersion: number;
+  onBackgroundChanged: () => void;
 }
 
 type Message = { kind: 'ok' | 'error'; text: string } | null;
 
-export function SettingsView({ backup, saveFile, onChanged }: Props) {
+export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, backgroundVersion, onBackgroundChanged }: Props) {
   const db = useDb();
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -109,6 +115,8 @@ export function SettingsView({ backup, saveFile, onChanged }: Props) {
 
   return (
     <div className="settings">
+      <LooksSection looks={looks} onChange={onLooks} backgroundVersion={backgroundVersion} onBackgroundChanged={onBackgroundChanged} />
+
       <section className="sheet settings__section" aria-labelledby={`${id}-data`}>
         <h3 className="section-title" id={`${id}-data`}>
           Your data

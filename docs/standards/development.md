@@ -27,10 +27,11 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/domain/` | The rules of the collection (items, validation, titles). No screens, no database |
 | `src/data/` | The local database (Dexie / IndexedDB) and the functions that read and write it. Every write also records its changes (ADR 0006), so always write through `itemsRepo.ts`, never straight to `db.items` |
 | `src/sync/` | Sync: the hybrid clock, the merge rule, one sync round, and the `RemoteStore` interface (Dropbox later, `MemoryRemote` in tests) |
-| `src/ui/` | Screen pieces (React components): `ItemGrid`, `ItemDetail`, `ItemForm` (+ `PhotoPicker`), `Cover`, `UndoToast`, `FilterBar`, `SeriesViews`, `SettingsView` (+ `saveFile`, which shares or downloads a file). `DbContext` hands them the database |
+| `src/ui/` | Screen pieces (React components): `ItemGrid`, `ItemDetail`, `ItemForm` (+ `PhotoPicker`), `Cover`, `UndoToast`, `FilterBar`, `SeriesViews`, `SettingsView` (+ `LooksSection`, `ZoomControl`, `saveFile`, which shares or downloads a file), `Backdrop` (the background picture). `DbContext` hands them the database |
 | `src/domain/search.ts` | Forgiving search and the duplicate check (pure functions) |
 | `src/domain/series.ts`, `src/domain/filters.ts` | Series grouping, missing volumes, and filters (pure functions) |
 | `src/data/photos.ts` | Shrinking, hashing and storing photos |
+| `src/looks/` | Looks (slice 7): `themes.ts` (the six token sets, checked by `themes.test.ts` for contrast), `contrast.ts`, `looks.ts` (saved settings and putting them on the page), `fx.ts` (sounds and confetti), `background.ts`. A new theme goes in `themes.ts` and must pass the test |
 | `src/data/backup.ts`, `src/data/autoBackup.ts` | Backup files (ZIP: data.json + photos), import by merging, and the weekly folder backup |
 | `src/styles/` | `tokens.css` (design tokens, the only place colours and sizes are defined) and `app.css` |
 | `src/test/` | Test setup (in-memory database, cleanup) |

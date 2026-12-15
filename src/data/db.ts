@@ -39,9 +39,15 @@ export interface BackupState {
   lastBackupAt?: string;
 }
 
+/** The background picture of this device (F10, decision 54). */
+export interface BackgroundState {
+  type: string;
+  data: ArrayBuffer;
+}
+
 export interface MetaRow {
-  key: 'device' | 'sync' | 'backup';
-  value: DeviceState | SyncState | BackupState;
+  key: 'device' | 'sync' | 'backup' | 'background';
+  value: DeviceState | SyncState | BackupState | BackgroundState;
 }
 
 export class CollectionDb extends Dexie {

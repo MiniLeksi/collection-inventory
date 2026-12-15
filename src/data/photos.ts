@@ -36,10 +36,10 @@ function readBytes(file: Blob): Promise<ArrayBuffer> {
 }
 
 /**
- * Shrinks a picked image so its longest side is at most 1600 px, as JPEG. A phone photo of 3–5 MB becomes about
+ * Shrinks a picked image so its longest side is at most 1600 px (or maxSide), as JPEG. A phone photo of 3–5 MB becomes about
  * 0.3 MB. Where the browser can't resize (the test environment), the original bytes are kept.
  */
-export async function shrinkImage(file: Blob): Promise<{ type: string; data: ArrayBuffer }> {
+export async function shrinkImage(file: Blob, maxSide: number = MAX_SIDE): Promise<{ type: string; data: ArrayBuffer }> {
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined' || !('toBlob' in HTMLCanvasElement.prototype)) {
     return { type: file.type || 'image/jpeg', data: await readBytes(file) };
   }
@@ -49,7 +49,7 @@ export async function shrinkImage(file: Blob): Promise<{ type: string; data: Arr
   } catch {
     throw new PhotoError("This photo can't be read here. Try a JPG or PNG picture.");
   }
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);

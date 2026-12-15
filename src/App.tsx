@@ -1,7 +1,7 @@
 // The app's main screen (design.md section 1). Two views:
 //  - Collection: type tabs, search, filters (F4) and the grid of covers;
 //  - Series: every series, or one series' page with its missing volumes (F7, F15);
-//  - Settings: for now the "Your data" part: export, import and the weekly backup (F17).
+//  - Settings: Looks (theme, font, zoom, background, effects: F8–F12) and Your data (export, import, backup: F17).
 // Either view opens an item's details or the add / edit form in a panel: beside the grid on the laptop,
 // full screen on the phone (decision 39). The phone also has a bottom bar (decision 43).
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
@@ -29,7 +29,11 @@ import { ItemDetail } from './ui/ItemDetail';
 import { ItemForm } from './ui/ItemForm';
 import { ItemGrid } from './ui/ItemGrid';
 import { SeriesList, SeriesPage, seriesCounts } from './ui/SeriesViews';
+import { confetti, createFx } from './looks/fx';
+import { applyLooks, loadLooks, saveLooks, stepZoom, type Looks } from './looks/looks';
+import { Backdrop } from './ui/Backdrop';
 import { saveFile as defaultSaveFile, type SaveFile } from './ui/saveFile';
+import { ZoomControl } from './ui/ZoomControl';
 import { SettingsView } from './ui/SettingsView';
 import { UndoToast } from './ui/UndoToast';
 
@@ -74,6 +78,40 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   const [actionError, setActionError] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<BackupState>({});
+
+  // Looks of this device (F8–F12, decision 50): applied to the page and remembered whenever they change.
+  const [looks, setLooks] = useState<Looks>(() => loadLooks());
+  const [backgroundVersion, setBackgroundVersion] = useState(0);
+  const fx = useMemo(() => createFx(), []);
+  useEffect(() => {
+    applyLooks(looks);
+    saveLooks(looks);
+    fx.setEnabled(looks.effects);
+  }, [looks, fx]);
+
+  // Sounds may only start after the owner's first click or key press (decision 55).
+  useEffect(() => {
+    const arm = () => fx.arm();
+    window.addEventListener('pointerdown', arm, { once: true, capture: true });
+    window.addEventListener('keydown', arm, { once: true, capture: true });
+    return () => {
+      window.removeEventListener('pointerdown', arm, { capture: true });
+      window.removeEventListener('keydown', arm, { capture: true });
+    };
+  }, [fx]);
+
+  // Ctrl + / Ctrl − / Ctrl 0 zoom the app instead of the browser (F8, decision 52).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const direction = e.key === '+' || e.key === '=' ? 1 : e.key === '-' || e.key === '_' ? -1 : e.key === '0' ? 0 : null;
+      if (direction === null) return;
+      e.preventDefault();
+      setLooks((l) => ({ ...l, zoom: stepZoom(l.zoom, direction) }));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   /** The weekly-backup reminder (decision 46): due but needs a click, or just done. */
   const [backupNotice, setBackupNotice] = useState<'due' | 'done' | null>(null);
 
@@ -172,7 +210,9 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   }
 
   async function handleAdd(input: ItemInput) {
-    return run(() => addItem(db, createItem(input, new Date(), crypto.randomUUID())));
+    const ok = await run(() => addItem(db, createItem(input, new Date(), crypto.randomUUID())));
+    if (ok) fx.react('add');
+    return ok;
   }
 
   async function handleEdit(item: Item, input: ItemInput) {
@@ -187,6 +227,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
     if (await run(() => removeItem(db, item.id))) {
       setPanel({ kind: 'none' });
       setUndo(item);
+      fx.react('delete');
     }
   }
 
@@ -197,7 +238,13 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   }
 
   async function handleMarkBought(item: Item) {
-    if (await run(() => updateItem(db, item.id, { status: 'Owned' }))) setJustBought(item.id);
+    // Confetti from the button that was pressed (F12), if effects are on.
+    const from = document.activeElement?.getBoundingClientRect();
+    if (await run(() => updateItem(db, item.id, { status: 'Owned' }))) {
+      setJustBought(item.id);
+      confetti(from ? from.left + from.width / 2 : window.innerWidth / 2, from ? from.top + from.height / 2 : window.innerHeight / 3);
+      fx.react('bought');
+    }
   }
 
   async function handleSavePrice(item: Item, price: number | undefined) {
@@ -293,6 +340,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
 
   return (
     <DbContext.Provider value={db}>
+      {looks.background && <Backdrop version={backgroundVersion} />}
       <div className={`app ${panelOpen ? 'app--panel-open' : ''}`}>
         <nav className="sidebar" aria-label="Collection types">
           <div className="sidebar__brand">
@@ -321,6 +369,9 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
               </button>
             </li>
           </ul>
+          <div className="sidebar__zoom">
+            <ZoomControl zoom={looks.zoom} onChange={(zoom) => setLooks((l) => ({ ...l, zoom }))} />
+          </div>
         </nav>
 
         <main className="main">
@@ -392,6 +443,10 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
                 <SettingsView
                   backup={backup}
                   saveFile={saveFile}
+                  looks={looks}
+                  onLooks={setLooks}
+                  backgroundVersion={backgroundVersion}
+                  onBackgroundChanged={() => setBackgroundVersion((v) => v + 1)}
                   onChanged={async () => {
                     await refresh();
                     await loadBackup();

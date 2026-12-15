@@ -27,5 +27,9 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Wishlist | Items the owner wants but does not have yet. "Mark as bought" turns one into an owned item |
 | Backup | One ZIP file holding the whole collection: every item, its photos and every edit. Made by Export, or weekly into a chosen folder on the laptop |
 | Import | Reading a backup back in. It merges with what is on the device (the latest edit of each detail wins); it never wipes anything |
+| Theme | A complete look (colours, fonts, corners, shadows) picked in Settings. Six come with the app; Clean Shelf is the default |
+| Veil | A see-through layer in the theme's background colour over a background picture, so text stays readable (90 %) |
+| Effects | Hover glow and grow, confetti, and now-and-then silly sounds. One switch turns all of it off |
+| Looks | Theme, font, zoom, background and effects together. They belong to each device |
 | Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
 | Pocket Check | The product direction: the phone can check "do I own this?" in a shop (ADR 0001) |

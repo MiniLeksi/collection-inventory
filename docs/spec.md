@@ -76,4 +76,4 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 4. All five types, edit, photos (F1 to F3), then search (F5, F6), duplicate warning (F14), wishlist and price (F13).
 5. Filters, series and superselection, missing volumes (F4, F7, F15).
 6. Full sync and export (F16, F17), in two parts (decision 49): **6a**, export, import and the weekly backup, built now; **6b**, full sync, after slice 3b.
-7. Settings and looks (F8 to F12), using the prototype the owner picks.
+7. Settings and looks (F8 to F12), using the prototype the owner picks. Looks belong to each device (decision 50); see decisions 50–56.

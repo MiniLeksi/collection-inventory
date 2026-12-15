@@ -43,6 +43,12 @@ Your collection lives only on your devices until Dropbox sync is connected, so k
 
 The backup is a normal ZIP file: open it on any computer and you will find `data.json` (your list, readable) and a `photos` folder.
 
+## Make it yours
+
+Open **Settings** → **Looks**. Pick a theme, a font, the zoom, a background picture, and whether you want effects. Changes show at once. Each device keeps its own looks, so the phone can stay simple while the laptop is Gothic.
+
+On the laptop, **Ctrl +** and **Ctrl −** zoom the app, and **Ctrl 0** goes back to 100 %.
+
 ## Removing it
 
 - **Windows:** open Shelf, click **⋯** at the top of its window, then **Uninstall**.

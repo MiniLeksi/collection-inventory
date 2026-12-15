@@ -12,3 +12,13 @@ afterEach(() => cleanup());
 let urlCount = 0;
 URL.createObjectURL = () => `blob:test/${(urlCount += 1)}`;
 URL.revokeObjectURL = () => {};
+
+// Look settings live on the page itself and in localStorage (slice 7): start every test from the defaults.
+afterEach(() => {
+  localStorage.clear();
+  const root = document.documentElement;
+  root.removeAttribute('style');
+  delete root.dataset.theme;
+  delete root.dataset.effects;
+  document.querySelectorAll('.confetti, meta[name="theme-color"]').forEach((n) => n.remove());
+});

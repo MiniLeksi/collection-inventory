@@ -7,8 +7,21 @@ import { requestPersistentStorage } from './data/persist';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
+// Theme and font-picker fonts (F9, F11, decision 53). A browser only downloads a font when a page uses it.
+import '@fontsource/unifrakturmaguntia/400.css';
+import '@fontsource-variable/eb-garamond/wght.css';
+import '@fontsource/bungee/400.css';
+import '@fontsource-variable/rubik/wght.css';
+import '@fontsource-variable/nunito/wght.css';
+import '@fontsource-variable/fraunces/wght.css';
+import '@fontsource/comic-neue/400.css';
+import '@fontsource/comic-neue/700.css';
 import './styles/tokens.css';
 import './styles/app.css';
+import { applyLooks, loadLooks } from './looks/looks';
+
+// The device's looks go on before the first paint, so the app never flashes the wrong theme (decision 50).
+applyLooks(loadLooks());
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html is missing the #root element');

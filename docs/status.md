@@ -18,12 +18,16 @@ Where the project stands, so a new session can pick up without rereading the cha
   - [x] Slice 5: filters per tab (F4), series list and series page with manga in volume order, figures and Funko Pops (F7), missing volumes shown as ranges on the series page, the series list and a manga's details (F15). Series is a shared name (ADR 0007, decisions 40–43). Phone bottom bar: Collection · Add · Series. 140 unit tests and 16 browser tests green; checked in the browser at laptop and phone size
   - [x] Slice 6a: backup (F17). Settings screen with "Your data": Export makes one ZIP file (readable data.json plus the photos as pictures; share sheet on the phone, download on the laptop); Import merges it by the sync rule and never wipes; weekly backup into a folder the owner picks on the laptop, keeping the newest 4, with a "Back up now" reminder when Edge wants permission again (decisions 44–49). 154 unit tests and 17 browser tests green (export, then import into a fresh browser profile with a photo); checked in the browser at laptop, phone and 320 px width
   - [ ] Slice 6b: full sync (F16). Needs slice 3b (Dropbox) first
-  - [ ] Slice 7: settings and looks (F8 to F12): zoom, themes, background, font, effects
+  - [x] Slice 7: looks (F8 to F12), in Settings → Looks, per device (decision 50). Six themes (Clean Shelf, Gothic, Pop Arcade, Sakura, Vinyl, Midnight), each checked by a test at 4.5:1 contrast, also over a background picture; eight fonts; zoom 50–200 % with Ctrl + / − / 0 and sidebar buttons; background picture under a 90 % veil; Effects switch (hover glow and grow, confetti on Mark as bought, a silly sound about 1 action in 8). Decisions 50–56. 177 unit tests and 20 browser tests green; checked in the browser at laptop and phone size, at 50–200 % zoom, and over a busy picture
 - [ ] Step 4: whole-app test, README with how to run, list of what is missing
 
 ## Next action
 
-Wait for the owner's install report (Windows and iPhone, offline). Fix anything found, with regression tests. Then slice 3b: connect the sync core to the real Dropbox, including copying photos by hash (the owner will need a free Dropbox account). Settings and looks (slice 7) can be built before that.
+Wait for the owner's install report (Windows and iPhone, offline). Fix anything found, with regression tests. Then slice 3b: connect the sync core to the real Dropbox, including copying photos by hash (the owner will need a free Dropbox account). All other slices are built.
+
+For the owner to try: Settings → Looks on both devices; the sounds can only be judged by ear (Effects on, then add a few items).
+
+Known gaps from slice 7: at 150 % zoom and above on a laptop, the layout stays the laptop one (the browser decides layout by the real window width), so the sidebar scrolls to reach its zoom buttons; Ctrl − always works.
 
 For the owner to try (cannot be automated here): on the laptop in Edge, Settings → Weekly backup → Choose a folder, and check a file appears there; on the iPhone, Settings → Export backup → Save to Files.
 
