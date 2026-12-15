@@ -11,8 +11,9 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 | Need | File |
 |---|---|
 | Original brief from the owner (source of truth for intent) | [docs/original-brief.md](docs/original-brief.md) |
-| Product spec (features, checks, restrictions) | `docs/spec.md` (written in step 2) |
-| Design (screens, flow, tokens) | `docs/design.md` (written in step 2) |
+| Product spec (features, checks, restrictions, build order) | [docs/spec.md](docs/spec.md) |
+| Design (screens, flow, states, tokens, themes) | [docs/design.md](docs/design.md) |
+| Tech research with sources | [docs/research/](docs/research/) |
 | One-line log of every important choice | [docs/decisions.md](docs/decisions.md) |
 | Tradeoffs, one decision per file (ADR) | [docs/adr/](docs/adr/) |
 | Everything the owner asked or wished for | [docs/requests.md](docs/requests.md) |

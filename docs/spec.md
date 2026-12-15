@@ -1,0 +1,77 @@
+# Spec: Collection Inventory
+
+Status: **draft, waiting for the owner's OK**. If the plan changes, update this file first, then the code (CLAUDE.md).
+
+## 1. Intents
+
+1. **Never buy the same thing twice.** In a shop, the phone answers "do I own this?" in seconds, even without signal.
+2. **Know the collection.** See everything, by type and by series, with covers.
+3. **Plan buys.** Keep a wishlist with the most I'd pay.
+4. **Make it mine.** Themes, background, font, zoom and fun effects.
+
+## 2. Items
+
+All types have: **Names** (one main name plus any number of alternative spellings; at least one is required), **Photos** (0 or more; the first is the cover), **Status** (Owned or Wishlist), **Edition** (optional), **Price** (optional: paid, or the most I'd pay for a wishlist item).
+
+| Type | Required | Optional | Series link |
+|---|---|---|---|
+| Manga | Name (series title), Author | Volume, genre, publisher, year | yes |
+| CD | Name (album), Artist | Genre, year | no |
+| Figure | Name (character name) | Series, publisher/manufacturer | yes |
+| Funko Pop | Name | Series, number, publisher/manufacturer | yes |
+| Book | Name, Author | Publisher, genre | no |
+
+- One manga **volume** = one item (ADR 0002). ASSUMPTION: Volume is optional, so a one-shot has none.
+- A **Series** is its own record (name plus alternative names). A manga, figure or Funko Pop picks one from a list, or creates it there and then.
+- One currency for the whole app, set in Settings (default EUR). ASSUMPTION, decision 16.
+
+## 3. Features and checks
+
+Each feature has one check, written as *Given / when / then*.
+
+| # | Feature | Check |
+|---|---|---|
+| F1 | Create, edit, delete | Given an empty collection, when I add a manga "Jujutsu Kaisen" vol. 1 by Gege Akutami, then it appears in All and in Manga. When I edit the volume to 2, the list shows vol. 2. When I delete it and confirm, it is gone, and **Undo** brings it back for 10 s |
+| F2 | Photos | Given the add form, when I pick 3 images (or take one with the phone camera), then all 3 show, the first is the cover, and removing one leaves the other 2 |
+| F3 | Lists | Given items of every type, when I open All, then I see all of them; when I open the Manga tab, then I see only manga |
+| F4 | Filters | Given the Manga list, when I filter by publisher "Viz", then only Viz manga show, and clearing the filter shows all again. The filters offered are each type's own fields plus Status and Edition |
+| F5 | Forgiving search | Given "Jujutsu Kaisen" exists, when I type "jujutsu kaisn" or "Jujutsu Kaizen", then it is found. A word of 5 or more letters matches at ≥ 80 % similarity; shorter text matches the start of words. Alternative names and series names are searched too. ASSUMPTION: 5 letters is the switch-over |
+| F6 | Instant results | Given any list, when I type a letter, then results update within 150 ms with no button press |
+| F7 | Superselection | Given JJK manga, figures and a Funko Pop, when I click the series "Jujutsu Kaisen", then one page shows all of them grouped by type, with manga in volume order |
+| F8 | Zoom | Given any screen, when I press + or − (or Ctrl + / Ctrl −), then everything scales in steps (50 % to 200 %), and the zoom is remembered |
+| F9 | Themes | Given Settings, when I pick "Gothic", then the whole app restyles at once, and every text keeps at least 4.5:1 contrast. At least 5 themes |
+| F10 | Background | Given Settings, when I choose an image, then it becomes the background behind a readable veil, and "Remove" restores the theme's own background |
+| F11 | Font | Given Settings, when I pick a font from the list, then all text uses it, and it is remembered |
+| F12 | Effects | Given effects are on, when I hover or press buttons, then they glow or grow, and some actions now and then play a short silly sound (inspired by spotify-theme-studio). When I switch Effects off, then there is no motion and no sound. The system "reduce motion" setting is respected |
+| F13 | Wishlist | Given a wishlist item with max price 12, when I search for it, then it shows **"On wishlist · max 12 €"**; when I press **Mark as bought**, then it becomes Owned, keeping its photos and names |
+| F14 | Duplicate warning | Given I own "Jujutsu Kaisen" vol. 7, when I add "Jujutsu Kaizen" vol. 7 with the same edition, then I see "You may already own this" with the match, and I can still save |
+| F15 | Missing volumes | Given I own vols 1–6 and 8, when I open the series page, then it shows "Missing: 7" |
+| F16 | Offline + sync | Given the phone is offline, when I add an item, then it is saved and searchable at once; when the phone is back online, then the laptop shows it within 1 minute of opening. Edits to different fields on both devices both survive (ADR 0006) |
+| F17 | Backup + export | Given any collection, when I press Export, then I get one file with all data and photos that the app can import again. ASSUMPTION: the laptop also writes an automatic weekly backup file to a chosen folder |
+
+The app always shows empty, loading, error, offline and syncing states. It is fully usable by keyboard, and touch targets are at least 44 px.
+
+## 4. Tech (details in ADRs 0004 to 0006)
+
+- One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.
+- Each device keeps its own data in IndexedDB (Dexie.js).
+- Sync goes through the owner's Dropbox App Folder: per-device change files, per-field latest-wins merge, photos stored by hash.
+- Fuzzy search is our own small, tested function.
+- Tests: Vitest, Testing Library, Playwright (desktop and phone sizes), and a fake Dropbox.
+
+## 5. Restrictions and non-goals
+
+- Fewer than 1000 items, so no premature optimization.
+- The collection's data and photos never go into the public repo.
+- Not in v1: barcode scanning, totals and statistics, multiple currencies, sharing with other people, a Windows installer (.exe).
+- The owner creates the Dropbox account and does every sign-in; Claude never handles passwords.
+
+## 6. Build order (thinnest working slice first)
+
+1. **Walking skeleton:** add, list and delete a manga locally (F1 minimum), running in the browser. Tests green.
+2. **Ship it:** publish to GitHub Pages, install on Windows and iPhone, check offline. *Owner test.*
+3. **Sync spike** (riskiest): Dropbox sign-in and a two-device merge with one field. *Owner test on the real devices.*
+4. All five types, edit, photos (F1 to F3), then search (F5, F6), duplicate warning (F14), wishlist and price (F13).
+5. Filters, series and superselection, missing volumes (F4, F7, F15).
+6. Full sync and export (F16, F17).
+7. Settings and looks (F8 to F12), using the prototype the owner picks.

@@ -14,3 +14,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 8 | 2026-12-15 | Sync through a private online account as well as on the devices | in spec | Decision 11, ADR 0003 |
 | 9 | 2026-12-15 | Edition field and a duplicate warning when adding | in spec | Decision 12 |
 | 10 | 2026-12-15 | Optional price (paid, or max for the wishlist) | in spec | Decision 15 |
+| 11 | 2026-12-15 | Write the spec and design | in progress | [spec.md](spec.md), [design.md](design.md), waiting for OK |
+| 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
+| 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |
