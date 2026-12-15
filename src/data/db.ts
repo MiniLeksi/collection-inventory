@@ -46,8 +46,8 @@ export interface BackgroundState {
 }
 
 export interface MetaRow {
-  key: 'device' | 'sync' | 'backup' | 'background';
-  value: DeviceState | SyncState | BackupState | BackgroundState;
+  key: 'device' | 'sync' | 'backup' | 'background' | 'dropbox';
+  value: DeviceState | SyncState | BackupState | BackgroundState | import('../sync/dropboxAuth').DropboxToken;
 }
 
 export class CollectionDb extends Dexie {

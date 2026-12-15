@@ -278,6 +278,64 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("This file isn't a Shelf backup.");
   });
 
+  describe('sync with Dropbox (slice 3b)', () => {
+    /** A pretend Dropbox web server: sign-in tokens, an empty app folder, and uploads. */
+    const fakeDropbox = () => {
+      const uploads: string[] = [];
+      const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input);
+        const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+        if (url.endsWith('/oauth2/token')) return reply({ access_token: 'sl.A', expires_in: 14400, refresh_token: 'R' });
+        if (url.endsWith('/files/list_folder')) return reply({ error_summary: 'path/not_found/' }, 409);
+        if (url.endsWith('/files/upload')) {
+          uploads.push(JSON.parse(new Headers(init?.headers).get('Dropbox-API-Arg')!).path);
+          return reply({});
+        }
+        return reply({});
+      });
+      return { fetcher: fetcher as unknown as typeof fetch, uploads };
+    };
+
+    it('connects with a pasted code, syncs, and shows Synced; Disconnect stops it', async () => {
+      await seed({ names: ['Jujutsu Kaisen'], creator: 'Gege Akutami', volume: '1' }, 'j1');
+      const box = fakeDropbox();
+      const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const user = userEvent.setup();
+      render(<App db={db} syncFetch={box.fetcher} confirm={() => true} />);
+      await card(/Jujutsu Kaisen/);
+      expect(screen.queryByText(/^Synced/)).not.toBeInTheDocument();
+
+      await user.click(screen.getAllByRole('button', { name: 'Settings' })[0]!);
+      await user.click(screen.getByRole('button', { name: 'Use a code instead' }));
+      expect(open).toHaveBeenCalledWith(expect.stringContaining('https://www.dropbox.com/oauth2/authorize?client_id=kjk37oeuikny6e8'), '_blank', 'noopener');
+      await user.type(screen.getByLabelText('Code from Dropbox'), 'PASTED-CODE');
+      await user.click(screen.getByRole('button', { name: 'Connect' }));
+
+      expect(await screen.findByText('Dropbox is connected. Your collection now syncs by itself.')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getAllByText(/^Synced/).length).toBeGreaterThan(0));
+      expect(box.uploads.some((p) => p.startsWith('/changes/'))).toBe(true);
+
+      await user.click(screen.getByRole('button', { name: 'Disconnect Dropbox' }));
+      expect(await screen.findByRole('button', { name: 'Connect Dropbox' })).toBeInTheDocument();
+      expect(screen.queryByText(/^Synced/)).not.toBeInTheDocument();
+      open.mockRestore();
+    });
+
+    it('finishes connecting when Dropbox sends the browser back, and tidies the address', async () => {
+      const { startSignIn } = await import('./sync/dropboxAuth');
+      const url = new URL(await startSignIn('redirect', { redirectUri: 'http://localhost:3000/' }));
+      window.history.pushState(null, '', `/?code=BACK&state=${url.searchParams.get('state')}`);
+      const box = fakeDropbox();
+      render(<App db={db} syncFetch={box.fetcher} />);
+
+      expect(await screen.findByText('Dropbox is connected. Your collection now syncs by itself.')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+      expect(window.location.search).toBe('');
+      const body = (box.fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![1].body as URLSearchParams;
+      expect(body.get('code')).toBe('BACK');
+    });
+  });
+
   describe('looks (slice 7)', () => {
     const root = document.documentElement;
     const openSettings = async (user: User) => user.click((await screen.findAllByRole('button', { name: 'Settings' }))[0]!);

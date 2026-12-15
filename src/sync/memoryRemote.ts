@@ -3,6 +3,7 @@ import type { RemoteStore } from './remote';
 
 export class MemoryRemote implements RemoteStore {
   private files = new Map<string, string>();
+  private bytes = new Map<string, ArrayBuffer>();
   /** Set to true to make the next write fail, like a dropped connection. */
   failNextWrite = false;
 
@@ -24,8 +25,22 @@ export class MemoryRemote implements RemoteStore {
     this.files.set(path, content);
   }
 
+  async readBytes(path: string): Promise<ArrayBuffer> {
+    const data = this.bytes.get(path);
+    if (!data) throw new Error(`Not found: ${path}`);
+    return data.slice(0);
+  }
+
+  async writeBytes(path: string, data: ArrayBuffer): Promise<void> {
+    if (this.failNextWrite) {
+      this.failNextWrite = false;
+      throw new Error('network down');
+    }
+    this.bytes.set(path, data.slice(0));
+  }
+
   /** All stored paths, sorted. */
   paths(): string[] {
-    return [...this.files.keys()].sort();
+    return [...this.files.keys(), ...this.bytes.keys()].sort();
   }
 }

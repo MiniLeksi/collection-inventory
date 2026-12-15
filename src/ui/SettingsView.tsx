@@ -6,7 +6,9 @@ import { BackupError, backupFileName, buildBackup, importBackup, readBackup, typ
 import type { BackupState } from '../data/db';
 import type { Looks } from '../looks/looks';
 import { useDb } from './DbContext';
+import type { SyncController } from '../sync/controller';
 import { LooksSection } from './LooksSection';
+import { SyncSection } from './SyncSection';
 import type { SaveFile } from './saveFile';
 
 /** "15 December 2026" */
@@ -21,11 +23,14 @@ interface Props {
   onLooks: (looks: Looks) => void;
   backgroundVersion: number;
   onBackgroundChanged: () => void;
+  sync: SyncController;
+  syncNotice?: { ok: boolean; message: string } | null;
+  confirm: (message: string) => boolean;
 }
 
 type Message = { kind: 'ok' | 'error'; text: string } | null;
 
-export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, backgroundVersion, onBackgroundChanged }: Props) {
+export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, backgroundVersion, onBackgroundChanged, sync, syncNotice, confirm }: Props) {
   const db = useDb();
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -115,6 +120,8 @@ export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, back
 
   return (
     <div className="settings">
+      <SyncSection controller={sync} notice={syncNotice} confirm={confirm} />
+
       <LooksSection looks={looks} onChange={onLooks} backgroundVersion={backgroundVersion} onBackgroundChanged={onBackgroundChanged} />
 
       <section className="sheet settings__section" aria-labelledby={`${id}-data`}>

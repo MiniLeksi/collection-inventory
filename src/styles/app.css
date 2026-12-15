@@ -1451,3 +1451,105 @@ select.field__input {
     display: none;
   }
 }
+
+/* ---- Slice 3b: sync status (decision 61) ---- */
+.sync {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-1);
+  color: var(--c-text-muted);
+}
+
+.sync__line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.sync__line--button {
+  min-height: 32px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.sync__dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c-on-owned);
+}
+
+/* Offline and problems are told by the words too, never by colour alone. */
+.sync--offline .sync__dot {
+  background: transparent;
+  border: 2px solid var(--c-text-muted);
+}
+
+.sync--error .sync__dot {
+  background: var(--c-danger);
+}
+
+.sync--error {
+  color: var(--c-danger);
+}
+
+.sync--syncing .sync__dot {
+  animation: sync-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes sync-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+
+.sync__detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  color: var(--c-text);
+}
+
+.sync__detail p {
+  margin: 0;
+}
+
+.sync--large {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.code-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 480px;
+}
+
+.code-form p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync--syncing .sync__dot {
+    animation: none;
+  }
+}

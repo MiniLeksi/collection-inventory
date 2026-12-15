@@ -31,7 +31,10 @@ import { ItemGrid } from './ui/ItemGrid';
 import { SeriesList, SeriesPage, seriesCounts } from './ui/SeriesViews';
 import { confetti, createFx } from './looks/fx';
 import { applyLooks, loadLooks, saveLooks, stepZoom, type Looks } from './looks/looks';
+import { SyncController } from './sync/controller';
+import { redirectUriFor } from './sync/dropboxAuth';
 import { Backdrop } from './ui/Backdrop';
+import { SyncStatus } from './ui/SyncStatus';
 import { saveFile as defaultSaveFile, type SaveFile } from './ui/saveFile';
 import { ZoomControl } from './ui/ZoomControl';
 import { SettingsView } from './ui/SettingsView';
@@ -59,12 +62,14 @@ interface Props {
   undoMs?: number;
   /** Hands an exported file to the owner. Tests pass a stand-in. */
   saveFile?: SaveFile;
+  /** Talks to Dropbox. Tests pass a pretend Dropbox. */
+  syncFetch?: typeof fetch;
 }
 
 let defaultDb: CollectionDb | undefined;
 const getDefaultDb = () => (defaultDb ??= new CollectionDb());
 
-export default function App({ db = getDefaultDb(), confirm = (m) => window.confirm(m), undoMs = 10_000, saveFile = defaultSaveFile }: Props) {
+export default function App({ db = getDefaultDb(), confirm = (m) => window.confirm(m), undoMs = 10_000, saveFile = defaultSaveFile, syncFetch }: Props) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [view, setView] = useState<View>({ kind: 'collection' });
   const [tab, setTab] = useState<Tab>('All');
@@ -78,6 +83,31 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   const [actionError, setActionError] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<BackupState>({});
+
+  // Sync with Dropbox (F16): runs by itself once connected; reloads the list when something arrives.
+  const refreshRef = useRef<() => Promise<void>>(async () => {});
+  const sync = useMemo(() => new SyncController({ db, fetch: syncFetch, onReceived: () => void refreshRef.current() }), [db, syncFetch]);
+  const [syncNotice, setSyncNotice] = useState<{ ok: boolean; message: string } | null>(null);
+  useEffect(() => {
+    let stopped = false;
+    void (async () => {
+      try {
+        await sync.start();
+      } catch {
+        return; // the database closed while starting (the app is closing): nothing to do
+      }
+      // Back from Dropbox's sign-in page? Finish connecting, tidy the address, and show Settings with the result.
+      const result = await sync.completeRedirect(window.location.search);
+      if (stopped || !result) return;
+      window.history.replaceState(null, '', redirectUriFor(window.location));
+      setSyncNotice(result);
+      setView({ kind: 'settings' });
+    })();
+    return () => {
+      stopped = true;
+      sync.stop();
+    };
+  }, [sync]);
 
   // Looks of this device (F8–F12, decision 50): applied to the page and remembered whenever they change.
   const [looks, setLooks] = useState<Looks>(() => loadLooks());
@@ -154,6 +184,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
       setLoad({ kind: 'error' });
     }
   }, [db]);
+  refreshRef.current = refresh;
 
   useEffect(() => {
     void refresh();
@@ -348,6 +379,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
               Shelf<span className="brand__dot">.</span>
             </h1>
             <p className="tagline">Everything you own, so you never buy it twice.</p>
+            <SyncStatus controller={sync} onOpenSettings={() => setView({ kind: 'settings' })} />
           </div>
           <ul className="tabs">
             {TABS.map((t) => (
@@ -447,6 +479,9 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
                   onLooks={setLooks}
                   backgroundVersion={backgroundVersion}
                   onBackgroundChanged={() => setBackgroundVersion((v) => v + 1)}
+                  sync={sync}
+                  syncNotice={syncNotice}
+                  confirm={confirm}
                   onChanged={async () => {
                     await refresh();
                     await loadBackup();
