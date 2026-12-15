@@ -25,9 +25,7 @@ These need your devices or your ears. The steps for each are in [how-to/install.
 
 ## In the spec but not built
 
-| What | Where it stands |
-|---|---|
-| **Pick the currency in Settings** (spec section 2, decision 16) | Prices always show in €. Small to add; it needs one choice first: is the currency the same on both devices (synced) or per device? |
+Nothing. The currency setting was dropped by the owner: prices stay in euros (decision 64).
 
 ## Rough edges (known, small)
 
@@ -41,4 +39,4 @@ These need your devices or your ears. The steps for each are in [how-to/install.
 
 ## Not in version 1 (agreed in the spec)
 
-Barcode scanning, totals and statistics, more than one currency, sharing with other people, a Windows installer (.exe). They are logged as later ideas in [requests.md](requests.md) (rows 12 and 13) and spec section 5.
+Barcode scanning, totals and statistics, a currency setting or more than one currency, sharing with other people, a Windows installer (.exe). They are logged as later ideas in [requests.md](requests.md) (rows 12 and 13) and spec section 5.

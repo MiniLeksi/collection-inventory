@@ -26,5 +26,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 22 | 2026-12-15 | Made a Dropbox account, registered the Shelf app, sent the App key | done | Slices 3b and 6b (decisions 57–62) |
 | 23 | 2026-12-15 | "Can we also use Google Drive as backup?" | done | Owner chose the no-code way (decision 63): weekly backup folder inside Google Drive for desktop (laptop), Export → Drive (iPhone). Steps in install.md |
 | 24 | 2026-12-15 | "Do it now, while I'm away": the final whole-app check and the list of what is missing | done | [whats-missing.md](whats-missing.md); bugs B-003, B-004 |
+| 25 | 2026-12-15 | "Euro only, skip it" (no currency setting) | done | Decision 64; spec section 2 |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

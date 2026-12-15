@@ -23,7 +23,7 @@ All types have: **Names** (one main name plus any number of alternative spelling
 
 - One manga **volume** = one item (ADR 0002). ASSUMPTION: Volume is optional, so a one-shot has none.
 - A **Series** is a shared name (ADR 0007): a manga's name is its series title, and figures and Funko Pops have a Series field that suggests names already used. Items with the same series name (ignoring case and accents, and counting a manga's alternative names) belong together.
-- One currency for the whole app, set in Settings (default EUR). ASSUMPTION, decision 16.
+- Prices are in euros (€) only; there is no currency setting (decision 64, the owner's choice, replacing decision 16).
 
 ## 3. Features and checks
 
@@ -63,7 +63,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 
 - Fewer than 1000 items, so no premature optimization.
 - The collection's data and photos never go into the public repo.
-- Not in v1: barcode scanning, totals and statistics, multiple currencies, sharing with other people, a Windows installer (.exe).
+- Not in v1: barcode scanning, totals and statistics, a currency setting or multiple currencies, sharing with other people, a Windows installer (.exe).
 - The owner creates the Dropbox account and does every sign-in; Claude never handles passwords.
 
 ## 6. Build order (thinnest working slice first)

@@ -23,7 +23,7 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
-The app is built and checked. Waiting for the owner to try it on their devices (the table in [whats-missing.md](whats-missing.md)): install and offline, Dropbox on the laptop and iPhone (iPhone code sign-in, items and photos arriving, any device-limit message), the Google Drive backup. Then fix what they report, each bug with a regression test. Open choice: the currency setting (whats-missing.md).
+The app is built and checked. Waiting for the owner to try it on their devices (the table in [whats-missing.md](whats-missing.md)): install and offline, Dropbox on the laptop and iPhone (iPhone code sign-in, items and photos arriving, any device-limit message), the Google Drive backup. Then fix what they report, each bug with a regression test. Prices stay in euros only (decision 64).
 
 For the owner to try: Settings → Looks on both devices; the sounds can only be judged by ear (Effects on, then add a few items).
 
