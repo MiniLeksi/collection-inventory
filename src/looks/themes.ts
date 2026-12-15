@@ -1,9 +1,9 @@
-// The six themes (F9, design.md section 5, decision 51). A theme is only a set of design-token values: switching
+// The seven themes (F9, design.md section 5, decision 51). A theme is only a set of design-token values: switching
 // themes writes these values onto the page, and every component restyles because it uses tokens only.
 // Clean Shelf is also written in tokens.css, so the very first paint is right; a test keeps the two the same.
 // Every theme must pass themes.test.ts: each text and background pair at 4.5:1 or more.
 
-export type ThemeId = 'clean-shelf' | 'gothic' | 'pop-arcade' | 'sakura' | 'vinyl' | 'midnight';
+export type ThemeId = 'clean-shelf' | 'gothic' | 'pop-arcade' | 'sakura' | 'vinyl' | 'midnight' | 'nightshade';
 
 /** Colour tokens every theme sets. Plain #rrggbb only, so the contrast test can check them. */
 export const COLOR_TOKENS = [
@@ -346,6 +346,58 @@ export const THEMES: Record<ThemeId, Theme> = {
       ...cleanShapes,
       'shadow-1': '0 1px 2px rgb(0 0 0 / 0.4)',
       glow: '0 14px 30px rgb(124 196 178 / 0.18)',
+    },
+  },
+
+  // Black and purple, the owner's request (decision 67).
+  nightshade: {
+    id: 'nightshade',
+    name: 'Nightshade',
+    description: 'True black and vivid purple, with a violet glow.',
+    colors: {
+      'c-bg': '#09080c',
+      'c-surface': '#15111d',
+      'c-text': '#efe9fa',
+      'c-text-muted': '#b9acd0',
+      'c-border': '#2c2340',
+      'c-border-strong': '#47386a',
+      'c-primary': '#b98aff',
+      'c-primary-hover': '#cfadff',
+      'c-on-primary': '#16092a',
+      'c-focus': '#d4b3ff',
+      'c-owned': '#2a1b45',
+      'c-on-owned': '#dcc7ff',
+      'c-wishlist': '#3d1335',
+      'c-on-wishlist': '#ffb8eb',
+      'c-danger': '#ff8f9e',
+      'c-danger-border': '#6e2335',
+      'c-toast': '#efe9fa',
+      'c-on-toast': '#16092a',
+      // Covers 1 and 2 also colour the theme's preview in Settings: magenta and deep violet beside the purple.
+      'cover-0-bg': '#1d1530',
+      'cover-0-fg': '#e3d6ff',
+      'cover-1-bg': '#7d1f71',
+      'cover-1-fg': '#fdebf8',
+      'cover-2-bg': '#5b2a9e',
+      'cover-2-fg': '#f4edff',
+      'cover-3-bg': '#dccbf7',
+      'cover-3-fg': '#23143c',
+      'cover-4-bg': '#000000',
+      'cover-4-fg': '#d4b3ff',
+      'cover-5-bg': '#b98aff',
+      'cover-5-fg': '#16092a',
+    },
+    styles: {
+      'font-heading': CLEAN_DISPLAY,
+      'font-display': CLEAN_DISPLAY,
+      'font-body': CLEAN_BODY,
+      'radius-sm': '6px',
+      'radius-md': '8px',
+      'radius-lg': '12px',
+      'radius-pill': '999px',
+      'border-width': '1px',
+      'shadow-1': '0 1px 3px rgb(0 0 0 / 0.7)',
+      glow: '0 0 28px rgb(185 138 255 / 0.4)',
     },
   },
 };

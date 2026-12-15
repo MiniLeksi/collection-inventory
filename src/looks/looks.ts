@@ -111,4 +111,4 @@ export function applyLooks(looks: Looks, root: HTMLElement = document.documentEl
 }
 
 /** Dark themes tell the browser, so its own scroll bars and form controls turn dark too. */
-export const isDark = (id: ThemeId) => id === 'gothic' || id === 'midnight';
+export const isDark = (id: ThemeId) => id === 'gothic' || id === 'midnight' || id === 'nightshade';

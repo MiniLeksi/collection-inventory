@@ -33,5 +33,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 29 | 2026-12-15 | "I connected it in Safari, but in the app on the Home Screen it's not connected" | answered and fixed | Safari and Home Screen app have separate storage (decision 58), so each connects on its own; found and fixed B-007 (code box lost if iOS restarts the app) on the way |
 | 30 | 2026-12-15 | "Some mangas have volume zero (0) but the app does not allow volumes to be 0, so change it" | done | Decision 66; spec section 2 |
 | 31 | 2026-12-15 | "I edited something and it works" (PC to iPhone sync) | done | Sync confirmed both ways on the owner's devices |
+| 32 | 2026-12-15 | "Make me a new theme: black and purple" | done | Nightshade (decision 67) |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

@@ -66,8 +66,9 @@ They are set once as CSS custom properties, and every component uses tokens only
 4. **Sakura:** soft pink and cream, rounded, manga-flavored.
 5. **Vinyl:** retro browns and mustard, record-sleeve feel.
 6. **Midnight:** a calm, neutral dark mode.
+7. **Nightshade:** true black and vivid purple, with a soft violet glow; magenta for the wishlist. Added at the owner's request ("black and purple", decision 67).
 
-Built in slice 7 with these fonts: Gothic uses UnifrakturMaguntia for page headings only and EB Garamond for everything else; Pop Arcade uses Bungee for headings and Rubik; Sakura uses Nunito; Vinyl uses Fraunces with Atkinson Hyperlegible; Midnight keeps Clean Shelf's fonts. The exact values are in `src/looks/themes.ts`.
+Built in slice 7 with these fonts: Gothic uses UnifrakturMaguntia for page headings only and EB Garamond for everything else; Pop Arcade uses Bungee for headings and Rubik; Sakura uses Nunito; Vinyl uses Fraunces with Atkinson Hyperlegible; Midnight keeps Clean Shelf's fonts; Nightshade uses Bricolage Grotesque for headings and Atkinson Hyperlegible for text, with sharper corners than Clean Shelf. The exact values are in `src/looks/themes.ts`.
 
 ## 6. Effects (F12)
 

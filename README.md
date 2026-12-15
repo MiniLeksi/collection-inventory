@@ -4,7 +4,7 @@ An app to track the manga, CDs, figures, Funko Pops and books I own and want, so
 
 **Use it:** **https://minileksi.github.io/collection-inventory/**. Install it on Windows or iPhone with [docs/how-to/install.md](docs/how-to/install.md).
 
-**Status:** every build slice is done, including Dropbox sync. You can add manga, CDs, figures, Funko Pops and books with photos, edit and delete them (with Undo), keep a wishlist, search with typos, filter, see each series together with its missing volumes, export or import a backup file (weekly backups to a folder on the laptop), and make it yours with six themes, fonts, zoom, a background picture and fun effects. The app installs and works offline, and keeps the laptop and the phone in step through your own Dropbox. The final whole-app check passed; what is still missing or waiting for you to try is in [docs/whats-missing.md](docs/whats-missing.md).
+**Status:** every build slice is done, including Dropbox sync. You can add manga, CDs, figures, Funko Pops and books with photos, edit and delete them (with Undo), keep a wishlist, search with typos, filter, see each series together with its missing volumes, export or import a backup file (weekly backups to a folder on the laptop), and make it yours with seven themes, fonts, zoom, a background picture and fun effects. The app installs and works offline, and keeps the laptop and the phone in step through your own Dropbox. The final whole-app check passed; what is still missing or waiting for you to try is in [docs/whats-missing.md](docs/whats-missing.md).
 
 ## Run it on your computer
 
