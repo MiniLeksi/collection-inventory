@@ -11,6 +11,8 @@ Written at the final whole-app check on 2026-12-15 (step 4 of the workflow). It 
   - Opening the list read every photo at once. With hundreds of photos that could make an iPhone run out of memory. Now photos load as you scroll to them.
 - **Checked by hand on the live site:** laptop and phone size, keyboard use (Tab moves through everything with a visible outline), every screen's empty state.
 
+**Done on 2026-12-15:** Dropbox connected on the PC (Brave) and the iPhone Home Screen app; items and edits sync both ways (bugs B-005 to B-007 fixed on the way). No device-limit message from Dropbox.
+
 ## Waiting for the owner (cannot be checked from here)
 
 These need your devices or your ears. The steps for each are in [how-to/install.md](how-to/install.md).
@@ -18,7 +20,6 @@ These need your devices or your ears. The steps for each are in [how-to/install.
 | What | Why it matters |
 |---|---|
 | Get the new version once on each device (install.md, "Getting a new version"), then install on Windows (Brave) and iPhone (Home Screen), and open it offline | The whole point of the phone is checking in a shop without signal |
-| Connect Dropbox on the laptop and the iPhone | Sync was tested with your real Dropbox from a test copy, not yet from your two devices. Watch for: does the iPhone code sign-in work, do items and photos arrive on the other device, does Dropbox complain about a device limit |
 | Backup into Google Drive (laptop) | In Brave it is Export by hand (Brave blocks folder saving); in Edge it is weekly and automatic |
 | Export backup → Drive (iPhone) | The share sheet is the iPhone's own screen |
 | Listen to the sounds (Settings → Looks, Effects on) | "Silly but not annoying" can only be judged by ear |
