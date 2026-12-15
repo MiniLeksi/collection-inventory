@@ -1,7 +1,7 @@
 // Settings → Sync with Dropbox (decisions 57–61). Connect, see how sync is going, sync now, or disconnect.
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { SyncController } from '../sync/controller';
-import { cancelSignIn, redirectUriFor, startSignIn, type SignInMode } from '../sync/dropboxAuth';
+import { beginSignIn, cancelSignIn, prepareSignIn, redirectUriFor, startSignIn, type PreparedSignIn, type SignInMode } from '../sync/dropboxAuth';
 import { statusText, useSyncStatus } from './SyncStatus';
 
 interface Props {
@@ -29,11 +29,33 @@ export function SyncSection({ controller, notice, confirm, go = defaultGo }: Pro
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; message: string } | null>(notice ?? null);
 
-  async function connect(mode: SignInMode) {
+  const connected = status.kind !== 'off';
+  // Both ways to sign in are made ready while Settings is open, so a tap opens Dropbox at once (B-006).
+  const prepared = useRef<Partial<Record<SignInMode, PreparedSignIn>>>({});
+  const prepare = (mode: SignInMode) =>
+    void prepareSignIn(mode, { redirectUri: redirectUriFor(window.location) }).then((p) => (prepared.current[mode] = p));
+  useEffect(() => {
+    if (connected && status.kind !== 'error') return;
+    prepare('redirect');
+    prepare('code');
+  }, [connected, status.kind]);
+
+  function connect(mode: SignInMode) {
     setMessage(null);
-    const url = await startSignIn(mode, { redirectUri: redirectUriFor(window.location) });
+    const ready = prepared.current[mode];
+    if (!ready) {
+      // Not ready yet (a tap within a split second of opening Settings): the slower way still works on a computer.
+      void startSignIn(mode, { redirectUri: redirectUriFor(window.location) }).then((url) => {
+        if (mode === 'code') setCodeMode(true);
+        go(url, mode);
+      });
+      return;
+    }
+    delete prepared.current[mode];
+    const url = beginSignIn(ready);
     if (mode === 'code') setCodeMode(true);
-    go(url, mode);
+    go(url, mode); // inside the tap itself, so the iPhone allows the new window
+    prepare(mode); // a fresh one for a second try
   }
 
   async function submitCode() {
@@ -53,7 +75,6 @@ export function SyncSection({ controller, notice, confirm, go = defaultGo }: Pro
     setMessage({ ok: true, message: 'Dropbox is disconnected on this device.' });
   }
 
-  const connected = status.kind !== 'off';
   return (
     <section className="sheet settings__section" aria-labelledby={`${id}-sync`}>
       <h3 className="section-title" id={`${id}-sync`}>
@@ -70,7 +91,7 @@ export function SyncSection({ controller, notice, confirm, go = defaultGo }: Pro
           <p className="muted">Changes sync by themselves: when Shelf opens, a few seconds after each change, and every minute while it is open. Everything is kept in your Dropbox in the folder Apps › Shelf.</p>
           <div className="inline-row inline-row--wrap">
             {status.kind === 'error' && status.needsConnect ? (
-              <button type="button" className="button button--primary" onClick={() => void connect(isIosHomeScreenApp() ? 'code' : 'redirect')}>
+              <button type="button" className="button button--primary" onClick={() => connect(isIosHomeScreenApp() ? 'code' : 'redirect')}>
                 Connect again
               </button>
             ) : (
@@ -88,11 +109,11 @@ export function SyncSection({ controller, notice, confirm, go = defaultGo }: Pro
           <p className="muted">Connect your Dropbox to keep this device and your other devices in step. You sign in on Dropbox's own page; Shelf never sees your password and can only use its own folder.</p>
           {!codeMode ? (
             <div className="inline-row inline-row--wrap">
-              <button type="button" className="button button--primary" onClick={() => void connect(isIosHomeScreenApp() ? 'code' : 'redirect')}>
+              <button type="button" className="button button--primary" onClick={() => connect(isIosHomeScreenApp() ? 'code' : 'redirect')}>
                 Connect Dropbox
               </button>
               {!isIosHomeScreenApp() && (
-                <button type="button" className="link-button" onClick={() => void connect('code')}>
+                <button type="button" className="link-button" onClick={() => connect('code')}>
                   Use a code instead
                 </button>
               )}

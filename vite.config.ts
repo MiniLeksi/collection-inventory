@@ -11,8 +11,8 @@ export default defineConfig({
     // Makes the app installable (Edge on Windows, Home Screen on iPhone) and able to open with no internet:
     // a "service worker" keeps a copy of every app file on the device and serves it when offline.
     VitePWA({
-      registerType: 'autoUpdate', // a new version is picked up by itself the next time the app opens online
-      injectRegister: 'script-defer',
+      registerType: 'autoUpdate',
+      injectRegister: false, // registered by src/data/appUpdate.ts, which also reloads onto a new version (B-005)
       pwaAssets: { config: true, overrideManifestIcons: true }, // icons from pwa-assets.config.ts
       manifest: {
         name: 'Shelf · Collection Inventory',
@@ -30,6 +30,9 @@ export default defineConfig({
         // Keep installs small: Latin letter sets only. Other scripts still show, in the device's font (decision 53).
         globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,hebrew,math,symbols}-*.woff2'],
         cleanupOutdatedCaches: true,
+        // A new version takes over open windows at once, instead of waiting until every Shelf window is closed (B-005).
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

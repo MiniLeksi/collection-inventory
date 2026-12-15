@@ -58,12 +58,20 @@ export function redirectUriFor(location: Pick<Location, 'origin' | 'pathname'>):
  * Prepares a sign-in and returns the address of Dropbox's sign-in page. The verifier is kept on the device until
  * the code comes back.
  */
-export async function startSignIn(mode: SignInMode, options: { storage?: KeyValue; redirectUri?: string } = {}): Promise<string> {
-  const storage = options.storage ?? localStorage;
+/** A sign-in made ready ahead of time: the Dropbox address and what to remember until Dropbox answers. */
+export interface PreparedSignIn {
+  url: string;
+  pending: Pending;
+}
+
+/**
+ * Makes a sign-in ready without starting it. This part takes a moment (the fingerprint is computed by the
+ * browser in the background), so Settings does it before the owner taps Connect: an iPhone only opens a new
+ * window if it happens the instant the owner taps (bug B-006).
+ */
+export async function prepareSignIn(mode: SignInMode, options: { redirectUri?: string } = {}): Promise<PreparedSignIn> {
   const pending: Pending = { verifier: makeVerifier(), state: makeVerifier().slice(0, 24), mode };
   if (mode === 'redirect') pending.redirectUri = options.redirectUri;
-  storage.setItem(PENDING_KEY, JSON.stringify(pending));
-
   const params = new URLSearchParams({
     client_id: DROPBOX_APP_KEY,
     response_type: 'code',
@@ -75,7 +83,18 @@ export async function startSignIn(mode: SignInMode, options: { storage?: KeyValu
     params.set('redirect_uri', pending.redirectUri);
     params.set('state', pending.state);
   }
-  return `${AUTHORIZE_URL}?${params}`;
+  return { url: `${AUTHORIZE_URL}?${params}`, pending };
+}
+
+/** Starts a prepared sign-in at once (no waiting): remembers it and returns Dropbox's address. */
+export function beginSignIn(prepared: PreparedSignIn, storage: KeyValue = localStorage): string {
+  storage.setItem(PENDING_KEY, JSON.stringify(prepared.pending));
+  return prepared.url;
+}
+
+/** Prepares and starts a sign-in in one go. Returns the address of Dropbox's sign-in page. */
+export async function startSignIn(mode: SignInMode, options: { storage?: KeyValue; redirectUri?: string } = {}): Promise<string> {
+  return beginSignIn(await prepareSignIn(mode, options), options.storage ?? localStorage);
 }
 
 export function hasPendingSignIn(storage: KeyValue = localStorage): boolean {

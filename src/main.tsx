@@ -18,6 +18,7 @@ import '@fontsource/comic-neue/400.css';
 import '@fontsource/comic-neue/700.css';
 import './styles/tokens.css';
 import './styles/app.css';
+import { keepUpToDate } from './data/appUpdate';
 import { applyLooks, loadLooks } from './looks/looks';
 
 // The device's looks go on before the first paint, so the app never flashes the wrong theme (decision 50).
@@ -25,6 +26,16 @@ applyLooks(loadLooks());
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html is missing the #root element');
+
+// Offline copy and updates: only in the published build (the development server has no offline helper).
+if (import.meta.env.PROD) {
+  keepUpToDate({
+    serviceWorker: navigator.serviceWorker,
+    document,
+    reload: () => window.location.reload(),
+    every: (fn, ms) => window.setInterval(fn, ms),
+  });
+}
 
 createRoot(root).render(
   <StrictMode>
