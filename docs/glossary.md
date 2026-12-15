@@ -12,6 +12,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Alternative names | Extra spellings of an item's name, so search finds it however it is written |
 | Edition | Optional label for a version of an item, for example Limited, Deluxe or Chase. Regular and limited copies of the same volume are different items |
 | Duplicate warning | A notice shown when an item being added looks like one already in the collection (similar name, same volume, same edition). It warns, never blocks |
+| Price | Optional. For an owned item, what was paid; for a wishlist item, the most the owner would pay |
 | Status | Whether an item is Owned or on the Wishlist |
 | Owned | An item the owner has |
 | Wishlist | Items the owner wants but does not have yet. "Mark as bought" turns one into an owned item |
