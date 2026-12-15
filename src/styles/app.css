@@ -898,3 +898,220 @@ input {
     transform: none;
   }
 }
+
+/* ---- Slice 5: filters, series, phone bottom bar ---- */
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.filters__count {
+  margin-left: 2px;
+  min-width: 1.5em;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: var(--fs-1);
+}
+
+.filters__panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+}
+
+.filters__field {
+  flex: 1 1 160px;
+  max-width: 240px;
+  margin: 0;
+}
+
+select.field__input {
+  appearance: none;
+  padding-right: var(--sp-6);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) 50%,
+    calc(100% - 15px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--c-primary);
+  background: var(--c-owned);
+  color: var(--c-on-owned);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.detail-series {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.detail-series .chip {
+  min-height: 44px;
+}
+
+.back-link {
+  align-self: flex-start;
+  margin: calc(-1 * var(--sp-3)) 0 calc(-1 * var(--sp-3)) calc(-1 * var(--sp-2));
+}
+
+.series-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--sp-3);
+}
+
+.series-row {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--dur-med) var(--ease),
+    box-shadow var(--dur-med) var(--ease);
+}
+
+.series-row:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glow);
+}
+
+.series-row__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-3);
+  line-height: 1.15;
+}
+
+.series-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.series-page__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.series-page__section .section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-4);
+}
+
+.series-page__section .notice {
+  align-self: flex-start;
+}
+
+.tabs__series {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+}
+
+/* The bottom bar exists only on the phone. */
+.bottombar {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .main__add,
+  .tabs__series {
+    display: none;
+  }
+
+  .main {
+    padding-bottom: calc(var(--sp-8) + 64px);
+  }
+
+  .bottombar {
+    position: fixed;
+    z-index: 25;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) max(var(--sp-4), env(safe-area-inset-right)) max(var(--sp-2), env(safe-area-inset-bottom)) max(var(--sp-4), env(safe-area-inset-left));
+    background: var(--c-surface);
+    border-top: 1px solid var(--c-border);
+  }
+
+  .bottombar__item {
+    min-height: 48px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-weight: 700;
+    color: var(--c-text-muted);
+    cursor: pointer;
+  }
+
+  .bottombar__item[aria-current='page'] {
+    color: var(--c-primary);
+    background: var(--c-owned);
+  }
+
+  .bottombar__add {
+    padding: 0 var(--sp-6);
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+  }
+
+  /* While the details or form fill the screen, the bar steps aside. */
+  .app--panel-open .bottombar {
+    display: none;
+  }
+
+  .toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .filters__field {
+    max-width: none;
+  }
+
+  .back-link {
+    order: -2;
+  }
+}

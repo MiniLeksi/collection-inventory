@@ -53,7 +53,8 @@ describe('App', () => {
   it('shows what is missing instead of saving an incomplete item', async () => {
     const user = userEvent.setup();
     render(<App db={db} />);
-    await user.click(await screen.findByRole('button', { name: 'Add item' }));
+    // The laptop's Add button comes first; the phone's bottom bar has the other one.
+    await user.click((await screen.findAllByRole('button', { name: 'Add item' }))[0]!);
     await user.click(screen.getByRole('button', { name: 'Add manga' }));
 
     expect(screen.getByText('Please enter a name.')).toBeInTheDocument();
@@ -177,6 +178,59 @@ describe('App', () => {
     await waitFor(() => expect(screen.queryByText('Moved to Owned. Nice find!')).not.toBeInTheDocument());
     const stored = await db.items.get('p');
     expect(stored).toMatchObject({ status: 'Owned', price: 10.5, names: ['Pochita'], photos: ['p-hash'] });
+  });
+
+  it('F4: given the Manga list, filtering by publisher "Viz" shows only Viz manga, and clearing shows all again', async () => {
+    await seed({ names: ['Jujutsu Kaisen'], creator: 'Gege Akutami', volume: '1', publisher: 'Viz' }, 'j1');
+    await seed({ names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto', volume: '1', publisher: 'Viz' }, 'c1');
+    await seed({ names: ['Attack on Titan'], creator: 'Hajime Isayama', volume: '1', publisher: 'Kodansha' }, 'a1');
+    await seed({ type: 'CD', names: ['Stray Sheep'], creator: 'Kenshi Yonezu' }, 'cd');
+    const user = userEvent.setup();
+    render(<App db={db} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Manga 3' }));
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.selectOptions(screen.getByLabelText('Publisher'), 'Viz (2)');
+
+    const titles = () => within(screen.getByRole('list', { name: 'Your items' })).getAllByRole('button').map((b) => b.textContent);
+    expect(titles()).toEqual([expect.stringContaining('Chainsaw Man'), expect.stringContaining('Jujutsu Kaisen')]);
+    expect(screen.getByText('2 items')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(titles()).toHaveLength(3);
+  });
+
+  it('F7 + F15: opening the series shows its manga in volume order with "Missing: 7", then its figures and Funko Pops', async () => {
+    for (const v of [8, 1, 2, 3, 4, 5, 6]) await seed({ names: ['Jujutsu Kaisen', 'JJK'], creator: 'Gege Akutami', volume: String(v) }, `j${v}`);
+    await seed({ type: 'Figure', names: ['Satoru Gojo'], series: 'Jujutsu Kaisen' }, 'gojo');
+    await seed({ type: 'Funko Pop', names: ['Yuji Itadori'], series: 'JJK' }, 'yuji');
+    await seed({ type: 'CD', names: ['Stray Sheep'], creator: 'Kenshi Yonezu' }, 'cd');
+    const user = userEvent.setup();
+    render(<App db={db} />);
+
+    await user.click(await card(/Satoru Gojo/));
+    await user.click(screen.getByRole('button', { name: 'Open series: Jujutsu Kaisen' }));
+
+    expect(screen.getByRole('heading', { name: 'Jujutsu Kaisen', level: 2 })).toBeInTheDocument();
+    expect(screen.getByText('7 manga · 1 figure · 1 Funko Pop')).toBeInTheDocument();
+    expect(screen.getByText('Missing: 7')).toBeInTheDocument();
+    const manga = within(screen.getByRole('list', { name: 'Manga in Jujutsu Kaisen' })).getAllByRole('button');
+    expect(manga.map((b) => b.textContent?.match(/vol\. (\d+)/)?.[1])).toEqual(['1', '2', '3', '4', '5', '6', '8']);
+    expect(within(screen.getByRole('list', { name: 'Figures in Jujutsu Kaisen' })).getByRole('button', { name: /Satoru Gojo/ })).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Funko Pops in Jujutsu Kaisen' })).getByRole('button', { name: /Yuji Itadori/ })).toBeInTheDocument();
+    expect(screen.queryByText('Stray Sheep')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '← All series' }));
+    const row = within(screen.getByRole('list', { name: 'All series' })).getByRole('button', { name: /Jujutsu Kaisen/ });
+    expect(row).toHaveTextContent('Missing: 7');
+  });
+
+  it('a manga\'s details show the missing volumes of its series', async () => {
+    for (const v of [1, 3]) await seed({ names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto', volume: String(v) }, `c${v}`);
+    const user = userEvent.setup();
+    render(<App db={db} />);
+    await user.click(await card(/Chainsaw Man, vol\. 3/));
+    expect(within(screen.getByRole('complementary', { name: 'Item details' })).getByText('Missing: 2')).toBeInTheDocument();
   });
 
   it('still shows saved items after the app is closed and opened again', async () => {

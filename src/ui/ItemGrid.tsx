@@ -4,13 +4,15 @@ import { Cover } from './Cover';
 
 interface Props {
   items: Item[];
+  /** What screen readers call the list. */
+  label?: string;
   selectedId?: string;
   onOpen: (item: Item) => void;
 }
 
-export function ItemGrid({ items, selectedId, onOpen }: Props) {
+export function ItemGrid({ items, label = 'Your items', selectedId, onOpen }: Props) {
   return (
-    <ul className="grid" aria-label="Your items">
+    <ul className="grid" aria-label={label}>
       {items.map((item) => (
         <li key={item.id}>
           <button type="button" className="card" aria-current={item.id === selectedId ? 'true' : undefined} onClick={() => onOpen(item)}>

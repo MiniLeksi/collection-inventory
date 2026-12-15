@@ -10,8 +10,10 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Change | One recorded edit to one field of one item (or a delete marker). Devices sync by swapping changes, not whole items |
 | Stamp | The time label on a change, from a hybrid clock that never runs backwards. When two devices edit the same field, the later stamp wins |
 | Delete marker | A change saying "this item is deleted", so the delete reaches the other devices too |
-| Series | A franchise or anime, for example "Jujutsu Kaisen". Manga, figures and Funko Pops can belong to one. CDs and books do not |
+| Series | A franchise or anime, for example "Jujutsu Kaisen". Manga, figures and Funko Pops can belong to one. CDs and books do not. It is a shared name, not a separate record (ADR 0007): a manga's name is its series |
 | Superselection | One click on a series shows all its manga, figures and Funko Pops together (F7) |
+| Missing volumes | Volume numbers from 1 to the highest owned one that the owner doesn't have, shown as "Missing: 1, 3–9" (F15, decision 42) |
+| Filter | A dropdown that narrows the list to one value of a field, for example publisher "Viz" (F4) |
 | Alternative names | Extra spellings of an item's name, so search finds it however it is written |
 | Edition | Optional label for a version of an item, for example Limited, Deluxe or Chase. Regular and limited copies of the same volume are different items |
 | Duplicate warning | A notice shown when an item being added looks like one already in the collection (similar name, same volume, same edition). It warns, never blocks |

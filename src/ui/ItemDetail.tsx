@@ -13,6 +13,9 @@ interface Props {
   onDelete: () => void;
   onMarkBought: () => void;
   onSavePrice: (price: number | undefined) => Promise<void>;
+  /** The series this item belongs to, with the missing volumes for manga (F7, F15). */
+  series?: { name: string; missing: string };
+  onOpenSeries?: () => void;
 }
 
 /** Label and value for every filled-in field, in a fixed order. */
@@ -33,7 +36,7 @@ function rows(item: Item): [string, string][] {
   return all.filter((r): r is [string, string | number] => r[1] !== undefined && r[1] !== '').map(([k, v]) => [k, String(v)]);
 }
 
-export function ItemDetail({ item, justBought, onClose, onEdit, onDelete, onMarkBought, onSavePrice }: Props) {
+export function ItemDetail({ item, justBought, onClose, onEdit, onDelete, onMarkBought, onSavePrice, series, onOpenSeries }: Props) {
   const id = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [price, setPrice] = useState('');
@@ -82,6 +85,14 @@ export function ItemDetail({ item, justBought, onClose, onEdit, onDelete, onMark
         {subtitle(item) && <p className="muted sheet__sub">{subtitle(item)}</p>}
       </div>
       <span className={`badge ${item.status === 'Wishlist' ? 'badge--wish' : ''}`}>{statusLabel(item)}</span>
+      {series && (
+        <div className="detail-series">
+          <button type="button" className="chip" onClick={onOpenSeries}>
+            Open series: {series.name}
+          </button>
+          {item.type === 'Manga' && series.missing && <p className="notice notice--warn notice__title">{series.missing}</p>}
+        </div>
+      )}
       <dl className="facts">
         {rows(item).map(([k, v]) => (
           <div key={k} className="facts__row">

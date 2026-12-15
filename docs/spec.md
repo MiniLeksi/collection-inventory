@@ -22,7 +22,7 @@ All types have: **Names** (one main name plus any number of alternative spelling
 | Book | Name, Author | Publisher, genre | no |
 
 - One manga **volume** = one item (ADR 0002). ASSUMPTION: Volume is optional, so a one-shot has none.
-- A **Series** is its own record (name plus alternative names). A manga, figure or Funko Pop picks one from a list, or creates it there and then. *Slice 4 stores it as text with suggestions; slice 5 decides (decision 32).*
+- A **Series** is a shared name (ADR 0007): a manga's name is its series title, and figures and Funko Pops have a Series field that suggests names already used. Items with the same series name (ignoring case and accents, and counting a manga's alternative names) belong together.
 - One currency for the whole app, set in Settings (default EUR). ASSUMPTION, decision 16.
 
 ## 3. Features and checks

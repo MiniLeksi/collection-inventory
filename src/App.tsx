@@ -1,9 +1,12 @@
-// The app's main screen (design.md section 1, Collection): type tabs, search, the grid of covers, and a panel
-// for an item's details or the add / edit form. On the laptop the panel sits beside the grid; on the phone it
-// fills the screen (decision 39).
+// The app's main screen (design.md section 1). Two views:
+//  - Collection: type tabs, search, filters (F4) and the grid of covers;
+//  - Series: every series, or one series' page with its missing volumes (F7, F15).
+// Either view opens an item's details or the add / edit form in a panel: beside the grid on the laptop,
+// full screen on the phone (decision 39). The phone also has a bottom bar (decision 43).
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { CollectionDb } from './data/db';
 import { addItem, listItems, removeItem, restoreItem, updateItem, type ItemPatch } from './data/itemsRepo';
+import { applyFilters, type Filters } from './domain/filters';
 import {
   createItem,
   displayTitle,
@@ -17,15 +20,19 @@ import {
   type ItemType,
 } from './domain/item';
 import { matchesQuery } from './domain/search';
+import { buildSeries, missingText, missingVolumes, seriesKeyOf } from './domain/series';
 import { DbContext } from './ui/DbContext';
+import { FilterBar } from './ui/FilterBar';
 import { ItemDetail } from './ui/ItemDetail';
 import { ItemForm } from './ui/ItemForm';
 import { ItemGrid } from './ui/ItemGrid';
+import { SeriesList, SeriesPage, seriesCounts } from './ui/SeriesViews';
 import { UndoToast } from './ui/UndoToast';
 
 /** The three states every list must show (design.md section 3). */
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: Item[] };
 type Tab = 'All' | ItemType | 'Wishlist';
+type View = { kind: 'collection' } | { kind: 'series-list' } | { kind: 'series'; key: string };
 type Panel = { kind: 'none' } | { kind: 'detail'; id: string } | { kind: 'add'; initial: ItemInput } | { kind: 'edit'; id: string };
 
 const TABS: { key: Tab; label: string }[] = [
@@ -49,7 +56,9 @@ const getDefaultDb = () => (defaultDb ??= new CollectionDb());
 
 export default function App({ db = getDefaultDb(), confirm = (m) => window.confirm(m), undoMs = 10_000 }: Props) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [view, setView] = useState<View>({ kind: 'collection' });
   const [tab, setTab] = useState<Tab>('All');
+  const [filters, setFilters] = useState<Filters>({});
   const [query, setQuery] = useState('');
   // Typing stays instant; the list catches up a moment later if filtering ever gets slow (F6).
   const deferredQuery = useDeferredValue(query);
@@ -84,7 +93,9 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   }, [undo, undoMs]);
 
   const items = load.kind === 'ready' ? load.items : [];
-  const visible = useMemo(() => items.filter((i) => inTab(i, tab) && matchesQuery(i, deferredQuery)), [items, tab, deferredQuery]);
+  const tabItems = useMemo(() => items.filter((i) => inTab(i, tab)), [items, tab]);
+  const visible = useMemo(() => applyFilters(tabItems, filters).filter((i) => matchesQuery(i, deferredQuery)), [tabItems, filters, deferredQuery]);
+  const allSeries = useMemo(() => buildSeries(items), [items]);
   const find = (id: string) => items.find((i) => i.id === id);
 
   /** Runs a write; on failure shows a plain message instead of losing anything silently. */
@@ -100,9 +111,23 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
     }
   }
 
+  function showCollection(nextTab: Tab = tab) {
+    if (nextTab !== tab) {
+      // Type-specific filters make no sense on another tab; Status and Edition stay (decision 41).
+      setFilters((f) => ({ status: nextTab === 'Wishlist' ? undefined : f.status, edition: f.edition }));
+      setTab(nextTab);
+    }
+    setView({ kind: 'collection' });
+  }
+
+  function openSeries(key: string) {
+    setPanel({ kind: 'none' });
+    setView({ kind: 'series', key });
+  }
+
   function openAdd(name = '') {
-    const type: ItemType = tab !== 'All' && tab !== 'Wishlist' ? tab : 'Manga';
-    setPanel({ kind: 'add', initial: { ...emptyInput(type), names: [name], status: tab === 'Wishlist' ? 'Wishlist' : 'Owned' } });
+    const type: ItemType = view.kind === 'collection' && tab !== 'All' && tab !== 'Wishlist' ? tab : 'Manga';
+    setPanel({ kind: 'add', initial: { ...emptyInput(type), names: [name], status: view.kind === 'collection' && tab === 'Wishlist' ? 'Wishlist' : 'Owned' } });
   }
 
   async function handleAdd(input: ItemInput) {
@@ -138,15 +163,31 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
     if (price === item.price || (await run(() => updateItem(db, item.id, { price })))) setJustBought(null);
   }
 
-  const tabLabel = TABS.find((t) => t.key === tab)?.label ?? 'All';
-  const heading = tab === 'All' ? 'Your collection' : tabLabel;
-  const count = `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`;
-  const resultLine = deferredQuery.trim() ? `${count} match “${deferredQuery.trim()}”` : count;
   const detailItem = panel.kind === 'detail' ? find(panel.id) : undefined;
   const editItem = panel.kind === 'edit' ? find(panel.id) : undefined;
   const panelOpen = panel.kind === 'add' || !!detailItem || !!editItem;
+  const selectedId = detailItem?.id ?? editItem?.id;
+  const openItem = (item: Item) => setPanel({ kind: 'detail', id: item.id });
+  const currentSeries = view.kind === 'series' ? allSeries.find((s) => s.key === view.key) : undefined;
+  const detailSeriesKey = detailItem && seriesKeyOf(items, detailItem);
+  const detailSeries = detailSeriesKey ? allSeries.find((s) => s.key === detailSeriesKey) : undefined;
 
-  function listContent() {
+  const tabLabel = TABS.find((t) => t.key === tab)?.label ?? 'All';
+  const count = `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`;
+  const resultLine = deferredQuery.trim() ? `${count} match “${deferredQuery.trim()}”` : count;
+  const activeFilters = Object.values(filters).some(Boolean);
+
+  let heading = tab === 'All' ? 'Your collection' : tabLabel;
+  let subline = load.kind === 'ready' ? resultLine : '';
+  if (view.kind === 'series-list') {
+    heading = 'Series';
+    subline = `${allSeries.length} ${allSeries.length === 1 ? 'series' : 'series'}`;
+  } else if (currentSeries) {
+    heading = currentSeries.name;
+    subline = seriesCounts(currentSeries);
+  }
+
+  function collectionContent() {
     if (load.kind === 'loading')
       return (
         <div className="grid" aria-busy="true" aria-label="Loading your collection">
@@ -179,9 +220,18 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
       return (
         <div className="state">
           <p className="state__title">Nothing matches “{deferredQuery.trim()}”</p>
-          <p>It isn't in your collection or wishlist yet.</p>
+          <p>{activeFilters ? 'Filters are on, so some items are hidden.' : "It isn't in your collection or wishlist yet."}</p>
           <button className="button button--secondary" type="button" onClick={() => openAdd(deferredQuery.trim())}>
             Add it
+          </button>
+        </div>
+      );
+    if (visible.length === 0 && activeFilters)
+      return (
+        <div className="state">
+          <p className="state__title">Nothing matches these filters.</p>
+          <button className="button button--secondary" type="button" onClick={() => setFilters({})}>
+            Clear filters
           </button>
         </div>
       );
@@ -194,7 +244,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
           </button>
         </div>
       );
-    return <ItemGrid items={visible} selectedId={detailItem?.id ?? editItem?.id} onOpen={(item) => setPanel({ kind: 'detail', id: item.id })} />;
+    return <ItemGrid items={visible} selectedId={selectedId} onOpen={openItem} />;
   }
 
   return (
@@ -210,43 +260,58 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
           <ul className="tabs">
             {TABS.map((t) => (
               <li key={t.key}>
-                <button type="button" className="tab" aria-pressed={tab === t.key} onClick={() => setTab(t.key)}>
+                <button type="button" className="tab" aria-pressed={view.kind === 'collection' && tab === t.key} onClick={() => showCollection(t.key)}>
                   <span>{t.label}</span>{' '}
                   <span className="tab__count">{items.filter((i) => inTab(i, t.key)).length}</span>
                 </button>
               </li>
             ))}
+            <li className="tabs__series">
+              <button type="button" className="tab" aria-pressed={view.kind !== 'collection'} onClick={() => setView({ kind: 'series-list' })}>
+                <span>Series</span> <span className="tab__count">{allSeries.length}</span>
+              </button>
+            </li>
           </ul>
         </nav>
 
         <main className="main">
+          {view.kind === 'series' && (
+            <button type="button" className="link-button back-link" onClick={() => setView({ kind: 'series-list' })}>
+              ← All series
+            </button>
+          )}
           <div className="main__head">
             <div>
               <h2 className="page-title" id="list-title">
                 {heading}
               </h2>
-              {load.kind === 'ready' && <p className="muted page-sub">{resultLine}</p>}
+              {subline && <p className="muted page-sub">{subline}</p>}
             </div>
-            <button className="button button--primary" type="button" onClick={() => openAdd()}>
+            <button className="button button--primary main__add" type="button" onClick={() => openAdd()}>
               <span aria-hidden="true">+</span>Add item
             </button>
           </div>
 
-          <div className="search">
-            <label className="search__label" htmlFor="search">
-              Search names, series, authors
-            </label>
-            <input
-              id="search"
-              ref={searchRef}
-              className="search__input"
-              type="search"
-              autoComplete="off"
-              placeholder="Try “jujutsu kaizen”"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
+          {view.kind === 'collection' && (
+            <>
+              <div className="search">
+                <label className="search__label" htmlFor="search">
+                  Search names, series, authors
+                </label>
+                <input
+                  id="search"
+                  ref={searchRef}
+                  className="search__input"
+                  type="search"
+                  autoComplete="off"
+                  placeholder="Try “jujutsu kaizen”"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+              {load.kind === 'ready' && items.length > 0 && <FilterBar tab={tab} items={tabItems} filters={filters} onChange={setFilters} />}
+            </>
+          )}
 
           {actionError && (
             <p className="field__error" role="alert">
@@ -256,7 +321,19 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
 
           <div className="content">
             <section className="content__list" aria-labelledby="list-title">
-              {listContent()}
+              {view.kind === 'collection' && collectionContent()}
+              {view.kind === 'series-list' && <SeriesList series={allSeries} onOpen={openSeries} />}
+              {view.kind === 'series' &&
+                (currentSeries ? (
+                  <SeriesPage series={currentSeries} selectedId={selectedId} onOpenItem={openItem} />
+                ) : (
+                  <div className="state">
+                    <p className="state__title">This series has nothing in it any more.</p>
+                    <button className="button button--secondary" type="button" onClick={() => setView({ kind: 'series-list' })}>
+                      See all series
+                    </button>
+                  </div>
+                ))}
             </section>
 
             {panelOpen && (
@@ -271,6 +348,8 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
                   <ItemDetail
                     item={detailItem}
                     justBought={justBought === detailItem.id}
+                    series={detailSeries && { name: detailSeries.name, missing: missingText(missingVolumes(detailSeries.manga)) }}
+                    onOpenSeries={() => detailSeries && openSeries(detailSeries.key)}
                     onClose={() => setPanel({ kind: 'none' })}
                     onEdit={() => setPanel({ kind: 'edit', id: detailItem.id })}
                     onDelete={() => void handleDelete(detailItem)}
@@ -305,6 +384,19 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
             )}
           </div>
         </main>
+
+        {/* Phone only (hidden on the laptop by CSS): the main places, in reach of the thumb (decision 43). */}
+        <nav className="bottombar" aria-label="Main">
+          <button type="button" className="bottombar__item" aria-current={view.kind === 'collection' ? 'page' : undefined} onClick={() => showCollection()}>
+            Collection
+          </button>
+          <button type="button" className="bottombar__item bottombar__add" aria-label="Add item" onClick={() => openAdd()}>
+            <span aria-hidden="true">+</span> Add
+          </button>
+          <button type="button" className="bottombar__item" aria-current={view.kind !== 'collection' ? 'page' : undefined} onClick={() => setView({ kind: 'series-list' })}>
+            Series
+          </button>
+        </nav>
 
         {undo && <UndoToast title={displayTitle(undo)} onUndo={() => void handleUndo()} />}
       </div>

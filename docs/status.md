@@ -15,11 +15,15 @@ Where the project stands, so a new session can pick up without rereading the cha
   - [x] Slice 3a (built): sync core. Every add, edit and delete is recorded as changes; two devices merge through a pretend Dropbox (later edit per field wins, deletes spread, nothing lost if the upload fails). Devices that already hold items are upgraded without losing them. 62 unit tests and 8 browser tests green
   - [ ] Slice 3b: the real Dropbox connection, plugged into the same core. **Owner needs a free Dropbox account**
   - [x] Slice 4: all five types with their own fields, alternative names, edit (saves only changed fields), delete with 10 s Undo, wishlist with "Mark as bought" and price, forgiving search, duplicate warning while typing, photos (shrunk on the device, first is the cover), "Save and add next volume". New layout: tabs, cover grid, side panel (full screen on the phone). Decisions 32 to 39. 121 unit tests and 12 browser tests green; checked in the browser at laptop and phone size
-  - [ ] Slice 5: filters, series page (superselection), missing volumes (F4, F7, F15). Decides whether Series becomes its own record (decision 32)
+  - [x] Slice 5: filters per tab (F4), series list and series page with manga in volume order, figures and Funko Pops (F7), missing volumes shown as ranges on the series page, the series list and a manga's details (F15). Series is a shared name (ADR 0007, decisions 40–43). Phone bottom bar: Collection · Add · Series. 140 unit tests and 16 browser tests green; checked in the browser at laptop and phone size
+  - [ ] Slice 6: full sync and export (F16, F17). Sync needs slice 3b (Dropbox) first; export and import can be built now
+  - [ ] Slice 7: settings and looks (F8 to F12): zoom, themes, background, font, effects
 - [ ] Step 4: whole-app test, README with how to run, list of what is missing
 
 ## Next action
 
-Wait for the owner's install report (Windows and iPhone, offline). Fix anything found, with regression tests. Then slice 3b: connect the sync core to the real Dropbox, including copying photos by hash (the owner will need a free Dropbox account). Slice 5 can be built before that.
+Wait for the owner's install report (Windows and iPhone, offline). Fix anything found, with regression tests. Then slice 3b: connect the sync core to the real Dropbox, including copying photos by hash (the owner will need a free Dropbox account). Export and import (slice 6, F17) and settings and looks (slice 7) can be built before that.
+
+Known gaps from slice 5: renaming a series means editing each item (ADR 0007).
 
 Known gaps: photos removed from an item, or picked and then cancelled, stay stored on the device (small; clean-up comes with sync, which must not delete a photo another device still uses). The phone has no bottom bar yet (decision 39).
