@@ -1,0 +1,12 @@
+# Owner requests and questions
+
+Every question or wish the owner raises is logged here so nothing gets lost. Status: `open`, `in spec`, `built`, `declined`, or `later`.
+
+| # | Date | Request or question | Status | Where it went |
+|---|---|---|---|---|
+| 1 | 2026-12-15 | Full original brief (features F1 to F12, tech, workflow, docs and git rules) | in progress | [original-brief.md](original-brief.md) |
+| 2 | 2026-12-15 | Add a Volume field for manga; one entry per volume; see every volume and its cover separately | in spec | Decision 4, ADR 0002 |
+| 3 | 2026-12-15 | Add a wishlist | in spec | Decision 5 |
+| 4 | 2026-12-15 | Effects inspiration: github.com/MiniLeksi/spotify-theme-studio | in spec | Decision 6 |
+| 5 | 2026-12-15 | Author mandatory only for manga and books; Artist for CDs; figures and Funko Pops use Series and Publisher/Manufacturer | in spec | Decision 3 |
+| 6 | 2026-12-15 | Grill the plan before the spec (`/grilling`) | in progress | Step 1.5 |
