@@ -17,9 +17,9 @@ These need your devices or your ears. The steps for each are in [how-to/install.
 
 | What | Why it matters |
 |---|---|
-| Install on Windows (Edge) and iPhone (Home Screen), then open it offline | The whole point of the phone is checking in a shop without signal |
+| Install on Windows (Brave) and iPhone (Home Screen), then open it offline | The whole point of the phone is checking in a shop without signal |
 | Connect Dropbox on the laptop and the iPhone | Sync was tested with your real Dropbox from a test copy, not yet from your two devices. Watch for: does the iPhone code sign-in work, do items and photos arrive on the other device, does Dropbox complain about a device limit |
-| Weekly backup into a Google Drive folder (laptop) | Edge asks for permission; only you can press Allow |
+| Backup into Google Drive (laptop) | In Brave it is Export by hand (Brave blocks folder saving); in Edge it is weekly and automatic |
 | Export backup → Drive (iPhone) | The share sheet is the iPhone's own screen |
 | Listen to the sounds (Settings → Looks, Effects on) | "Silly but not annoying" can only be judged by ear |
 

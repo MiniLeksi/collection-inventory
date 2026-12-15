@@ -248,7 +248,7 @@ describe('App', () => {
     const [blob, name] = saveFile.mock.calls[0]!;
     expect(name).toMatch(/^shelf-backup-.*\.zip$/);
     expect(blob.size).toBeGreaterThan(100);
-    expect(screen.getByText(/Automatic weekly backups need Microsoft Edge/)).toBeInTheDocument();
+    expect(screen.getByText(/Automatic weekly backups need Edge or Chrome/)).toBeInTheDocument();
   });
 
   it('F17: importing a backup on an empty device brings everything back', async () => {

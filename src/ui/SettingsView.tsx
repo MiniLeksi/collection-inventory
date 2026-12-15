@@ -178,7 +178,7 @@ export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, back
         <div className="settings__block">
           <h4 className="settings__label">Weekly backup</h4>
           {!canBackUpToFolder() ? (
-            <p className="muted">Automatic weekly backups need Microsoft Edge on a computer. On this device, use Export backup now and then, and keep the file somewhere safe.</p>
+            <p className="muted">Automatic weekly backups need Edge or Chrome on a computer; this browser does not let websites save into a folder (Brave and phones turn it off). On this device, use Export backup now and then, and keep the file somewhere safe, for example in Google Drive.</p>
           ) : backup.folder ? (
             <>
               <p>
