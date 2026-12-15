@@ -24,5 +24,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 20 | 2026-12-15 | Start slice 7 | done | Looks: themes, fonts, zoom, background, effects (decisions 50–56) |
 | 21 | 2026-12-15 | "Do I need to download the Dropbox desktop app, or can I use it only through the browser?" | answered | Browser only; Shelf talks to Dropbox directly, and not installing Dropbox's apps keeps the free plan's device slots free |
 | 22 | 2026-12-15 | Made a Dropbox account, registered the Shelf app, sent the App key | done | Slices 3b and 6b (decisions 57–62) |
+| 23 | 2026-12-15 | "Can we also use Google Drive as backup?" | answered, waiting on owner | Works today without new code: weekly backup folder inside Google Drive for desktop (laptop), Export → Save to Drive (iPhone). A built-in Google Drive button would need a Google sign-in every time (ADR 0005); offered, owner to choose |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |
