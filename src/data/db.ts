@@ -1,18 +1,81 @@
 // The local database on each device (ADR 0004): IndexedDB, used through the Dexie library.
-// Everything here stays on the device; sync to Dropbox comes in a later slice (ADR 0005).
-import Dexie, { type EntityTable } from 'dexie';
+// It holds three tables:
+//  - items:   the collection as it stands now, ready to show on screen;
+//  - changes: every add, edit and delete ever made here or received from another device (ADR 0006).
+//             Items can always be rebuilt from these, and these are what sync sends to Dropbox;
+//  - meta:    small bookkeeping records (this device's id and clock, how far sync got).
+import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import type { Item } from '../domain/item';
+import type { Change } from '../sync/change';
+import { formatStamp, tick, type Clock } from '../sync/clock';
 
 export const DEFAULT_DB_NAME = 'collection-inventory';
 
+/** Who this device is, for sync: a random id, how many changes it has made, and its hybrid clock. */
+export interface DeviceState {
+  deviceId: string;
+  seq: number;
+  clock: Clock;
+}
+
+/** How far sync got: the last own change sent, and the last change read from each other device. */
+export interface SyncState {
+  pushedSeq: number;
+  pulled: Record<string, number>;
+}
+
+export interface MetaRow {
+  key: 'device' | 'sync';
+  value: DeviceState | SyncState;
+}
+
 export class CollectionDb extends Dexie {
   items!: EntityTable<Item, 'id'>;
+  changes!: EntityTable<Change, 'id'>;
+  meta!: EntityTable<MetaRow, 'key'>;
 
   /** Tests pass their own name, so each one gets a separate, empty database. */
   constructor(name: string = DEFAULT_DB_NAME) {
     super(name);
-    // Version 1 of the storage layout. The listed fields are indexed for fast lookups;
-    // all other fields are stored too, just not indexed. Changing this later needs a new version number.
+    // Version 1 (slices 1 and 2): items only. Kept so existing devices can be upgraded.
     this.version(1).stores({ items: 'id, type, status, createdAt' });
+    // Version 2 (slice 3a): adds the change log. `[deviceId+seq]` finds this device's changes in order.
+    this.version(2)
+      .stores({ items: 'id, type, status, createdAt', changes: 'id, itemId, [deviceId+seq]', meta: 'key' })
+      .upgrade(async (tx) => {
+        // Items added before version 2 have no changes yet: record them now, so they can sync too.
+        const items = (await tx.table('items').toArray()) as Item[];
+        for (const item of items) await recordChanges(tx, item.id, fieldsOf(item));
+      });
   }
+}
+
+/** An item's fields as a field → value list, without the id. */
+export function fieldsOf(item: Item): Record<string, unknown> {
+  const { id: _id, ...fields } = item;
+  return fields;
+}
+
+/** This device's state, created the first time it is needed. Must run inside a transaction that includes `meta`. */
+export async function getDevice(tx: Pick<Transaction, 'table'>): Promise<DeviceState> {
+  const row = (await tx.table('meta').get('device')) as MetaRow | undefined;
+  if (row) return row.value as DeviceState;
+  return { deviceId: crypto.randomUUID(), seq: 0, clock: { wall: 0, counter: 0 } };
+}
+
+/**
+ * Records one edit: one change per field, all sharing one new clock stamp, numbered in order for this device.
+ * `undefined` is stored as null, which clears the field. Must run inside a transaction with `changes` and `meta`.
+ */
+export async function recordChanges(tx: Pick<Transaction, 'table'>, itemId: string, fields: Record<string, unknown>): Promise<void> {
+  const device = await getDevice(tx);
+  const clock = tick(device.clock, Date.now());
+  const stamp = formatStamp(clock, device.deviceId);
+  let seq = device.seq;
+  const changes: Change[] = Object.entries(fields).map(([field, value]) => {
+    seq += 1;
+    return { id: crypto.randomUUID(), itemId, field, value: value ?? null, stamp, deviceId: device.deviceId, seq };
+  });
+  await tx.table('changes').bulkAdd(changes);
+  await tx.table('meta').put({ key: 'device', value: { ...device, seq, clock } } satisfies MetaRow);
 }

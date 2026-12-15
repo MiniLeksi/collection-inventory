@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createManga } from '../domain/item';
 import { CollectionDb } from './db';
-import { addItem, listItems, removeItem } from './itemsRepo';
+import { addItem, listItems, removeItem, updateItem } from './itemsRepo';
 
 // Every test gets its own fresh in-memory database (fake-indexeddb, see src/test/setup.ts).
 let db: CollectionDb;
@@ -38,6 +38,29 @@ describe('items repository', () => {
     await addItem(db, manga('Jujutsu Kaisen', '2', 'j2'));
     await removeItem(db, 'j1');
     expect((await listItems(db)).map((i) => i.id)).toEqual(['j2']);
+  });
+
+  it('records each add as changes, one per field, all with the same stamp (ADR 0006)', async () => {
+    await addItem(db, manga('Jujutsu Kaisen', '1', 'j1'));
+    const changes = await db.changes.where('itemId').equals('j1').toArray();
+    expect(changes.map((c) => c.field).sort()).toEqual(['createdAt', 'creator', 'names', 'status', 'type', 'updatedAt', 'volume']);
+    expect(new Set(changes.map((c) => c.stamp)).size).toBe(1);
+    expect(changes.map((c) => c.seq).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('updates only the fields given, and later edits get later stamps', async () => {
+    await addItem(db, manga('Jujutsu Kaisen', '1', 'j1'));
+    await updateItem(db, 'j1', { volume: 2 }, new Date('2026-12-16T08:00:00.000Z'));
+    expect(await listItems(db)).toEqual([{ ...manga('Jujutsu Kaisen', '2', 'j1'), updatedAt: '2026-12-16T08:00:00.000Z' }]);
+    const stamps = (await db.changes.where('itemId').equals('j1').toArray()).map((c) => c.stamp).sort();
+    expect(stamps[0]! < stamps[stamps.length - 1]!).toBe(true);
+  });
+
+  it('records a delete as a marker, so other devices learn about it', async () => {
+    await addItem(db, manga('Jujutsu Kaisen', '1', 'j1'));
+    await removeItem(db, 'j1');
+    const marker = await db.changes.where('itemId').equals('j1').filter((c) => c.field === '_deleted').toArray();
+    expect(marker.map((c) => c.value)).toEqual([true]);
   });
 
   it('keeps data between two openings of the same database (it survives a restart)', async () => {

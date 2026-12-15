@@ -22,3 +22,10 @@ Each device writes only its own append-only change files (`changes/<device>/<n>.
 - The merge is a pure function, which makes it easy to test: the same changes in any order give the same result.
 - In a true clash, the earlier edit is overwritten. At this scale (one owner, two devices) that is rare and acceptable.
 - The change files grow over time. A periodic snapshot compacts them, and that compaction must be tested as well.
+
+## Implementation notes (slice 3a, 2026-12-15)
+
+- Files: `src/sync/clock.ts` (hybrid clock, stamps that sort as text), `merge.ts` (rebuilds an item from its changes), `sync.ts` (one round: send, then receive and merge), `remote.ts` (the storage interface).
+- Online layout: `changes/<deviceId>/<firstSeq>-<lastSeq>.json`. A device writes only to its own folder, so two devices never write the same file. The numbers in the file name let a device skip files it has already read without opening them.
+- Delete is a `_deleted` field like any other. A newer `_deleted: false` brings the item back, which is how the 10-second Undo (F1) will work. An edit on another device does not undo a delete.
+- Not built yet: the periodic snapshot that compacts old change files. It is not needed below about 1000 items.

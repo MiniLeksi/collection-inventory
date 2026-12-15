@@ -17,5 +17,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 11 | 2026-12-15 | Write the spec and design | done | [spec.md](spec.md), [design.md](design.md), approved 2026-12-15 |
 | 14 | 2026-12-15 | Build the prototypes so I can pick a look | done | Owner picked A "Clean Shelf" (decision 25) |
 | 15 | 2026-12-15 | Start slice 2 (install on Windows and iPhone, offline) | built, owner test pending | [how-to/install.md](how-to/install.md) |
+| 16 | 2026-12-15 | "Will test later, can't do now": keep working on something that doesn't need me | done | Slice 3a, sync core (decision 31) |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

@@ -25,7 +25,8 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | Folder | Holds |
 |---|---|
 | `src/domain/` | The rules of the collection (items, validation, titles). No screens, no database |
-| `src/data/` | The local database (Dexie / IndexedDB) and the functions that read and write it |
+| `src/data/` | The local database (Dexie / IndexedDB) and the functions that read and write it. Every write also records its changes (ADR 0006), so always write through `itemsRepo.ts`, never straight to `db.items` |
+| `src/sync/` | Sync: the hybrid clock, the merge rule, one sync round, and the `RemoteStore` interface (Dropbox later, `MemoryRemote` in tests) |
 | `src/ui/` | Screen pieces (React components) |
 | `src/styles/` | `tokens.css` (design tokens, the only place colours and sizes are defined) and `app.css` |
 | `src/test/` | Test setup (in-memory database, cleanup) |

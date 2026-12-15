@@ -70,7 +70,9 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 
 1. **Walking skeleton:** add, list and delete a manga locally (F1 minimum), running in the browser. Tests green.
 2. **Ship it:** publish to GitHub Pages, install on Windows and iPhone, check offline. *Owner test.*
-3. **Sync spike** (riskiest): Dropbox sign-in and a two-device merge with one field. *Owner test on the real devices.*
+3. **Sync spike** (riskiest), in two parts (changed 2026-12-15, decision 31):
+   - **3a, sync core:** every change is recorded on the device, and two devices merge through a pretend Dropbox in tests (ADR 0006). Needs nothing from the owner.
+   - **3b, Dropbox:** the real Dropbox sign-in and storage, plugged into the same core. *Owner needs a free Dropbox account; owner test on the real devices.*
 4. All five types, edit, photos (F1 to F3), then search (F5, F6), duplicate warning (F14), wishlist and price (F13).
 5. Filters, series and superselection, missing volumes (F4, F7, F15).
 6. Full sync and export (F16, F17).

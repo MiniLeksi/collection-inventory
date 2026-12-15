@@ -7,6 +7,9 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Item | One thing in the collection: a manga volume, a CD, a figure, a Funko Pop, or a book |
 | Item type | One of: Manga, CD, Figure, Funko Pop, Book |
 | Volume | The number of a manga book within its series. Each volume is its own item |
+| Change | One recorded edit to one field of one item (or a delete marker). Devices sync by swapping changes, not whole items |
+| Stamp | The time label on a change, from a hybrid clock that never runs backwards. When two devices edit the same field, the later stamp wins |
+| Delete marker | A change saying "this item is deleted", so the delete reaches the other devices too |
 | Series | A franchise or anime, for example "Jujutsu Kaisen". Manga, figures and Funko Pops can belong to one. CDs and books do not |
 | Superselection | One click on a series shows all its manga, figures and Funko Pops together (F7) |
 | Alternative names | Extra spellings of an item's name, so search finds it however it is written |
