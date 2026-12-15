@@ -1,7 +1,7 @@
 # The collection's data and photos are private: never commit them.
-data/
-photos/
-backups/
+/data/
+/photos/
+/backups/
 *.db
 *.db-journal
 *.sqlite
