@@ -11,6 +11,7 @@ One line per important choice: date, decision, reason. Tradeoffs with real alter
 | 5 | 2026-12-15 | Wishlist is in scope | Owner request |
 | 6 | 2026-12-15 | Effects (F12) take inspiration from github.com/MiniLeksi/spotify-theme-studio | Owner request |
 | 7 | 2026-12-15 | Barcode scanning is on the "later" list, not in v1 | Online catalogs cover manga editions and figures poorly; it adds camera and HTTPS work. Revisit after v1 |
-| 8 | 2026-12-15 | ASSUMPTION: collection data and photos live on the owner's devices with an automatic backup copy to a folder they choose; they never go into the public repo | The repo is public; the collection is private |
+| 8 | 2026-12-15 | ASSUMPTION: collection data and photos never go into the public repo; an automatic backup copy goes to a folder the owner chooses. (Where data lives was updated by decision 11) | The repo is public; the collection is private |
 | 9 | 2026-12-15 | ASSUMPTION: GitHub repo is named `collection-inventory` | Plain, descriptive name; easy to rename later |
 | 10 | 2026-12-15 | The phone can add, edit and mark wishlist items as bought, not only look things up | If buys can only be entered at home, a forgotten entry causes the very duplicate the app exists to prevent. Costs two-way sync; see ADR 0001 |
+| 11 | 2026-12-15 | Each device keeps a full offline copy, and changes sync through a private online account that only the owner can access, so it works anywhere even with the laptop off | Owner chose instant sync and off-site backup over keeping data only on their own devices. See [ADR 0003](adr/0003-sync-through-private-online-account.md) |
