@@ -33,6 +33,16 @@ Do this on each device:
 
 Tell me, for each device: **did it install, did it open offline, and were both test items kept?** A screenshot of anything odd helps. You can delete the test items afterwards (on iPhone, the Delete button asks "are you sure?" first).
 
+## Keep a backup
+
+Your collection lives only on your devices until Dropbox sync is connected, so keep a backup.
+
+- **Laptop (Edge):** open **Settings**, under **Weekly backup** press **Choose a folder** and pick one, for example inside OneDrive. Edge asks whether Shelf may save there: choose **Allow** (or **Allow on every visit**). Shelf saves a file named like `shelf-backup-2026-12-15.zip` straight away, and a new one every week; it keeps the newest 4. If Edge asks again later, Shelf shows **Your weekly backup is due** with a **Back up now** button.
+- **iPhone:** open **Settings** and press **Export backup**. The share sheet opens: choose **Save to Files** (iCloud Drive is a good place).
+- **To bring a backup back** (for example on a new phone): **Settings** → **Choose a backup file** → **Import**. It adds what is missing and never deletes newer edits.
+
+The backup is a normal ZIP file: open it on any computer and you will find `data.json` (your list, readable) and a `photos` folder.
+
 ## Removing it
 
 - **Windows:** open Shelf, click **⋯** at the top of its window, then **Uninstall**.

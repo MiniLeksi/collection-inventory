@@ -32,9 +32,16 @@ export interface PhotoRow {
   data: ArrayBuffer;
 }
 
+/** The weekly backup (decision 46): the folder the owner picked on this device, and when it last ran. */
+export interface BackupState {
+  /** A browser handle to the folder. It can be stored, but writing to it may need the owner's OK again. */
+  folder?: import('./autoBackup').FolderHandle;
+  lastBackupAt?: string;
+}
+
 export interface MetaRow {
-  key: 'device' | 'sync';
-  value: DeviceState | SyncState;
+  key: 'device' | 'sync' | 'backup';
+  value: DeviceState | SyncState | BackupState;
 }
 
 export class CollectionDb extends Dexie {

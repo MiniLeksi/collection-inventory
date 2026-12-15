@@ -1,10 +1,12 @@
 // The app's main screen (design.md section 1). Two views:
 //  - Collection: type tabs, search, filters (F4) and the grid of covers;
-//  - Series: every series, or one series' page with its missing volumes (F7, F15).
+//  - Series: every series, or one series' page with its missing volumes (F7, F15);
+//  - Settings: for now the "Your data" part: export, import and the weekly backup (F17).
 // Either view opens an item's details or the add / edit form in a panel: beside the grid on the laptop,
 // full screen on the phone (decision 39). The phone also has a bottom bar (decision 43).
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { CollectionDb } from './data/db';
+import { canBackUpToFolder, getBackupState, runFolderBackup } from './data/autoBackup';
+import { CollectionDb, type BackupState } from './data/db';
 import { addItem, listItems, removeItem, restoreItem, updateItem, type ItemPatch } from './data/itemsRepo';
 import { applyFilters, type Filters } from './domain/filters';
 import {
@@ -27,12 +29,14 @@ import { ItemDetail } from './ui/ItemDetail';
 import { ItemForm } from './ui/ItemForm';
 import { ItemGrid } from './ui/ItemGrid';
 import { SeriesList, SeriesPage, seriesCounts } from './ui/SeriesViews';
+import { saveFile as defaultSaveFile, type SaveFile } from './ui/saveFile';
+import { SettingsView } from './ui/SettingsView';
 import { UndoToast } from './ui/UndoToast';
 
 /** The three states every list must show (design.md section 3). */
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: Item[] };
 type Tab = 'All' | ItemType | 'Wishlist';
-type View = { kind: 'collection' } | { kind: 'series-list' } | { kind: 'series'; key: string };
+type View = { kind: 'collection' } | { kind: 'series-list' } | { kind: 'series'; key: string } | { kind: 'settings' };
 type Panel = { kind: 'none' } | { kind: 'detail'; id: string } | { kind: 'add'; initial: ItemInput } | { kind: 'edit'; id: string };
 
 const TABS: { key: Tab; label: string }[] = [
@@ -49,12 +53,14 @@ interface Props {
   confirm?: (message: string) => boolean;
   /** How long Undo stays after a delete (decision 23: 10 seconds). Tests shorten it. */
   undoMs?: number;
+  /** Hands an exported file to the owner. Tests pass a stand-in. */
+  saveFile?: SaveFile;
 }
 
 let defaultDb: CollectionDb | undefined;
 const getDefaultDb = () => (defaultDb ??= new CollectionDb());
 
-export default function App({ db = getDefaultDb(), confirm = (m) => window.confirm(m), undoMs = 10_000 }: Props) {
+export default function App({ db = getDefaultDb(), confirm = (m) => window.confirm(m), undoMs = 10_000, saveFile = defaultSaveFile }: Props) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [view, setView] = useState<View>({ kind: 'collection' });
   const [tab, setTab] = useState<Tab>('All');
@@ -67,6 +73,41 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   const [undo, setUndo] = useState<Item | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [backup, setBackup] = useState<BackupState>({});
+  /** The weekly-backup reminder (decision 46): due but needs a click, or just done. */
+  const [backupNotice, setBackupNotice] = useState<'due' | 'done' | null>(null);
+
+  const loadBackup = useCallback(async () => setBackup(await getBackupState(db)), [db]);
+
+  // On start: if a weekly backup is due and the browser still allows the folder, save it quietly;
+  // if the browser wants the owner's OK first, show a reminder with a button instead.
+  useEffect(() => {
+    void (async () => {
+      const state = await getBackupState(db);
+      setBackup(state);
+      if (!canBackUpToFolder() || !state.folder) return;
+      try {
+        const result = await runFolderBackup(db, state.folder, new Date());
+        if (result === 'needs-permission') setBackupNotice('due');
+        if (result === 'done') {
+          setBackupNotice('done');
+          setBackup(await getBackupState(db));
+        }
+      } catch {
+        setBackupNotice('due');
+      }
+    })();
+  }, [db]);
+
+  async function backUpFromReminder() {
+    try {
+      const result = await runFolderBackup(db, backup.folder, new Date(), { interactive: true });
+      setBackupNotice(result === 'done' || result === 'not-due' ? 'done' : 'due');
+    } catch {
+      setBackupNotice('due');
+    }
+    await loadBackup();
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -182,6 +223,9 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   if (view.kind === 'series-list') {
     heading = 'Series';
     subline = `${allSeries.length} ${allSeries.length === 1 ? 'series' : 'series'}`;
+  } else if (view.kind === 'settings') {
+    heading = 'Settings';
+    subline = '';
   } else if (currentSeries) {
     heading = currentSeries.name;
     subline = seriesCounts(currentSeries);
@@ -267,8 +311,13 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
               </li>
             ))}
             <li className="tabs__series">
-              <button type="button" className="tab" aria-pressed={view.kind !== 'collection'} onClick={() => setView({ kind: 'series-list' })}>
+              <button type="button" className="tab" aria-pressed={view.kind === 'series-list' || view.kind === 'series'} onClick={() => setView({ kind: 'series-list' })}>
                 <span>Series</span> <span className="tab__count">{allSeries.length}</span>
+              </button>
+            </li>
+            <li className="tabs__settings">
+              <button type="button" className="tab" aria-pressed={view.kind === 'settings'} onClick={() => setView({ kind: 'settings' })}>
+                <span>Settings</span>
               </button>
             </li>
           </ul>
@@ -313,6 +362,22 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
             </>
           )}
 
+          {backupNotice && (
+            <div className={`notice ${backupNotice === 'done' ? 'notice--ok' : 'notice--warn'} backup-notice`} role="status">
+              <p className="notice__title">{backupNotice === 'done' ? `Weekly backup saved in “${backup.folder?.name ?? 'your folder'}”.` : 'Your weekly backup is due.'}</p>
+              <div className="inline-row">
+                {backupNotice === 'due' && (
+                  <button type="button" className="button button--primary" onClick={() => void backUpFromReminder()}>
+                    Back up now
+                  </button>
+                )}
+                <button type="button" className="button button--secondary" onClick={() => setBackupNotice(null)}>
+                  {backupNotice === 'due' ? 'Not now' : 'OK'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {actionError && (
             <p className="field__error" role="alert">
               {actionError}
@@ -323,6 +388,16 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
             <section className="content__list" aria-labelledby="list-title">
               {view.kind === 'collection' && collectionContent()}
               {view.kind === 'series-list' && <SeriesList series={allSeries} onOpen={openSeries} />}
+              {view.kind === 'settings' && (
+                <SettingsView
+                  backup={backup}
+                  saveFile={saveFile}
+                  onChanged={async () => {
+                    await refresh();
+                    await loadBackup();
+                  }}
+                />
+              )}
               {view.kind === 'series' &&
                 (currentSeries ? (
                   <SeriesPage series={currentSeries} selectedId={selectedId} onOpenItem={openItem} />
@@ -393,8 +468,11 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
           <button type="button" className="bottombar__item bottombar__add" aria-label="Add item" onClick={() => openAdd()}>
             <span aria-hidden="true">+</span> Add
           </button>
-          <button type="button" className="bottombar__item" aria-current={view.kind !== 'collection' ? 'page' : undefined} onClick={() => setView({ kind: 'series-list' })}>
+          <button type="button" className="bottombar__item" aria-current={view.kind === 'series-list' || view.kind === 'series' ? 'page' : undefined} onClick={() => setView({ kind: 'series-list' })}>
             Series
+          </button>
+          <button type="button" className="bottombar__item" aria-current={view.kind === 'settings' ? 'page' : undefined} onClick={() => setView({ kind: 'settings' })}>
+            Settings
           </button>
         </nav>
 

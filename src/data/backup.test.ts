@@ -1,0 +1,83 @@
+import { strToU8, zipSync } from 'fflate';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createItem, emptyInput, type ItemInput } from '../domain/item';
+import { backupFileName, buildBackup, importBackup, readBackup } from './backup';
+import { CollectionDb } from './db';
+import { addItem, listItems, removeItem, updateItem } from './itemsRepo';
+import { savePhoto } from './photos';
+
+let laptop: CollectionDb;
+let fresh: CollectionDb;
+beforeEach(() => {
+  laptop = new CollectionDb(`test-${crypto.randomUUID()}`);
+  fresh = new CollectionDb(`test-${crypto.randomUUID()}`);
+});
+afterEach(async () => {
+  await laptop.delete();
+  await fresh.delete();
+});
+
+const at = new Date('2026-12-15T10:00:00.000Z');
+const item = (patch: Partial<ItemInput>, id: string) => createItem({ ...emptyInput('Manga'), creator: 'A', ...patch }, at, id);
+const bytes = (...v: number[]) => new Uint8Array(v).buffer;
+
+describe('backup files (F17)', () => {
+  it('names the file after the day', () => {
+    expect(backupFileName(new Date(2026, 11, 5, 23, 59))).toBe('shelf-backup-2026-12-05.zip');
+  });
+
+  it('given any collection, Export makes one file that imports again with all data and photos', async () => {
+    const cover = await savePhoto(laptop, { type: 'image/jpeg', data: bytes(1, 2, 3) });
+    await addItem(laptop, item({ names: ['Jujutsu Kaisen', 'JJK'], volume: '1', photos: [cover], price: '9,99' }, 'j1'));
+    await addItem(laptop, item({ type: 'Funko Pop', names: ['Pochita'], status: 'Wishlist', series: 'Chainsaw Man' }, 'p1'));
+    await addItem(laptop, item({ names: ['Gone'] }, 'g1'));
+    await updateItem(laptop, 'j1', { volume: 2 });
+    await removeItem(laptop, 'g1');
+
+    const file = await buildBackup(laptop, at);
+    const backup = await readBackup(file);
+    expect(backup.exportedAt).toBe('2026-12-15T10:00:00.000Z');
+
+    expect(await importBackup(fresh, backup)).toEqual({ items: 2, photos: 1 });
+    expect(await listItems(fresh)).toEqual(await listItems(laptop));
+    const photo = await fresh.photos.get(cover);
+    expect([...new Uint8Array(photo!.data)]).toEqual([1, 2, 3]);
+  });
+
+  it('keeps data.json readable, and the photos as normal files', async () => {
+    const cover = await savePhoto(laptop, { type: 'image/jpeg', data: bytes(9) });
+    await addItem(laptop, item({ names: ['Chainsaw Man'], photos: [cover] }, 'c1'));
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const files = unzipSync(new Uint8Array(await (await buildBackup(laptop, at)).arrayBuffer()));
+    expect(Object.keys(files).sort()).toEqual(['data.json', `photos/${cover}.jpg`]);
+    const data = JSON.parse(strFromU8(files['data.json']!));
+    expect(data).toMatchObject({ format: 'shelf-backup', version: 1, counts: { items: 1, photos: 1 }, items: [{ names: ['Chainsaw Man'] }] });
+  });
+
+  it('importing an old backup never overwrites newer edits, and importing twice changes nothing (decision 45)', async () => {
+    await addItem(laptop, item({ names: ['Jujutsu Kaisen'], volume: '1' }, 'j1'));
+    const old = await readBackup(await buildBackup(laptop, at));
+    await importBackup(fresh, old);
+    await updateItem(fresh, 'j1', { volume: 5 });
+
+    await importBackup(fresh, old);
+    await importBackup(fresh, old);
+    expect((await listItems(fresh)).map((i) => i.volume)).toEqual([5]);
+  });
+
+  it('refuses files that are not Shelf backups, in plain words', async () => {
+    await expect(readBackup(new Blob([new Uint8Array([1, 2, 3])]))).rejects.toThrow("This file isn't a Shelf backup");
+    const otherZip = zipSync({ 'notes.txt': strToU8('hi') });
+    await expect(readBackup(new Blob([otherZip]))).rejects.toThrow("This file isn't a Shelf backup");
+    const future = zipSync({ 'data.json': strToU8(JSON.stringify({ format: 'shelf-backup', version: 99, items: [], changes: [] })) });
+    await expect(readBackup(new Blob([future]))).rejects.toThrow('newer version of Shelf');
+  });
+
+  it('skips a photo whose bytes were damaged', async () => {
+    const cover = await savePhoto(laptop, { type: 'image/jpeg', data: bytes(1, 2, 3) });
+    await addItem(laptop, item({ names: ['X'], photos: [cover] }, 'x'));
+    const backup = await readBackup(await buildBackup(laptop, at));
+    backup.photos[0]!.data[0] = 99;
+    expect(await importBackup(fresh, backup)).toEqual({ items: 1, photos: 0 });
+  });
+});

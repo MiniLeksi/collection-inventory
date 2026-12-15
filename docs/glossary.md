@@ -25,5 +25,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Duplicate warning | "You may already own this": shown while adding when an item of the same type, volume and edition has a similar name. It never blocks saving |
 | Edition | Which version of an item it is (for example Limited). Two editions of the same volume are not duplicates |
 | Wishlist | Items the owner wants but does not have yet. "Mark as bought" turns one into an owned item |
+| Backup | One ZIP file holding the whole collection: every item, its photos and every edit. Made by Export, or weekly into a chosen folder on the laptop |
+| Import | Reading a backup back in. It merges with what is on the device (the latest edit of each detail wins); it never wipes anything |
 | Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
 | Pocket Check | The product direction: the phone can check "do I own this?" in a shop (ADR 0001) |

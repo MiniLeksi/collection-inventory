@@ -47,7 +47,7 @@ Each feature has one check, written as *Given / when / then*.
 | F14 | Duplicate warning | Given I own "Jujutsu Kaisen" vol. 7, when I add "Jujutsu Kaizen" vol. 7 with the same edition, then I see "You may already own this" with the match, and I can still save |
 | F15 | Missing volumes | Given I own vols 1–6 and 8, when I open the series page, then it shows "Missing: 7" |
 | F16 | Offline + sync | Given the phone is offline, when I add an item, then it is saved and searchable at once; when the phone is back online, then the laptop shows it within 1 minute of opening. Edits to different fields on both devices both survive (ADR 0006) |
-| F17 | Backup + export | Given any collection, when I press Export, then I get one file with all data and photos that the app can import again. ASSUMPTION: the laptop also writes an automatic weekly backup file to a chosen folder |
+| F17 | Backup + export | Given any collection, when I press Export, then I get one file with all data and photos that the app can import again. ASSUMPTION: the laptop also writes an automatic weekly backup file to a chosen folder. The file is a ZIP: `data.json` (readable) plus the photos as normal pictures (decision 44). Import merges like sync, never wipes (decision 45) |
 
 The app always shows empty, loading, error, offline and syncing states. It is fully usable by keyboard, and touch targets are at least 44 px.
 
@@ -75,5 +75,5 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
    - **3b, Dropbox:** the real Dropbox sign-in and storage, plugged into the same core. *Owner needs a free Dropbox account; owner test on the real devices.*
 4. All five types, edit, photos (F1 to F3), then search (F5, F6), duplicate warning (F14), wishlist and price (F13).
 5. Filters, series and superselection, missing volumes (F4, F7, F15).
-6. Full sync and export (F16, F17).
+6. Full sync and export (F16, F17), in two parts (decision 49): **6a**, export, import and the weekly backup, built now; **6b**, full sync, after slice 3b.
 7. Settings and looks (F8 to F12), using the prototype the owner picks.

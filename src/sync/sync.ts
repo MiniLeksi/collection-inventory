@@ -5,7 +5,7 @@
 //  - file names carry the change numbers, so a device knows which files it has already read without opening them.
 // Safe to stop at any point: if sending fails, nothing is marked as sent and the next round sends it again;
 // receiving the same change twice does no harm (changes have unique ids and merging ignores repeats).
-import Dexie from 'dexie';
+import Dexie, { type Transaction } from 'dexie';
 import { getDevice, type CollectionDb, type MetaRow, type SyncState } from '../data/db';
 import type { Change } from './change';
 import { parseStamp, receive } from './clock';
@@ -82,23 +82,30 @@ async function pull(db: CollectionDb, remote: RemoteStore): Promise<number> {
 
 async function applyReceived(db: CollectionDb, received: Change[], fromDevice: string, lastSeq: number): Promise<void> {
   await db.transaction('rw', db.items, db.changes, db.meta, async (tx) => {
-    await db.changes.bulkPut(received);
-
-    // Rebuild every touched item from all of its changes, local and received.
-    for (const itemId of new Set(received.map((c) => c.itemId))) {
-      const item = materialize(itemId, await db.changes.where('itemId').equals(itemId).toArray());
-      if (item) await db.items.put(item);
-      else await db.items.delete(itemId);
-    }
-
-    // Move this device's clock past everything received, so its next edit counts as later.
-    const device = await getDevice(tx);
-    let clock = device.clock;
-    for (const change of received) clock = receive(clock, parseStamp(change.stamp).clock, Date.now());
-    await db.meta.put({ key: 'device', value: { ...device, clock } } satisfies MetaRow);
-
+    await mergeChanges(db, tx, received);
     const state = await readState(db);
     const pulled = { ...state.pulled, [fromDevice]: Math.max(state.pulled[fromDevice] ?? 0, lastSeq) };
     await db.meta.put({ key: 'sync', value: { ...state, pulled } } satisfies MetaRow);
   });
+}
+
+/**
+ * Stores changes from elsewhere (another device, or a backup file) and rebuilds every item they touch from all of
+ * its changes. Shared by sync and by import (decision 45). Must run inside a transaction with items, changes and meta.
+ */
+export async function mergeChanges(db: CollectionDb, tx: Pick<Transaction, 'table'>, received: Change[]): Promise<void> {
+  await db.changes.bulkPut(received);
+
+  // Rebuild every touched item from all of its changes, local and received.
+  for (const itemId of new Set(received.map((c) => c.itemId))) {
+    const item = materialize(itemId, await db.changes.where('itemId').equals(itemId).toArray());
+    if (item) await db.items.put(item);
+    else await db.items.delete(itemId);
+  }
+
+  // Move this device's clock past everything received, so its next edit counts as later.
+  const device = await getDevice(tx);
+  let clock = device.clock;
+  for (const change of received) clock = receive(clock, parseStamp(change.stamp).clock, Date.now());
+  await db.meta.put({ key: 'device', value: { ...device, clock } } satisfies MetaRow);
 }

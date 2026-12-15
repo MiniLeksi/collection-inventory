@@ -20,5 +20,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 16 | 2026-12-15 | "Will test later, can't do now": keep working on something that doesn't need me | done | Slice 3a, sync core (decision 31) |
 | 17 | 2026-12-15 | Start slice 4 | done | All types, edit, Undo, wishlist and price, search, duplicate warning, photos (decisions 32 to 39) |
 | 18 | 2026-12-15 | Start slice 5 | done | Filters, series page, missing volumes (ADR 0007, decisions 40–43) |
+| 19 | 2026-12-15 | "Export and backup" (chosen as the next slice) | done | Slice 6a: export, import, weekly backup (decisions 44–49) |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

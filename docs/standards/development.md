@@ -27,10 +27,11 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/domain/` | The rules of the collection (items, validation, titles). No screens, no database |
 | `src/data/` | The local database (Dexie / IndexedDB) and the functions that read and write it. Every write also records its changes (ADR 0006), so always write through `itemsRepo.ts`, never straight to `db.items` |
 | `src/sync/` | Sync: the hybrid clock, the merge rule, one sync round, and the `RemoteStore` interface (Dropbox later, `MemoryRemote` in tests) |
-| `src/ui/` | Screen pieces (React components): `ItemGrid`, `ItemDetail`, `ItemForm` (+ `PhotoPicker`), `Cover`, `UndoToast`, `FilterBar`, `SeriesViews`. `DbContext` hands them the database |
+| `src/ui/` | Screen pieces (React components): `ItemGrid`, `ItemDetail`, `ItemForm` (+ `PhotoPicker`), `Cover`, `UndoToast`, `FilterBar`, `SeriesViews`, `SettingsView` (+ `saveFile`, which shares or downloads a file). `DbContext` hands them the database |
 | `src/domain/search.ts` | Forgiving search and the duplicate check (pure functions) |
 | `src/domain/series.ts`, `src/domain/filters.ts` | Series grouping, missing volumes, and filters (pure functions) |
 | `src/data/photos.ts` | Shrinking, hashing and storing photos |
+| `src/data/backup.ts`, `src/data/autoBackup.ts` | Backup files (ZIP: data.json + photos), import by merging, and the weekly folder backup |
 | `src/styles/` | `tokens.css` (design tokens, the only place colours and sizes are defined) and `app.css` |
 | `src/test/` | Test setup (in-memory database, cleanup) |
 | `e2e/` | Browser tests (Playwright), one file per slice or flow |

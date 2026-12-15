@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { CollectionDb } from './data/db';
+import { buildBackup } from './data/backup';
 import { addItem } from './data/itemsRepo';
 import { createItem, emptyInput, type ItemInput } from './domain/item';
 
@@ -231,6 +232,50 @@ describe('App', () => {
     render(<App db={db} />);
     await user.click(await card(/Chainsaw Man, vol\. 3/));
     expect(within(screen.getByRole('complementary', { name: 'Item details' })).getByText('Missing: 2')).toBeInTheDocument();
+  });
+
+  it('F17: Export hands over one backup file named after the day', async () => {
+    await seed({ names: ['Jujutsu Kaisen'], creator: 'Gege Akutami', volume: '1' }, 'j1');
+    const saveFile = vi.fn(async (_blob: Blob, _name: string) => 'downloaded' as const);
+    const user = userEvent.setup();
+    render(<App db={db} saveFile={saveFile} />);
+    await card(/Jujutsu Kaisen/);
+
+    await user.click(screen.getAllByRole('button', { name: 'Settings' })[0]!);
+    await user.click(screen.getByRole('button', { name: 'Export backup' }));
+
+    expect(await screen.findByText(/^Saved shelf-backup-\d{4}-\d{2}-\d{2}\.zip\./)).toBeInTheDocument();
+    const [blob, name] = saveFile.mock.calls[0]!;
+    expect(name).toMatch(/^shelf-backup-.*\.zip$/);
+    expect(blob.size).toBeGreaterThan(100);
+    expect(screen.getByText(/Automatic weekly backups need Microsoft Edge/)).toBeInTheDocument();
+  });
+
+  it('F17: importing a backup on an empty device brings everything back', async () => {
+    const other = new CollectionDb(`test-${crypto.randomUUID()}`);
+    await addItem(other, createItem({ ...emptyInput('Manga'), names: ['Chainsaw Man'], creator: 'Tatsuki Fujimoto', volume: '3' }, new Date(), 'c3'));
+    const file = new File([await buildBackup(other, new Date('2026-12-15T10:00:00Z'))], 'shelf-backup-2026-12-15.zip', { type: 'application/zip' });
+    await other.delete();
+    const user = userEvent.setup();
+    render(<App db={db} />);
+    await screen.findByText('Your shelf is empty.');
+
+    await user.click(screen.getAllByRole('button', { name: 'Settings' })[0]!);
+    await user.upload(screen.getByLabelText('Choose a backup file'), file);
+    expect(await screen.findByText('Backup from 15 December 2026: 1 item, 0 photos.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    expect(await screen.findByText('Imported 1 item and 0 photos.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'All 1' }));
+    expect(await card(/Chainsaw Man, vol\. 3/)).toBeInTheDocument();
+  });
+
+  it('F17: a file that is not a backup is refused in plain words', async () => {
+    const user = userEvent.setup();
+    render(<App db={db} />);
+    await user.click((await screen.findAllByRole('button', { name: 'Settings' }))[0]!);
+    await user.upload(screen.getByLabelText('Choose a backup file'), new File(['hello'], 'notes.zip', { type: 'application/zip' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("This file isn't a Shelf backup.");
   });
 
   it('still shows saved items after the app is closed and opened again', async () => {

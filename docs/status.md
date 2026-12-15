@@ -16,14 +16,17 @@ Where the project stands, so a new session can pick up without rereading the cha
   - [ ] Slice 3b: the real Dropbox connection, plugged into the same core. **Owner needs a free Dropbox account**
   - [x] Slice 4: all five types with their own fields, alternative names, edit (saves only changed fields), delete with 10 s Undo, wishlist with "Mark as bought" and price, forgiving search, duplicate warning while typing, photos (shrunk on the device, first is the cover), "Save and add next volume". New layout: tabs, cover grid, side panel (full screen on the phone). Decisions 32 to 39. 121 unit tests and 12 browser tests green; checked in the browser at laptop and phone size
   - [x] Slice 5: filters per tab (F4), series list and series page with manga in volume order, figures and Funko Pops (F7), missing volumes shown as ranges on the series page, the series list and a manga's details (F15). Series is a shared name (ADR 0007, decisions 40–43). Phone bottom bar: Collection · Add · Series. 140 unit tests and 16 browser tests green; checked in the browser at laptop and phone size
-  - [ ] Slice 6: full sync and export (F16, F17). Sync needs slice 3b (Dropbox) first; export and import can be built now
+  - [x] Slice 6a: backup (F17). Settings screen with "Your data": Export makes one ZIP file (readable data.json plus the photos as pictures; share sheet on the phone, download on the laptop); Import merges it by the sync rule and never wipes; weekly backup into a folder the owner picks on the laptop, keeping the newest 4, with a "Back up now" reminder when Edge wants permission again (decisions 44–49). 154 unit tests and 17 browser tests green (export, then import into a fresh browser profile with a photo); checked in the browser at laptop, phone and 320 px width
+  - [ ] Slice 6b: full sync (F16). Needs slice 3b (Dropbox) first
   - [ ] Slice 7: settings and looks (F8 to F12): zoom, themes, background, font, effects
 - [ ] Step 4: whole-app test, README with how to run, list of what is missing
 
 ## Next action
 
-Wait for the owner's install report (Windows and iPhone, offline). Fix anything found, with regression tests. Then slice 3b: connect the sync core to the real Dropbox, including copying photos by hash (the owner will need a free Dropbox account). Export and import (slice 6, F17) and settings and looks (slice 7) can be built before that.
+Wait for the owner's install report (Windows and iPhone, offline). Fix anything found, with regression tests. Then slice 3b: connect the sync core to the real Dropbox, including copying photos by hash (the owner will need a free Dropbox account). Settings and looks (slice 7) can be built before that.
+
+For the owner to try (cannot be automated here): on the laptop in Edge, Settings → Weekly backup → Choose a folder, and check a file appears there; on the iPhone, Settings → Export backup → Save to Files.
 
 Known gaps from slice 5: renaming a series means editing each item (ADR 0007).
 
-Known gaps: photos removed from an item, or picked and then cancelled, stay stored on the device (small; clean-up comes with sync, which must not delete a photo another device still uses). The phone has no bottom bar yet (decision 39).
+Known gaps: photos removed from an item, or picked and then cancelled, stay stored on the device (small; clean-up comes with sync, which must not delete a photo another device still uses). 
