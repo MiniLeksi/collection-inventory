@@ -12,3 +12,4 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 6 | 2026-12-15 | Grill the plan before the spec (`/grilling`) | in progress | Step 1.5 |
 | 7 | 2026-12-15 | The phone can edit, not only look up | in spec | Decision 10 |
 | 8 | 2026-12-15 | Sync through a private online account as well as on the devices | in spec | Decision 11, ADR 0003 |
+| 9 | 2026-12-15 | Edition field and a duplicate warning when adding | in spec | Decision 12 |
