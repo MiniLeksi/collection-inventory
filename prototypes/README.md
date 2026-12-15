@@ -35,3 +35,25 @@ Canvas: "Shelf prototypes, round 2" (owner's private claude.ai canvas). Sources 
 **Page 2, art styles:** the same phone screen (Shop Check plus recently added) in twelve styles: Minimalism (after Dieter Rams), Bauhaus, Pop art comics, high-end tech (glass and a ring gauge), luxury (oxblood and gold), Gothic cathedral (arch and rose window), Romanticism (sea of fog), Cubism (broken planes), Surrealism (the floating apple), Serbian Pirot kilim (Cyrillic "Полица"), Japanese woodblock (waves and a hanko seal) and Rothko colour fields. The three example buttons switch the answer so each style's "have it / not yet / wishlist" can be compared.
 
 Checked before handing over: every screen was rendered and looked at. That caught three faults, all fixed: Pop's speech-bubble text was cut off, the Serbian medallion ran off the screen, and text on a flipped Binder card overflowed.
+
+## Round 3: shelves you arrange yourself
+
+The owner did not like the round 2 art styles and liked the bookshelf where things can be placed by hand. Round 3 is a new first page, "Place it yourself", on the same canvas. Sources are in [round-3/](round-3/) and come from `gen-shelves.cjs` (logic in `engine.js`, `listzones.js`, `room.js`, `cubes.js`, `wall.js`).
+
+| Direction | Files | What you can do |
+|---|---|---|
+| G. Bookcase you arrange | `Room-Laptop.dc.html`, `Room-Phone.dc.html` | Drag spines and boxes along a shelf, to another shelf, or back into the box. A glowing line shows where it lands; red means the shelf is full. Rename a shelf by typing on its edge; **Tidy** sorts it by series and volume. Each shelf edge says which volumes are missing. Tweaks: wall colour, and walnut, oak or white wood |
+| H. Cube shelf | `Cubes-Laptop.dc.html`, `Cubes-Phone.dc.html` | A grid of cubes; drop things into any cube. A full cube says no |
+| I. Free wall | `Wall-Laptop.dc.html`, `Wall-Phone.dc.html` | Floating shelves on a wall: drag the four-arrow handle to move a shelf, the two-arrow handle to make it longer or shorter, **Add a shelf** for a new one. Things stay exactly where you drop them (only nudged so they do not overlap) |
+
+In all three, new things wait in a **To place** box until you drag them onto a shelf. Clicking or tapping an item shows it, says what is missing from its series, and has a **Move to** list, which also works with a keyboard.
+
+How it was checked: `run.html` is a small test runner that runs a `.dc.html` file in a normal browser (serve the folder, open `run.html?f=Room-Laptop.dc.html`). These were tested in it:
+- dragging an item from the box onto a shelf, and into the middle of a shelf;
+- the floating item and the glowing line during a drag;
+- a full cube refusing an item, which then went into an empty cube;
+- moving from the list, and Tidy;
+- moving and stretching a wall shelf, and dropping an item at an exact spot;
+- the phone options sheet.
+
+The phone layouts were also looked at, and two problems were fixed: the bottom shelf was hidden behind the box, and a wall shelf touched the box.

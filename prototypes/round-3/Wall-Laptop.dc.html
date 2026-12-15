@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Free wall shelves, laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.it:hover{filter:brightness(1.1)}.it:active{cursor:grabbing}.it:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,.grip:focus-visible{outline:3px solid #ffd36a;outline-offset:2px}.btn{cursor:pointer}.grip{cursor:grab;touch-action:none}@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}</style>
+</helmet>
+<div data-root="1" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerCancel="{{cancel}}" style="{{rootStyle}}"><main style="flex:1;min-width:0;display:flex;flex-direction:column"><header style="display:flex;align-items:center;gap:18px;padding:14px 28px;position:relative;z-index:3">
+<h1 style="margin:0;font:800 28px Archivo, sans-serif;font-stretch:125%;color:#eceae4">Shelf</h1>
+<input type="search" aria-label="Find something on your shelves" placeholder="Find on your shelves, try “frieren”" value="{{q}}" onChange="{{onQ}}" style="width:300px;height:42px;box-sizing:border-box;border-radius:10px;border:1px solid #3a3c44;background:#111214;color:#eceae4;padding:0 12px;font:500 15px Figtree, sans-serif">
+<p style="margin:0;font-size:14px;color:#b5b1a7">Drag anything to place it. Click it for options.</p><button class="btn" type="button" onClick="{{addBoard}}" style="margin-left:auto;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #5a5d66;background:transparent;color:#eceae4;font:600 14px Figtree, sans-serif">Add a shelf</button>
+</header><div aria-label="Your wall" style="position:relative;flex:1;min-height:0">
+<sc-for list="{{boards}}" as="b" hint-placeholder-count="4"><div data-shelf="{{b.id}}" role="group" aria-label="{{b.name}}" style="{{b.style}}"><span aria-hidden="true" style="{{b.light}}"></span><sc-for list="{{b.entries}}" as="s" hint-placeholder-count="6"><sc-if value="{{s.marker}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="{{s.style}}"></span></sc-if><sc-if value="{{s.real}}" hint-placeholder-val="{{ true }}"><button type="button" class="it" data-item="{{s.id}}" aria-label="{{s.aria}}" aria-pressed="{{s.on}}" onPointerDown="{{s.down}}" onClick="{{s.click}}" style="{{s.style}}"><span style="{{s.topStyle}}">{{s.top}}</span><span style="{{s.textStyle}}">{{s.text}}</span><span style="{{s.winStyle}}"></span></button></sc-if></sc-for><sc-if value="{{b.hasPreview}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="{{b.preview}}"></span></sc-if><div style="{{b.plank}}"></div><button class="grip" type="button" aria-label="Move this shelf" onPointerDown="{{b.moveDown}}" style="position:absolute;left:-15px;bottom:-11px;width:30px;height:30px;border-radius:50%;border:1px solid #5a5d66;background:#111214;color:#eceae4;display:grid;place-items:center;padding:0;z-index:2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"></path></svg></button><button class="grip" type="button" aria-label="Make this shelf longer or shorter" onPointerDown="{{b.sizeDown}}" style="position:absolute;right:-15px;bottom:-11px;width:30px;height:30px;border-radius:50%;border:1px solid #5a5d66;background:#111214;color:#eceae4;display:grid;place-items:center;padding:0;z-index:2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"></path></svg></button></div></sc-for>
+</div></main><aside aria-label="To place and details" style="width:340px;flex:none;box-sizing:border-box;padding:22px;display:flex;flex-direction:column;gap:14px;background:#17181c;color:#eceae4;position:relative;z-index:2">
+<div><h2 style="margin:0;font:800 20px Archivo, sans-serif">To place: {{trayCount}}</h2><p style="margin:4px 0 0;font-size:14px;line-height:1.45;color:#b5b1a7">New things you add wait in this box. Drag them onto a shelf.</p></div>
+<div data-shelf="tray" aria-label="The box of things to place" style="border-radius:3px;background:repeating-linear-gradient(#7a5530 0 22px, #5b3d20 22px 25px);box-shadow:inset 0 12px 18px rgb(0 0 0 / .45);display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-end;gap:4px;min-height:190px;padding:14px;box-sizing:border-box"><sc-for list="{{tray}}" as="s" hint-placeholder-count="6"><sc-if value="{{s.marker}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="{{s.style}}"></span></sc-if><sc-if value="{{s.real}}" hint-placeholder-val="{{ true }}"><button type="button" class="it" data-item="{{s.id}}" aria-label="{{s.aria}}" aria-pressed="{{s.on}}" onPointerDown="{{s.down}}" onClick="{{s.click}}" style="{{s.style}}"><span style="{{s.topStyle}}">{{s.top}}</span><span style="{{s.textStyle}}">{{s.text}}</span><span style="{{s.winStyle}}"></span></button></sc-if></sc-for><sc-if value="{{trayEmpty}}" hint-placeholder-val="{{ false }}"><p style="margin:auto;font-size:14px;font-weight:600;color:#f3e3c8">Everything is placed.</p></sc-if></div>
+<sc-if value="{{det.show}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:#202227;border:1px solid #3a3c44;color:#eceae4">
+<h3 style="margin:0;font:700 19px/1.2 Archivo, sans-serif">{{det.title}}</h3>
+<p style="margin:0;font-size:14px;color:#b5b1a7">{{det.sub}}</p>
+<p style="margin:0;font-size:14px;font-weight:600">{{det.where}}</p>
+<sc-if value="{{det.hasMissing}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;font-weight:600;color:#ffcf7a">{{det.missing}}</p></sc-if>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#b5b1a7">Move to
+<select aria-label="Move to" value="{{det.at}}" onChange="{{det.moveTo}}" style="height:44px;border-radius:8px;border:1px solid #3a3c44;background:#111214;color:#eceae4;font:500 15px Figtree, sans-serif;padding:0 8px"><sc-for list="{{det.opts}}" as="o" hint-placeholder-count="5"><option value="{{o.id}}">{{o.name}}</option></sc-for></select></label>
+<div style="display:flex;gap:8px"><button class="btn" type="button" onClick="{{det.tidy}}" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #3a3c44;background:transparent;color:#eceae4;font:600 15px Figtree, sans-serif">Tidy this shelf</button><button class="btn" type="button" onClick="{{det.close}}" style="flex:1;min-height:44px;border-radius:10px;border:0;background:#d9ab6f;color:#1d1406;font:700 15px Figtree, sans-serif">Done</button></div>
+</div></sc-if><sc-if value="{{det.none}}" hint-placeholder-val="{{ true }}"><div style="font-size:14px;line-height:1.55;color:#b5b1a7"><p style="margin:0 0 8px"><b>Drag</b> anything: along a shelf, to another shelf, or back into the box. A glowing line shows where it will land; red means it will not fit.</p><p style="margin:0 0 8px"><b>Click</b> an item to see it, move it from a list, or tidy its shelf by series and volume.</p><p style="margin:0">Search makes matching things glow.</p></div></sc-if>
+</aside><sc-if value="{{ghost.show}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="{{ghost.wrap}}"><div style="{{ghost.style}}"><span style="{{ghost.topStyle}}">{{ghost.top}}</span><span style="{{ghost.textStyle}}">{{ghost.text}}</span><span style="{{ghost.winStyle}}"></span></div></div></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800},"wall":{"editor":"color","default":"#25272e","options":["#25272e","#2e2a26","#1f2a2a","#3a2433"]}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.SC = 0.85; this.ZH = 160; this.PL = 14; this.WW = 940; this.WH = 730;
+    this.initCatalog();
+    const pack = (ids) => { let x = 8; return ids.map((id) => { const o = { id, x }; x += this.size(this.CAT[id])[0] + 3; return o; }); };
+    this.pack = pack;
+    this.state = {
+      q: '', sel: null, drag: null, drop: null, full: null,
+      boards: [{"id":"b1","name":"the Jujutsu Kaisen shelf","x":40,"y":250,"w":420,"items":["jjk1","jjk2","jjk3","jjk4","jjk5","jjk6","jjk8","gojo"]},{"id":"b2","name":"the Chainsaw Man shelf","x":520,"y":210,"w":340,"items":["pochita","csm1","csm2","csm3"]},{"id":"b3","name":"the Frieren and music shelf","x":110,"y":500,"w":330,"items":["fr1","fr2","cd1","cd2"]},{"id":"b4","name":"the book shelf","x":560,"y":560,"w":260,"items":["bk1","bk2"]}].map((b) => Object.assign({}, b, { items: pack(b.items) })),
+      tray: ['fr3', 'makima', 'cd3', 'bk3'],
+    };
+  }
+
+  zones() { return this.state.boards.map((b) => ({ id: b.id, name: b.name, items: b.items.map((o) => o.id) })); }
+
+  canFit(zone, id) {
+    if (zone === 'tray') return true;
+    const b = this.state.boards.find((x) => x.id === zone);
+    return !!b && this.widthOf(b.items.map((o) => o.id).filter((x) => x !== id).concat([id])) + 6 <= b.w;
+  }
+
+  // Keep items where they were dropped, only nudging them so none overlap or hang off the end.
+  arrange(list, w) {
+    const a = list.slice().sort((p, q) => p.x - q.x).map((o) => Object.assign({}, o));
+    let end = 2;
+    a.forEach((o) => { o.x = Math.max(o.x, end); end = o.x + this.size(this.CAT[o.id])[0] + 3; });
+    let lim = w - 2;
+    for (let i = a.length - 1; i >= 0; i--) { const iw = this.size(this.CAT[a[i].id])[0]; a[i].x = Math.min(a[i].x, lim - iw); lim = a[i].x - 3; }
+    return a.length && a[0].x < 0 ? null : a;
+  }
+
+  applyDrop(id, d) {
+    const boards = this.state.boards.map((b) => Object.assign({}, b, { items: b.items.filter((o) => o.id !== id) }));
+    const tray = this.state.tray.filter((x) => x !== id);
+    if (d.shelf === 'tray') { tray.splice(Math.min(d.index, tray.length), 0, id); return { boards, tray, sel: null }; }
+    const b = boards.find((x) => x.id === d.shelf); if (!b) return null;
+    const items = this.arrange(b.items.concat([{ id, x: d.fx }]), b.w);
+    if (!items) return { full: b.id };
+    b.items = items;
+    return { boards, tray, sel: null };
+  }
+
+  tidy(bid) { this.setState({ boards: this.state.boards.map((b) => (b.id === bid ? Object.assign({}, b, { items: this.pack(this.sortIds(b.items.map((o) => o.id))) }) : b)) }); }
+
+  startBoard(bid, mode, e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.stopPropagation();
+    const root = e.currentTarget.closest('[data-root]');
+    const r = root.getBoundingClientRect();
+    const b = this.state.boards.find((x) => x.id === bid);
+    this.pd = { kind: 'board', bid, mode, root, sc: r.width / root.offsetWidth, sx: e.clientX, sy: e.clientY, b0: Object.assign({}, b), live: false };
+  }
+
+  moveBoard(p, e) {
+    const dx = (e.clientX - p.sx) / p.sc; const dy = (e.clientY - p.sy) / p.sc;
+    const snap = (v) => Math.round(v / 10) * 10;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const boards = this.state.boards.map((b) => {
+      if (b.id !== p.bid) return b;
+      if (p.mode === 'move') return Object.assign({}, b, { x: clamp(snap(p.b0.x + dx), 0, this.WW - b.w), y: clamp(snap(p.b0.y + dy), this.ZH, this.WH - this.PL) });
+      const minW = this.widthOf(b.items.map((o) => o.id)) + 8;
+      const w = clamp(snap(p.b0.w + dx), Math.max(minW, 90), this.WW - b.x);
+      return Object.assign({}, b, { w, items: this.arrange(b.items, w) || b.items });
+    });
+    this.setState({ boards });
+  }
+
+  addBoard() {
+    const n = this.state.boards.length + 1;
+    this.setState({ boards: this.state.boards.concat([{ id: 'b' + Date.now(), name: 'Shelf ' + n, x: Math.round(this.WW / 2 - 100), y: this.ZH + 30, w: 200, items: [] }]) });
+  }
+
+  renderVals() {
+    const s = this.state; const ZH = this.ZH; const PL = this.PL;
+    const wall = this.props.wall ?? '#25272e';
+    const dragIt = s.drag ? this.CAT[s.drag.id] : null;
+    return Object.assign(this.common(), {
+      rootStyle: 'width:1280px;height:800px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;background:' + wall + ';color:#eceae4;font-family:Figtree, sans-serif',
+      addBoard: () => this.addBoard(),
+      boards: s.boards.map((b) => {
+        const d = s.drop && s.drop.shelf === b.id && dragIt ? s.drop : null;
+        const iw = dragIt ? this.size(dragIt)[0] : 0; const ih = dragIt ? this.size(dragIt)[1] : 0;
+        const ok = d ? this.canFit(b.id, dragIt.id) : true;
+        return {
+          id: b.id, name: b.name,
+          style: 'position:absolute;left:' + b.x + 'px;top:' + (b.y - ZH) + 'px;width:' + b.w + 'px;height:' + (ZH + PL) + 'px',
+          light: 'position:absolute;left:-30%;right:-30%;top:-50px;bottom:' + PL + 'px;pointer-events:none;background:radial-gradient(closest-side at 50% 100%, rgb(255 214 150 / .20), transparent)',
+          entries: b.items.map((o) => this.entry(o.id, b.id, 'position:absolute;bottom:' + PL + 'px;left:' + o.x + 'px;')),
+          hasPreview: !!d,
+          preview: d ? 'position:absolute;bottom:' + PL + 'px;left:' + Math.max(0, Math.min(b.w - iw, d.fx)) + 'px;width:' + iw + 'px;height:' + ih + 'px;box-sizing:border-box;border:2px dashed ' + (ok ? '#ffd36a' : '#ff6b6b') + ';border-radius:3px;background:' + (ok ? 'rgb(255 211 106 / .12)' : 'rgb(255 107 107 / .15)') + ';pointer-events:none' : '',
+          plank: 'position:absolute;left:0;right:0;bottom:0;height:' + PL + 'px;border-radius:2px;background:linear-gradient(#d9ab6f, #b98a52 40%, #8e6433);box-shadow:0 10px 16px rgb(0 0 0 / .55)' + (s.full === b.id ? ', 0 0 0 3px #ff6b6b' : ''),
+          moveDown: (e) => this.startBoard(b.id, 'move', e),
+          sizeDown: (e) => this.startBoard(b.id, 'size', e),
+          tidy: () => this.tidy(b.id),
+        };
+      }),
+    });
+  }
+
+  placeText(name) { return 'On ' + name; }
+
+  // ---- Shared engine: catalogue, item drawing, drag and drop ----
+  // Each concept adds: zones() -> [{id, name, items:[ids]}], applyDrop(id, drop) -> state patch or null,
+  // canFit(zoneId, id) -> bool, and its own renderVals().
+
+  initCatalog() {
+    const C = {};
+    const M = (id, series, vol, bg, fg, band) => ({ id, kind: 'manga', type: 'Manga', series, vol, title: series + ', vol. ' + vol, bg, fg, band });
+    [1, 2, 3, 4, 5, 6, 8].forEach((v) => { C['jjk' + v] = M('jjk' + v, 'Jujutsu Kaisen', v, '#232a3a', '#f4f1f8', '#c2413a'); });
+    [1, 2, 3].forEach((v) => { C['csm' + v] = M('csm' + v, 'Chainsaw Man', v, '#ece7dc', '#141414', '#d1402f'); });
+    [1, 2, 3].forEach((v) => { C['fr' + v] = M('fr' + v, 'Frieren', v, '#7fa7a0', '#10201d', '#f2efe6'); });
+    C.gojo = { id: 'gojo', kind: 'fig', type: 'Figure', title: 'Satoru Gojo', series: 'Jujutsu Kaisen', bg: '#e9ecf5', fg: '#1d2a5c', band: '#4c6fd6' };
+    C.pochita = { id: 'pochita', kind: 'pop', type: 'Funko Pop', title: 'Pochita', series: 'Chainsaw Man', bg: '#f08a3c', fg: '#2a1406', band: '#2a1406' };
+    C.makima = { id: 'makima', kind: 'pop', type: 'Funko Pop', title: 'Makima', series: 'Chainsaw Man', bg: '#b8323a', fg: '#ffffff', band: '#2a0b0e' };
+    C.cd1 = { id: 'cd1', kind: 'cd', type: 'CD', title: 'Hounds of Love', creator: 'Kate Bush', bg: '#b9c3cf', fg: '#16202c', band: '#6c3b8c' };
+    C.cd2 = { id: 'cd2', kind: 'cd', type: 'CD', title: 'In Rainbows', creator: 'Radiohead', bg: '#c8b28a', fg: '#1d170c', band: '#c0392b' };
+    C.cd3 = { id: 'cd3', kind: 'cd', type: 'CD', title: 'Blue', creator: 'Joni Mitchell', bg: '#2f5f9e', fg: '#ffffff', band: '#e9e2c8' };
+    C.bk1 = { id: 'bk1', kind: 'book', type: 'Book', title: 'Piranesi', creator: 'Susanna Clarke', bg: '#3e6f86', fg: '#f2f6f8', band: '#e7b94a' };
+    C.bk2 = { id: 'bk2', kind: 'book', type: 'Book', title: 'The Hobbit', creator: 'J. R. R. Tolkien', bg: '#2f4a2c', fg: '#efe6c8', band: '#c9a24a' };
+    C.bk3 = { id: 'bk3', kind: 'book', type: 'Book', title: 'Dune', creator: 'Frank Herbert', bg: '#c98a3a', fg: '#1f1408', band: '#5a2a0a' };
+    this.CAT = C;
+  }
+
+  size(it) {
+    const S = { manga: [30, 150], book: [42, 176], cd: [16, 126], fig: [88, 118], pop: [74, 96] }[it.kind];
+    return [Math.round(S[0] * this.SC), Math.round(S[1] * this.SC)];
+  }
+
+  widthOf(ids) { return ids.reduce((n, id) => n + this.size(this.CAT[id])[0] + 3, 0); }
+
+  match(it) {
+    const q = (this.state.q || '').trim().toLowerCase();
+    if (!q) return true;
+    const hay = (it.title + ' ' + (it.series || '') + ' ' + it.type + ' ' + (it.creator || '')).toLowerCase();
+    if (hay.includes(q)) return true;
+    const dist = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
+    const words = hay.split(/[\s,.]+/);
+    return q.split(/\s+/).every((w) => words.some((h) => h.startsWith(w) || (w.length >= 5 && dist(w, h) <= 1)));
+  }
+
+  // One drawn item: a spine for manga, books and CDs, a box for figures and Pops.
+  entry(id, zone, extra, plain) {
+    const it = this.CAT[id]; const s = this.state; const SC = this.SC;
+    const [w, h] = this.size(it);
+    const box = it.kind === 'fig' || it.kind === 'pop';
+    const on = !plain && s.sel === id;
+    const faded = !plain && s.drag && s.drag.id === id;
+    const hit = plain || this.match(it);
+    let st = 'position:relative;flex:none;box-sizing:border-box;width:' + w + 'px;height:' + h + 'px;margin:0;border:0;border-radius:' + (box ? 4 : 2) + 'px 2px 1px 1px;background:' + it.bg + ';color:' + it.fg + ';display:flex;flex-direction:column;align-items:center;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Archivo, sans-serif;transition:transform 160ms ease-out, opacity 160ms, box-shadow 160ms;box-shadow:inset -3px 0 0 rgb(0 0 0 / .12);';
+    st += box
+      ? 'border-top:' + Math.round(8 * SC) + 'px solid ' + it.band + ';justify-content:flex-start;gap:2px;padding:' + Math.round(6 * SC) + 'px;'
+      : 'border-top:' + Math.max(4, Math.round((it.kind === 'cd' ? 5 : 9) * SC)) + 'px solid ' + it.band + ';padding:' + Math.round(6 * SC) + 'px 0 0;gap:' + Math.round(6 * SC) + 'px;';
+    if (on) st += 'transform:translateY(-' + Math.round(12 * SC) + 'px);box-shadow:0 0 0 3px #ffd36a, 0 12px 20px rgb(0 0 0 / .45);';
+    if (faded) st += 'opacity:.25;outline:2px dashed currentColor;outline-offset:-2px;';
+    if (!hit) st += 'opacity:.22;';
+    if (hit && s.q && !plain && !on) st += 'box-shadow:0 0 0 3px #ffd36a, 0 0 18px rgb(255 211 106 / .8);';
+    if (extra) st += extra;
+    const vertical = 'writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;font-weight:700;max-height:' + (h - 30 * SC) + 'px;';
+    const fs = Math.max(8, Math.round((it.kind === 'cd' ? 10 : it.kind === 'book' ? 14 : 13) * SC));
+    return {
+      id, real: true, marker: false, on,
+      aria: it.title + (it.kind === 'manga' ? '' : ', ' + it.type) + '. Drag to move it, or press for options',
+      style: st,
+      top: box ? (it.kind === 'pop' ? 'Pop' : 'Figure') : it.vol ? String(it.vol) : '',
+      topStyle: 'font-size:' + Math.max(8, Math.round(11 * SC)) + 'px;font-weight:700;line-height:1;' + (box ? 'align-self:flex-start;' : ''),
+      text: box ? it.title : it.kind === 'manga' ? it.series : it.title,
+      textStyle: box ? 'font-size:' + Math.max(9, Math.round(14 * SC)) + 'px;font-weight:800;line-height:1.05;text-align:left;align-self:flex-start' : vertical + 'font-size:' + fs + 'px;font-stretch:' + (it.kind === 'cd' ? '75%' : '90%'),
+      winStyle: box ? 'width:100%;flex:1;margin-top:3px;border-radius:3px;background:radial-gradient(circle at 50% 42%, rgb(255 255 255 / .55) 0 22%, rgb(255 255 255 / .28) 23%);box-shadow:inset 0 0 0 1px rgb(0 0 0 / .15)' : 'display:none',
+      down: (e) => this.startDrag(id, zone, e),
+      click: () => this.pick(id),
+    };
+  }
+
+  marker(ok) {
+    const h = Math.round(140 * this.SC);
+    return { real: false, marker: true, style: 'flex:none;align-self:flex-end;width:5px;height:' + h + 'px;margin:0 2px;border-radius:3px;background:' + (ok ? '#ffd36a' : '#ff6b6b') + ';box-shadow:0 0 14px ' + (ok ? '#ffd36a' : '#ff6b6b') };
+  }
+
+  // Items of one zone in order, with a glowing marker where a dragged item would land.
+  entries(list, zone) {
+    const s = this.state;
+    const dragId = s.drag ? s.drag.id : null;
+    const d = s.drop && dragId && s.drop.shelf === zone ? s.drop : null;
+    const ok = d ? this.canFit(zone, dragId) : true;
+    const out = []; let k = 0; let placed = false;
+    list.forEach((id) => {
+      if (d && !placed && id !== dragId && k === d.index) { out.push(this.marker(ok)); placed = true; }
+      if (id !== dragId) k++;
+      out.push(this.entry(id, zone));
+    });
+    if (d && !placed) out.push(this.marker(ok));
+    return out;
+  }
+
+  pick(id) {
+    if (Date.now() - (this.lastDrag || 0) < 350) return;
+    this.setState({ sel: this.state.sel === id ? null : id });
+  }
+
+  startDrag(id, zone, e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    const root = e.currentTarget.closest('[data-root]');
+    if (!root) return;
+    const r = root.getBoundingClientRect(); const sc = r.width / root.offsetWidth;
+    const ir = e.currentTarget.getBoundingClientRect();
+    this.pd = { kind: 'item', id, zone, root, sc, sx: e.clientX, sy: e.clientY, ox: (e.clientX - ir.left) / sc, oy: (e.clientY - ir.top) / sc, live: false };
+  }
+
+  hitAt(e, p) {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const z = el && el.closest('[data-shelf]');
+    if (!z) return null;
+    const kids = Array.from(z.querySelectorAll('[data-item]')).filter((n) => n.getAttribute('data-item') !== p.id);
+    let index = kids.length;
+    for (let i = 0; i < kids.length; i++) { const r = kids[i].getBoundingClientRect(); if (e.clientX < r.left + r.width / 2) { index = i; break; } }
+    const zr = z.getBoundingClientRect();
+    return { shelf: z.getAttribute('data-shelf'), index, fx: Math.round((e.clientX - zr.left) / p.sc - p.ox) };
+  }
+
+  onMove(e) {
+    const p = this.pd; if (!p) return;
+    if (!p.live && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6) return;
+    p.live = true;
+    const r = p.root.getBoundingClientRect();
+    const x = (e.clientX - r.left) / p.sc; const y = (e.clientY - r.top) / p.sc;
+    if (p.kind === 'board') { this.moveBoard(p, e); return; }
+    this.setState({ drag: { id: p.id, x: x - p.ox, y: y - p.oy }, drop: this.hitAt(e, p) });
+  }
+
+  onUp(e) {
+    const p = this.pd; this.pd = null;
+    if (!p || !p.live) { if (this.state.drag) this.setState({ drag: null, drop: null }); return; }
+    this.lastDrag = Date.now();
+    if (p.kind === 'board') { this.setState({}); return; }
+    const d = this.hitAt(e, p);
+    let patch = null;
+    if (d) patch = d.shelf === 'tray' || this.canFit(d.shelf, p.id) ? this.applyDrop(p.id, d) : { full: d.shelf };
+    this.setState(Object.assign({ drag: null, drop: null }, patch || {}));
+    if (patch && patch.full) setTimeout(() => this.setState({ full: null }), 1400);
+  }
+
+  onCancel() { this.pd = null; this.setState({ drag: null, drop: null }); }
+
+  ghost() {
+    const s = this.state;
+    if (!s.drag) return { show: false, wrap: '', style: '', top: '', topStyle: '', text: '', textStyle: '', winStyle: '' };
+    const g = this.entry(s.drag.id, null, '', true);
+    return Object.assign(g, { show: true, wrap: 'position:absolute;left:' + s.drag.x + 'px;top:' + s.drag.y + 'px;z-index:60;pointer-events:none;transform:rotate(-5deg) scale(1.06);filter:drop-shadow(0 18px 16px rgb(0 0 0 / .45))', style: g.style.replace('cursor:grab', 'cursor:grabbing') });
+  }
+
+  whereIs(id) {
+    if (this.state.tray.includes(id)) return { id: 'tray', name: 'The box' };
+    const z = this.zones().find((x) => x.items.includes(id));
+    return z ? { id: z.id, name: z.name } : { id: 'tray', name: 'The box' };
+  }
+
+  missingFor(series) {
+    const owned = Object.values(this.CAT).filter((it) => it.kind === 'manga' && it.series === series).map((it) => it.vol);
+    const out = []; for (let v = 1; v <= Math.max(...owned); v++) if (!owned.includes(v)) out.push(v);
+    return out;
+  }
+
+  missingOnShelf(ids) {
+    const series = Array.from(new Set(ids.map((id) => this.CAT[id]).filter((it) => it.kind === 'manga').map((it) => it.series)));
+    const parts = series.map((sr) => { const m = this.missingFor(sr); return m.length ? sr + ' ' + m.join(', ') : ''; }).filter(Boolean);
+    return parts.length ? 'Missing: ' + parts.join('; ') : '';
+  }
+
+  sortIds(ids) {
+    const order = { manga: 0, fig: 1, pop: 2, cd: 3, book: 4 };
+    return ids.slice().sort((a, b) => { const x = this.CAT[a]; const y = this.CAT[b]; return (x.series || '~').localeCompare(y.series || '~') || order[x.kind] - order[y.kind] || (x.vol || 0) - (y.vol || 0) || x.title.localeCompare(y.title); });
+  }
+
+  detail() {
+    const s = this.state;
+    if (!s.sel || !this.CAT[s.sel]) return { show: false, none: true, title: '', sub: '', where: '', missing: '', hasMissing: false, at: '', opts: [], moveTo: () => {}, close: () => {}, tidy: () => {} };
+    const it = this.CAT[s.sel]; const at = this.whereIs(s.sel);
+    const miss = it.kind === 'manga' ? this.missingFor(it.series) : [];
+    return {
+      show: true, none: false, title: it.title,
+      sub: it.type + (it.creator ? ' by ' + it.creator : it.series && it.kind !== 'manga' ? ', ' + it.series : ''),
+      where: at.id === 'tray' ? 'Waiting in the box' : this.placeText(at.name),
+      missing: miss.length ? 'You are missing vol. ' + miss.join(', ') + ' of ' + it.series : '', hasMissing: miss.length > 0,
+      at: at.id,
+      opts: [{ id: 'tray', name: 'The box (to place later)' }].concat(this.zones().map((z) => ({ id: z.id, name: z.name }))),
+      moveTo: (e) => { const to = e.target.value; if (to !== 'tray' && !this.canFit(to, s.sel)) { this.setState({ full: to }); setTimeout(() => this.setState({ full: null }), 1400); return; } this.setState(this.applyDrop(s.sel, { shelf: to, index: 999, fx: 9999 })); },
+      close: () => this.setState({ sel: null }),
+      tidy: () => at.id !== 'tray' && this.tidy(at.id),
+    };
+  }
+
+  common() {
+    return {
+      move: (e) => this.onMove(e), up: (e) => this.onUp(e), cancel: () => this.onCancel(),
+      q: this.state.q, onQ: (e) => this.setState({ q: e.target.value }),
+      ghost: this.ghost(), det: this.detail(),
+      tray: this.entries(this.state.tray, 'tray'), trayCount: String(this.state.tray.length),
+      trayEmpty: this.state.tray.length === 0,
+    };
+  }
+
+
+}
+</script>
+</body>
+</html>

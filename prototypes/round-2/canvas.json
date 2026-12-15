@@ -10,6 +10,10 @@
   },
   "pages": [
     {
+      "id": "shelves",
+      "name": "Place it yourself"
+    },
+    {
       "id": "flows",
       "name": "Ways to use it"
     },
@@ -25,7 +29,8 @@
       "w": 1280,
       "h": 800,
       "title": "Bookcase: laptop",
-      "is_interactive": true
+      "is_interactive": true,
+      "page": "flows"
     },
     "Bookcase-Phone.dc.html": {
       "x": 1360,
@@ -33,7 +38,8 @@
       "w": 390,
       "h": 844,
       "title": "Bookcase: phone",
-      "is_interactive": true
+      "is_interactive": true,
+      "page": "flows"
     },
     "ShopCheck-Phone.dc.html": {
       "x": 0,
@@ -41,7 +47,8 @@
       "w": 390,
       "h": 844,
       "title": "Shop Check: phone",
-      "is_interactive": true
+      "is_interactive": true,
+      "page": "flows"
     },
     "ShopCheck-Laptop.dc.html": {
       "x": 470,
@@ -49,7 +56,8 @@
       "w": 1280,
       "h": 800,
       "title": "Shop Check: laptop",
-      "is_interactive": true
+      "is_interactive": true,
+      "page": "flows"
     },
     "Binder-Laptop.dc.html": {
       "x": 0,
@@ -57,7 +65,8 @@
       "w": 1280,
       "h": 800,
       "title": "Binder: laptop",
-      "is_interactive": true
+      "is_interactive": true,
+      "page": "flows"
     },
     "Binder-Phone.dc.html": {
       "x": 1360,
@@ -65,7 +74,8 @@
       "w": 390,
       "h": 844,
       "title": "Binder: phone",
-      "is_interactive": true
+      "is_interactive": true,
+      "page": "flows"
     },
     "Style-Minimal.dc.html": {
       "x": 0,
@@ -174,9 +184,69 @@
       "title": "Abstraction: colour fields, after Rothko",
       "page": "styles",
       "is_interactive": true
+    },
+    "Wall-Phone.dc.html": {
+      "x": 1360,
+      "y": 2580,
+      "w": 390,
+      "h": 844,
+      "title": "Free wall: phone",
+      "page": "shelves",
+      "is_interactive": true
+    },
+    "Wall-Laptop.dc.html": {
+      "x": 0,
+      "y": 2580,
+      "w": 1280,
+      "h": 800,
+      "title": "Free wall: laptop",
+      "page": "shelves",
+      "is_interactive": true
+    },
+    "Cubes-Phone.dc.html": {
+      "x": 1360,
+      "y": 1290,
+      "w": 390,
+      "h": 844,
+      "title": "Cube shelf: phone",
+      "page": "shelves",
+      "is_interactive": true
+    },
+    "Cubes-Laptop.dc.html": {
+      "x": 0,
+      "y": 1290,
+      "w": 1280,
+      "h": 800,
+      "title": "Cube shelf: laptop",
+      "page": "shelves",
+      "is_interactive": true
+    },
+    "Room-Phone.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Bookcase you arrange: phone",
+      "page": "shelves",
+      "is_interactive": true
+    },
+    "Room-Laptop.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Bookcase you arrange: laptop",
+      "page": "shelves",
+      "is_interactive": true
     }
   },
   "order": [
+    "Room-Laptop.dc.html",
+    "Room-Phone.dc.html",
+    "Cubes-Laptop.dc.html",
+    "Cubes-Phone.dc.html",
+    "Wall-Laptop.dc.html",
+    "Wall-Phone.dc.html",
     "Main.dc.html",
     "Bookcase-Phone.dc.html",
     "ShopCheck-Phone.dc.html",
@@ -202,21 +272,24 @@
       "y": -300,
       "text": "D. Bookcase: browse your shelves, gaps are missing volumes",
       "kind": "title1",
-      "maxW": 1750
+      "maxW": 1750,
+      "page": "flows"
     },
     "t2": {
       "x": 0,
       "y": 990,
       "text": "E. Shop Check: one big answer in the aisle",
       "kind": "title1",
-      "maxW": 1750
+      "maxW": 1750,
+      "page": "flows"
     },
     "t3": {
       "x": 0,
       "y": 2280,
       "text": "F. Binder: pockets, pages, and cards that flip",
       "kind": "title1",
-      "maxW": 1750
+      "maxW": 1750,
+      "page": "flows"
     },
     "s1": {
       "x": 0,
@@ -233,6 +306,30 @@
       "kind": "title1",
       "maxW": 2740,
       "page": "styles"
+    },
+    "p1": {
+      "x": 0,
+      "y": -300,
+      "text": "G. Bookcase you arrange: drag along a shelf, between shelves, or from the box of new things",
+      "kind": "title1",
+      "maxW": 1750,
+      "page": "shelves"
+    },
+    "p2": {
+      "x": 0,
+      "y": 990,
+      "text": "H. Cube shelf: drop things into cubes, a full cube says no",
+      "kind": "title1",
+      "maxW": 1750,
+      "page": "shelves"
+    },
+    "p3": {
+      "x": 0,
+      "y": 2280,
+      "text": "I. Free wall: move and stretch the shelves themselves, put things exactly where you drop them",
+      "kind": "title1",
+      "maxW": 1750,
+      "page": "shelves"
     }
   },
   "designSystems": []
