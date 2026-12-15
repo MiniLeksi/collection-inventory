@@ -32,6 +32,16 @@ Use **Safari**. Other browsers on the iPhone may not offer "Add to Home Screen" 
 3. Scroll down and tap **Add to Home Screen**. Keep the name "Shelf", then tap **Add**.
 4. Open **Shelf** from the Home Screen once **while online**, and leave it open for about 10 seconds so it can save its offline copy.
 
+## Getting a new version
+
+Shelf updates itself: when a new version is published, an open Shelf switches to it within seconds (and checks again every hour, and whenever you come back to it).
+
+**Once only, on a device that installed Shelf before 15 December 2026:** the old version could not switch by itself (bug B-005). To get onto the new one:
+
+1. Open Shelf while online and wait about 10 seconds.
+2. Close it completely: on the PC close every Shelf window and any Brave or Edge tab showing Shelf; on the iPhone swipe Shelf away in the app switcher.
+3. Open it again. You should see tabs (All, Manga, CDs, ...) and **Settings**. If you still see only "Add a manga", repeat once.
+
 ## Check that it works offline (please report back)
 
 Do this on each device:
