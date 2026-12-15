@@ -1,14 +1,40 @@
-// Vite builds the app; Vitest (configured in the `test` block) runs the tests with the same settings.
+// Vite builds the app; Vitest (configured in the `test` block) runs the unit tests with the same settings.
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   // Relative paths, so the built app also works from a sub-folder such as GitHub Pages (ADR 0004).
   base: './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Makes the app installable (Edge on Windows, Home Screen on iPhone) and able to open with no internet:
+    // a "service worker" keeps a copy of every app file on the device and serves it when offline.
+    VitePWA({
+      registerType: 'autoUpdate', // a new version is picked up by itself the next time the app opens online
+      injectRegister: 'script-defer',
+      pwaAssets: { config: true, overrideManifestIcons: true }, // icons from pwa-assets.config.ts
+      manifest: {
+        name: 'Shelf · Collection Inventory',
+        short_name: 'Shelf',
+        description: 'Everything you own, so you never buy it twice.',
+        lang: 'en',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        theme_color: '#0E6B58',
+        background_color: '#F3F4F1',
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
   test: {
     // jsdom is a pretend browser, so screens can be tested without opening a real one.
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'], // browser tests in e2e/ run with Playwright instead
   },
 });

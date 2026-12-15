@@ -2,7 +2,9 @@
 
 An app to track the manga, CDs, figures, Funko Pops and books I own and want, so I never buy the same thing twice. It runs on Windows and works on the phone for quick checks in shops.
 
-**Status:** build slice 1 of 7 is done. You can add, list and delete manga on one device. Next: installing it on Windows and the iPhone. See [docs/status.md](docs/status.md).
+**Use it:** **https://minileksi.github.io/collection-inventory/**. Install it on Windows or iPhone with [docs/how-to/install.md](docs/how-to/install.md).
+
+**Status:** build slices 1 and 2 of 7 are done. You can add, list and delete manga, install the app and use it offline. Each device has its own collection until sync arrives. See [docs/status.md](docs/status.md).
 
 ## Run it on your computer
 

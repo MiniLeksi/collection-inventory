@@ -29,3 +29,8 @@ One line per important choice: date, decision, reason. Tradeoffs with real alter
 | 23 | 2026-12-15 | ASSUMPTION: delete asks to confirm and offers Undo for 10 s; laptop writes a weekly backup file to a chosen folder | Safe deletes; the online copy is never the only one |
 | 24 | 2026-12-15 | Build order: local skeleton → publish and install → Dropbox sync spike → features. See spec section 6 | Thinnest slice first, and the riskiest part (sync on iPhone) tested early |
 | 25 | 2026-12-15 | Default look is prototype A "Clean Shelf"; B and C become the Gothic and Pop Arcade themes | Owner's pick. Token values are in design.md section 4 |
+| 26 | 2026-12-15 | Offline and install support through vite-plugin-pwa (Workbox): app files are cached on the device, and updates install themselves on the next online start | Mature, widely used; hand-writing a service worker is error-prone. Icons are generated from one SVG |
+| 27 | 2026-12-15 | Fonts are self-hosted (Fontsource packages) instead of loaded from Google Fonts | They work offline, and no request leaves the app |
+| 28 | 2026-12-15 | Browser tests with Playwright at laptop and phone size, against the real build | Offline behaviour exists only in the build; jsdom cannot test it |
+| 29 | 2026-12-15 | GitHub Actions publishes to GitHub Pages only after types, unit tests, browser tests and the build pass | A broken version never reaches the owner's devices |
+| 30 | 2026-12-15 | ASSUMPTION: delete still uses the browser's own "are you sure?" box until the in-app version arrives with Undo (F1) in slice 4 | Keeps slice 2 thin; the browser box works on Windows and iPhone |

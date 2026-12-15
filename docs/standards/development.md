@@ -11,7 +11,11 @@ The working rules for code in this repo. CLAUDE.md points here.
 | `npm test` | Runs all automated tests once |
 | `npm run typecheck` | Checks the TypeScript types |
 | `npm run check` | Typecheck plus tests: must pass before every commit |
-| `npm run build` | Builds the finished app into `dist/` |
+| `npm run build` | Builds the finished app into `dist/` (with the offline helper and icons) |
+| `npm run test:e2e` | Browser tests (Playwright) against the real build, at laptop and phone size. First time: `npx playwright install chromium` |
+| `npm run check:all` | Everything: typecheck, unit tests and browser tests |
+
+Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml). It publishes to GitHub Pages only if all checks pass.
 
 ## Layout
 
@@ -22,6 +26,8 @@ The working rules for code in this repo. CLAUDE.md points here.
 | `src/ui/` | Screen pieces (React components) |
 | `src/styles/` | `tokens.css` (design tokens, the only place colours and sizes are defined) and `app.css` |
 | `src/test/` | Test setup (in-memory database, cleanup) |
+| `e2e/` | Browser tests (Playwright), one file per slice or flow |
+| `public/icon.svg` | The app icon; all icon sizes are generated from it (`pwa-assets.config.ts`) |
 
 Tests sit next to the file they test: `item.ts` is tested by `item.test.ts`.
 

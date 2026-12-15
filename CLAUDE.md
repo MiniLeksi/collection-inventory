@@ -17,6 +17,7 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 | Look-and-feel prototypes (canvas sources) | [prototypes/README.md](prototypes/README.md) |
 | Commands, folder layout, how to build a feature, code style | [docs/standards/development.md](docs/standards/development.md) |
 | Bugs found, causes, fixes and their regression tests | [docs/bugs.md](docs/bugs.md) |
+| How the owner installs the app (Windows, iPhone) and checks offline | [docs/how-to/install.md](docs/how-to/install.md) |
 | One-line log of every important choice | [docs/decisions.md](docs/decisions.md) |
 | Tradeoffs, one decision per file (ADR) | [docs/adr/](docs/adr/) |
 | Everything the owner asked or wished for | [docs/requests.md](docs/requests.md) |

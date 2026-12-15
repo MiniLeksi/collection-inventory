@@ -37,7 +37,9 @@ input {
 .app {
   max-width: 1120px;
   margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5) var(--sp-8);
+  /* max() keeps content clear of the iPhone's notch and home bar when installed full screen. */
+  padding: max(var(--sp-6), env(safe-area-inset-top)) max(var(--sp-5), env(safe-area-inset-right)) max(var(--sp-8), env(safe-area-inset-bottom))
+    max(var(--sp-5), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: var(--sp-6);

@@ -23,7 +23,8 @@
   --c-danger-border: #e7b9ae;
 
   /* Type: a 1.25 scale from 16 px. */
-  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  /* The fonts ship with the app (self-hosted in main.tsx), so they work offline and nothing is fetched from Google. */
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
   --fs-1: 0.8rem;
   --fs-2: 1rem;

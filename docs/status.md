@@ -10,7 +10,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 - [x] Step 2b: three prototypes built; owner picked A "Clean Shelf" (decision 25)
 - [ ] Step 3: build, one slice at a time (spec section 6)
   - [x] Slice 1, walking skeleton: add, list and delete a manga on this device, with empty, loading and error states. 26 tests green, build OK, checked in the browser at laptop and phone size. Bug B-001 found and fixed
-  - [ ] Slice 2: publish to GitHub Pages, install on Windows (Edge) and iPhone (Home Screen), work offline. **Owner test needed**
+  - [x] Slice 2 (built): installable and offline (manifest, icons, service worker, self-hosted fonts, persistent-storage request); published to https://minileksi.github.io/collection-inventory/ by GitHub Actions. 30 unit tests and 8 browser tests (laptop and phone size) green
+  - [ ] Slice 2 (owner test): install on Windows (Edge) and iPhone (Safari) and check offline, following [how-to/install.md](how-to/install.md). **Waiting for the owner's report**
   - [ ] Slice 3: Dropbox sync spike. **Owner needs a free Dropbox account**
   - Not yet in slice 1, but in the spec: Undo for 10 s after a delete (F1), an in-app confirm instead of the browser's own dialog, other item types, photos
 - [ ] Step 3: build one feature at a time
@@ -18,4 +19,4 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
-Slice 2: make the app installable and offline (web app manifest, icons, service worker, self-hosted fonts), publish it to GitHub Pages from the public repo, then ask the owner to install it on the Windows PC and the iPhone and check it opens with no internet.
+Wait for the owner's install report (Windows and iPhone, offline). Fix anything found, with regression tests. Then slice 3: the Dropbox sync spike (the owner will need a free Dropbox account).
