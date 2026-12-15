@@ -14,6 +14,9 @@ The working rules for code in this repo. CLAUDE.md points here.
 | `npm run build` | Builds the finished app into `dist/` (with the offline helper and icons) |
 | `npm run test:e2e` | Browser tests (Playwright) against the real build, at laptop and phone size. First time: `npx playwright install chromium` |
 | `npm run check:all` | Everything: typecheck, unit tests and browser tests |
+| `npm run test:live` | The same browser tests against the published site (https://minileksi.github.io/collection-inventory/). Run after each publish |
+
+Note: the Claude desktop app's built-in browser panel cannot register the offline helper for the published site ("unknown error when fetching the script"), although every file is served fine. This is a limit of that panel. Use `npm run test:live` (real Chrome) to check offline behaviour instead.
 
 Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml). It publishes to GitHub Pages only if all checks pass.
 

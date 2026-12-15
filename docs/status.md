@@ -10,7 +10,7 @@ Where the project stands, so a new session can pick up without rereading the cha
 - [x] Step 2b: three prototypes built; owner picked A "Clean Shelf" (decision 25)
 - [ ] Step 3: build, one slice at a time (spec section 6)
   - [x] Slice 1, walking skeleton: add, list and delete a manga on this device, with empty, loading and error states. 26 tests green, build OK, checked in the browser at laptop and phone size. Bug B-001 found and fixed
-  - [x] Slice 2 (built): installable and offline (manifest, icons, service worker, self-hosted fonts, persistent-storage request); published to https://minileksi.github.io/collection-inventory/ by GitHub Actions. 30 unit tests and 8 browser tests (laptop and phone size) green
+  - [x] Slice 2 (built): installable and offline (manifest, icons, service worker, self-hosted fonts, persistent-storage request); published to https://minileksi.github.io/collection-inventory/ by GitHub Actions. 30 unit tests and 8 browser tests (laptop and phone size) green, locally, in GitHub Actions, and against the live site (`npm run test:live`)
   - [ ] Slice 2 (owner test): install on Windows (Edge) and iPhone (Safari) and check offline, following [how-to/install.md](how-to/install.md). **Waiting for the owner's report**
   - [ ] Slice 3: Dropbox sync spike. **Owner needs a free Dropbox account**
   - Not yet in slice 1, but in the spec: Undo for 10 s after a delete (F1), an in-app confirm instead of the browser's own dialog, other item types, photos

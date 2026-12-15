@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm test",
     "test:e2e": "playwright test",
-    "check:all": "npm run check && npm run test:e2e"
+    "check:all": "npm run check && npm run test:e2e",
+    "test:live": "node -e \"process.env.LIVE_URL='https://minileksi.github.io/collection-inventory/';require('child_process').execSync('npx playwright test',{stdio:'inherit'})\""
   },
   "engines": {
     "node": ">=22.12.0"
