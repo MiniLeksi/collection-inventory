@@ -22,3 +22,4 @@ B, built in A's order: ship A's features as thin end-to-end slices, designed for
 - The phone is a required target, not a bonus. Every screen must work on a small touch screen.
 - Keeping the data in step between devices is the riskiest part, so the step 2 tech research must settle it first.
 - Barcode scanning may come back after v1.
+- Grilling, 2026-12-15: the phone can edit too (add, edit, mark a wishlist item as bought). Changes can now come from both devices, so syncing must merge them instead of copying one way.

@@ -12,4 +12,5 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Alternative names | Extra spellings of an item's name, so search finds it however it is written |
 | Owned | An item the owner has |
 | Wishlist | Items the owner wants but does not have yet |
+| Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
 | Pocket Check | The product direction: the phone can check "do I own this?" in a shop (ADR 0001) |
