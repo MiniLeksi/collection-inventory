@@ -1,4 +1,4 @@
-// The add / edit form on its own: B-001 regression tests (docs/bugs.md), type-specific fields,
+// The add / edit form on its own: B-001 regression tests (docs/project/bugs.md), type-specific fields,
 // the duplicate warning (F14), "Save and add next volume" (decision 38) and photos (F2).
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

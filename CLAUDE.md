@@ -10,21 +10,24 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 
 | Need | File |
 |---|---|
-| Original brief from the owner (source of truth for intent) | [docs/original-brief.md](docs/original-brief.md) |
-| Product spec (features, checks, restrictions, build order) | [docs/spec.md](docs/spec.md) |
-| Design (screens, flow, states, tokens, themes) | [docs/design.md](docs/design.md) |
-| Tech research with sources | [docs/research/](docs/research/) |
+| Map of all docs (Diátaxis: how-to, reference, explanation, project records) | [docs/README.md](docs/README.md) |
+| Original brief from the owner (source of truth for intent) | [docs/project/original-brief.md](docs/project/original-brief.md) |
+| Product spec (features, checks, restrictions, build order) | [docs/reference/spec.md](docs/reference/spec.md) |
+| Design (screens, flow, states, tokens, themes) | [docs/reference/design.md](docs/reference/design.md) |
+| Tech research with sources | [docs/explanation/research/](docs/explanation/research/) |
 | Look-and-feel prototypes (canvas sources) | [prototypes/README.md](prototypes/README.md) |
-| Commands, folder layout, how to build a feature, code style | [docs/standards/development.md](docs/standards/development.md) |
-| Bugs found, causes, fixes and their regression tests | [docs/bugs.md](docs/bugs.md) |
+| Commands, folder layout, code style | [docs/reference/development.md](docs/reference/development.md) |
+| How to build a feature or fix a bug | [docs/how-to/build-a-feature.md](docs/how-to/build-a-feature.md) |
+| App icon, banners, brand colours (approved pictures live here, not in a cache) | [docs/reference/brand/README.md](docs/reference/brand/README.md) |
+| Bugs found, causes, fixes and their regression tests | [docs/project/bugs.md](docs/project/bugs.md) |
 | How the owner installs the app (Windows, iPhone) and checks offline | [docs/how-to/install.md](docs/how-to/install.md) |
 | Every keyboard shortcut, in the app and in the prototype | [docs/reference/keyboard-shortcuts.md](docs/reference/keyboard-shortcuts.md) |
-| One-line log of every important choice | [docs/decisions.md](docs/decisions.md) |
-| Tradeoffs, one decision per file (ADR) | [docs/adr/](docs/adr/) |
-| Everything the owner asked or wished for | [docs/requests.md](docs/requests.md) |
-| Domain words and what they mean | [docs/glossary.md](docs/glossary.md) |
-| Where the project stands and what comes next | [docs/status.md](docs/status.md) |
-| What is not built, not yet tried, or rough | [docs/whats-missing.md](docs/whats-missing.md) |
+| One-line log of every important choice | [docs/project/decisions.md](docs/project/decisions.md) |
+| Tradeoffs, one decision per file (ADR) | [docs/explanation/adr/](docs/explanation/adr/) |
+| Everything the owner asked or wished for | [docs/project/requests.md](docs/project/requests.md) |
+| Domain words and what they mean | [docs/reference/glossary.md](docs/reference/glossary.md) |
+| Where the project stands and what comes next | [docs/project/status.md](docs/project/status.md) |
+| What is not built, not yet tried, or rough | [docs/project/whats-missing.md](docs/project/whats-missing.md) |
 
 ## Working rules (from the brief)
 
@@ -32,8 +35,8 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 - One feature at a time, thinnest end-to-end slice first. Run and test it before the next one.
 - Bugs get a regression test: red, green, red, green.
 - Say "done" only after running it and showing the result.
-- Unclear and important: ask the owner. Minor: choose, and mark it `ASSUMPTION` in `docs/decisions.md`.
-- Log every owner question or wish in `docs/requests.md`.
+- Unclear and important: ask the owner. Minor: choose, and mark it `ASSUMPTION` in `docs/project/decisions.md`.
+- Log every owner question or wish in `docs/project/requests.md`.
 - Write documentation as you go, without being asked.
 - The collection's data and the owner's photos never go into this public repo (see `.gitignore`). The only exception is the sample pictures in `prototypes/round-4/pictures/` (decision 75).
 

@@ -81,7 +81,7 @@ The effects are inspired by spotify-theme-studio:
 ## 7. Accessibility
 
 - Every action works by keyboard, with a visible focus ring (`--c-focus`).
-- Shortcuts: `/` focuses search, `N` adds an item (these two are not built yet), `Esc` closes panels, and `Ctrl +` / `Ctrl −` zoom. What works today: [reference/keyboard-shortcuts.md](reference/keyboard-shortcuts.md).
+- Shortcuts: `/` focuses search, `N` adds an item (these two are not built yet), `Esc` closes panels, and `Ctrl +` / `Ctrl −` zoom. What works today: [reference/keyboard-shortcuts.md](keyboard-shortcuts.md).
 - Labels on every input. Images have alt text (the item's name).
 - Touch targets are ≥ 44 px, and nothing relies on color alone (badges have text too).
 
@@ -93,3 +93,7 @@ There will be three clickable prototypes of the **Collection** and **Item** scre
 - **C "Pop Arcade":** bold colors, chunky shadowed buttons, playful.
 
 The owner picks one or mixes parts of them, and the result becomes the default theme and the component shapes.
+
+## 9. Brand (decisions 104 and 107)
+
+The icon and the banners are in [brand/](brand/README.md): the approved icon in three forms (transparent, full square, maskable), the README banners for the two name candidates, and the script that makes the banners. Colours: near-black `#0f0d10`, stone grey `#4a4650`, faded bone `#cfc5b4`, dried oxblood `#5a1418`, one dim candle-orange `#d98a3a`. Heading font: Cinzel; text font: Alegreya Sans.

@@ -15,7 +15,7 @@ Written at the final whole-app check on 2026-12-15 (step 4 of the workflow). It 
 
 ## Waiting for the owner (cannot be checked from here)
 
-These need your devices or your ears. The steps for each are in [how-to/install.md](how-to/install.md).
+These need your devices or your ears. The steps for each are in [how-to/install.md](../how-to/install.md).
 
 | What | Why it matters |
 |---|---|
@@ -28,7 +28,15 @@ These need your devices or your ears. The steps for each are in [how-to/install.
 
 Nothing. The currency setting was dropped by the owner: prices stay in euros (decision 64).
 
-In the design but not built: the keys `/` (go to search) and `N` (add an item). What works: [reference/keyboard-shortcuts.md](reference/keyboard-shortcuts.md).
+In the design but not built: the keys `/` (go to search) and `N` (add an item). What works: [reference/keyboard-shortcuts.md](../reference/keyboard-shortcuts.md).
+
+## Decided but not built yet (2026-12-17)
+
+- **The new icon** (decision 104) is in `docs/reference/brand/`, but the app still shows the old `public/icon.svg`.
+- **The app's name:** Nevermore or Reliquary, waiting for the owner (decision 107). The README banner waits for it.
+- **Templates shared between desktop and phone** (decision 105).
+- **The approved round-4 design** in the real app (decision 100).
+- **No tutorial** in the docs yet: a first-steps guide for the owner would be the first.
 
 ## Rough edges (known, small)
 

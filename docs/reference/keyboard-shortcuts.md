@@ -13,7 +13,7 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 | `Tab`, `Shift` `Tab` | To the next or the previous button or field | Everywhere |
 | `Enter` | Presses the button you are on; saves a form | Everywhere |
 
-`/` (go to search) and `N` (add an item) are in [the design](../design.md) but **not built yet**.
+`/` (go to search) and `N` (add an item) are in [the design](design.md) but **not built yet**.
 
 ## The room (prototype, round 4)
 

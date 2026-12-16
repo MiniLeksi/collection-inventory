@@ -1,6 +1,6 @@
-# Development standards
+# Development reference
 
-The working rules for code in this repo. CLAUDE.md points here.
+Commands, folder layout and code style for this repo. CLAUDE.md points here. The steps for building a feature or fixing a bug are in [../how-to/build-a-feature.md](../how-to/build-a-feature.md).
 
 ## Commands
 
@@ -39,17 +39,6 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `public/icon.svg` | The app icon; all icon sizes are generated from it (`pwa-assets.config.ts`) |
 
 Tests sit next to the file they test: `item.ts` is tested by `item.test.ts`.
-
-## How a feature is built
-
-1. Write the tests from the spec's check (Given / when / then) and run them: they must fail (red).
-2. Write the smallest code that makes them pass (green).
-3. Run `npm run check` and `npm run build`, then run the app in a browser at laptop and phone size.
-4. Update the docs (status, decisions, requests), commit with both co-author lines, and push.
-
-## Bugs
-
-Add the bug to [../bugs.md](../bugs.md) and write a regression test before fixing it. Confirm red, green, red, green: undo the fix on a copy, never by stashing files.
 
 ## Code style
 

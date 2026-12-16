@@ -4,7 +4,7 @@ An app to track the manga, CDs, figures, Funko Pops and books I own and want, so
 
 **Use it:** **https://minileksi.github.io/collection-inventory/**. Install it on Windows or iPhone with [docs/how-to/install.md](docs/how-to/install.md).
 
-**Status:** every build slice is done, including Dropbox sync. You can add manga, CDs, figures, Funko Pops and books with photos, edit and delete them (with Undo), keep a wishlist, search with typos, filter, see each series together with its missing volumes, export or import a backup file (weekly backups to a folder on the laptop), and make it yours with seven themes, fonts, zoom, a background picture and fun effects. The app installs and works offline, and keeps the laptop and the phone in step through your own Dropbox. The final whole-app check passed; what is still missing or waiting for you to try is in [docs/whats-missing.md](docs/whats-missing.md).
+**Status:** every build slice is done, including Dropbox sync. You can add manga, CDs, figures, Funko Pops and books with photos, edit and delete them (with Undo), keep a wishlist, search with typos, filter, see each series together with its missing volumes, export or import a backup file (weekly backups to a folder on the laptop), and make it yours with seven themes, fonts, zoom, a background picture and fun effects. The app installs and works offline, and keeps the laptop and the phone in step through your own Dropbox. The final whole-app check passed; what is still missing or waiting for you to try is in [docs/project/whats-missing.md](docs/project/whats-missing.md).
 
 ## Run it on your computer
 
@@ -20,7 +20,7 @@ npm run dev
 
 Open http://localhost:5173 in your browser.
 
-To run the automated tests: `npm test` (unit tests) or `npm run check:all` (everything, including the browser tests). All commands are listed in [docs/standards/development.md](docs/standards/development.md).
+To run the automated tests: `npm test` (unit tests) or `npm run check:all` (everything, including the browser tests). All commands are listed in [docs/reference/development.md](docs/reference/development.md).
 
 ## Keyboard shortcuts
 
@@ -33,8 +33,10 @@ The room prototype has more, such as `Ctrl` `Z` and `Ctrl` `Y` for undo and redo
 
 ## Where things are explained
 
-- What the app does: [docs/spec.md](docs/spec.md). How it looks: [docs/design.md](docs/design.md)
-- How decisions were made: [docs/decisions.md](docs/decisions.md) and [docs/adr/](docs/adr/)
-- Bugs found and fixed: [docs/bugs.md](docs/bugs.md)
-- What is missing: [docs/whats-missing.md](docs/whats-missing.md)
-- The original brief: [docs/original-brief.md](docs/original-brief.md)
+All docs, sorted by what you want to do: [docs/README.md](docs/README.md).
+
+- What the app does: [docs/reference/spec.md](docs/reference/spec.md). How it looks: [docs/reference/design.md](docs/reference/design.md)
+- How decisions were made: [docs/project/decisions.md](docs/project/decisions.md) and [docs/explanation/adr/](docs/explanation/adr/)
+- Bugs found and fixed: [docs/project/bugs.md](docs/project/bugs.md)
+- What is missing: [docs/project/whats-missing.md](docs/project/whats-missing.md)
+- The original brief: [docs/project/original-brief.md](docs/project/original-brief.md)

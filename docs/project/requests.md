@@ -14,9 +14,9 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 8 | 2026-12-15 | Sync through a private online account as well as on the devices | in spec | Decision 11, ADR 0003 |
 | 9 | 2026-12-15 | Edition field and a duplicate warning when adding | in spec | Decision 12 |
 | 10 | 2026-12-15 | Optional price (paid, or max for the wishlist) | in spec | Decision 15 |
-| 11 | 2026-12-15 | Write the spec and design | done | [spec.md](spec.md), [design.md](design.md), approved 2026-12-15 |
+| 11 | 2026-12-15 | Write the spec and design | done | [spec.md](../reference/spec.md), [design.md](../reference/design.md), approved 2026-12-15 |
 | 14 | 2026-12-15 | Build the prototypes so I can pick a look | done | Owner picked A "Clean Shelf" (decision 25) |
-| 15 | 2026-12-15 | Start slice 2 (install on Windows and iPhone, offline) | built, owner test pending | [how-to/install.md](how-to/install.md) |
+| 15 | 2026-12-15 | Start slice 2 (install on Windows and iPhone, offline) | built, owner test pending | [how-to/install.md](../how-to/install.md) |
 | 16 | 2026-12-15 | "Will test later, can't do now": keep working on something that doesn't need me | done | Slice 3a, sync core (decision 31) |
 | 17 | 2026-12-15 | Start slice 4 | done | All types, edit, Undo, wishlist and price, search, duplicate warning, photos (decisions 32 to 39) |
 | 18 | 2026-12-15 | Start slice 5 | done | Filters, series page, missing volumes (ADR 0007, decisions 40–43) |
@@ -56,7 +56,7 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 52 | 2026-12-16 | From Stefan: on the buttons that add something, show a picture of it, big enough that the words are not needed. Keep the words too | done: built, tested and on the canvas | Round 4; decision 77 |
 | 53 | 2026-12-16 | From Stefan: a third room to search everything at once. It is empty; type "jujutsu kaisen" and its manga and its figures appear, maybe on a bookshelf, books in order of volume. The decoration can be the same as in the figure room. It is empty again every time you open it: only there to see what you have of one kind | done: built, tested and on the canvas | Round 4, third room "Summoning"; decision 77 |
 | 54 | 2026-12-16 | From Stefan: in the other two rooms every change (place, look and so on) is saved by itself and stays until the next change. The last edits are kept, to undo and redo them with Ctrl+Z and Ctrl+Y | done: built, tested and on the canvas | Round 4; decision 76 |
-| 55 | 2026-12-16 | From Stefan: a page with the keyboard shortcuts under `docs/reference/`, and in the README | done | [reference/keyboard-shortcuts.md](reference/keyboard-shortcuts.md) |
+| 55 | 2026-12-16 | From Stefan: a page with the keyboard shortcuts under `docs/reference/`, and in the README | done | [reference/keyboard-shortcuts.md](../reference/keyboard-shortcuts.md) |
 | 56 | 2026-12-16 | From Stefan (question): can Claude record a video of the app being used? | answered: yes, in Brave, as an .mp4. Not recorded, Stefan only asked whether it is possible | |
 | 57 | 2026-12-16 | From Stefan (question): is this a desktop app or a web app, and do WebP pictures work in it? | answered: one web app that you install on Windows and the iPhone; WebP works in both | ADR 0004 |
 | 58 | 2026-12-16 | From Stefan (question): is it better to draw shapes and backgrounds with code or to have ready pictures? | answered: code for shapes, picture files for photos | |
@@ -87,4 +87,9 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 81 | 2026-12-16 | From Stefan: when 79 is done, both prototypes (laptop and iPhone) are approved; list them as approved. Asked whether later corrections are better made in the prototype or directly in the app | done: both marked approved; answer recorded | Decisions 100 and 101 |
 | 82 | 2026-12-16 | From Stefan: filtering on the phone, for example CDs of one artist or one album, by typing and by tapping a button. The same for manga, but only by series name ("see all Jujutsu") | done in the prototype | Decision 102 |
 | 83 | 2026-12-17 | From Stefan: more colour schemes on the phone, and a way to personalise it with my own template: colour, font, text size, background image and so on | done in the prototype | Decision 103 |
-| 84 | 2026-12-17 | From Stefan: after 83, design an icon for the web, desktop and iPhone app that looks good. Allowed: use Playwright CLI to prompt ChatGPT in his Brave, typing the prompt character by character, after explaining the idea to it | in progress | Decision 104 |
+| 84 | 2026-12-17 | From Stefan: after 83, design an icon for the web, desktop and iPhone app that looks good. Allowed: use Playwright CLI to prompt ChatGPT in his Brave, typing the prompt character by character, after explaining the idea to it | done: icon approved (concept 3, action figure with books and a CD) | Decision 104 |
+| 85 | 2026-12-17 | From Stefan: the dark concepts should be more gothic, less gold and shiny, and every icon should come with a filled and a transparent background; then in concept 3 put an action figure instead of the raven, and add a CD | done | Decision 104 |
+| 86 | 2026-12-17 | From Stefan: think of a better name for the app and build a banner for the GitHub README; build banners for both Nevermore and Reliquary | banners done; **the name is waiting for the owner** | Decision 107 |
+| 87 | 2026-12-17 | From Stefan: should the desktop settings panel also change the phone (background, themes and so on)? Answer: yes, templates made on the desktop show on the phone; each device keeps its own active look | yes, not built yet | Decision 105 |
+| 88 | 2026-12-17 | From Stefan: approved pictures are saved in the project folder, not in a cache, and go to GitHub and into the later build; document them where needed | done | Decision 107 |
+| 89 | 2026-12-17 | From Stefan: organise the docs folder in the Diátaxis way (how-to, reference, explanation), finding each file its place | done | Decision 106 |
