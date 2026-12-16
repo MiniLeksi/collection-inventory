@@ -12,7 +12,7 @@ Status: **draft, waiting for the owner's OK**. The look itself (colors, shapes) 
 | **Series** | Name, then sections Manga (in volume order, with "Missing: …"), Figures and Funko Pops (F7, F15) |
 | **Settings** | Look: theme, background image, font, zoom, effects on/off. Data: currency, Dropbox sign-in and sync status, Export / Import, backup folder (laptop) |
 
-**Laptop vs phone:** the same screens. On the laptop there's a side navigation, a wide grid and the item detail in a side panel. On the phone there's a bottom tab bar (Collection · Add · Series · Settings), a 2-column grid and full-screen detail. On the phone the search bar has focus when the app opens, because checking in a shop is the main job there.
+**Laptop vs phone:** the phone is a separate, simpler view for looking only (decision 93): four pages behind a bottom tab bar, Books · CDs · Figures · Search, each a list with picture, details and Have / Missing; Show, Group and Sort at the top; a tap opens the whole item, read-only. It opens on Search with the field ready. Look on the phone: theme, text size and picture size (decision 97). The laptop keeps the full screens.
 
 ## 2. Key flows
 

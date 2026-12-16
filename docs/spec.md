@@ -51,6 +51,20 @@ Each feature has one check, written as *Given / when / then*.
 
 The app always shows empty, loading, error, offline and syncing states. It is fully usable by keyboard, and touch targets are at least 44 px.
 
+### The iPhone (decisions 93 to 97)
+
+The iPhone is for looking, mainly in a shop. It shows what is on the laptop, through sync, and changes nothing.
+
+| # | Page | Check |
+|---|---|---|
+| P1 | Search (opens first) | Given the phone opens, then the search field is ready. When I type "jujutsu", then I see "You have 10 of 12", the volumes with the missing ones marked, and the figures and Pops of it, while I type |
+| P2 | Books | Given the Books page, then I see books and manga with picture, name, author and volume, and Have or Missing. Show: Missing lists only what I lack. Group by Series keeps the volumes in order |
+| P3 | CDs | Given the CDs page, then I see every CD with its cover, album and artist. Group by Artist puts one artist's CDs together |
+| P4 | Figures | Given the Figures page, then I see figures and Funko Pops with picture, character, anime, line or Pop number. Group by Anime puts a series' figures and Pops together |
+| P5 | One item | When I tap a row, then I see a big picture (case and disc for a CD), every detail, where it stands at home and its status. Nothing on it can be changed |
+| P6 | Look | When I pick another theme, text size or picture size, then the whole phone changes at once and keeps it next time. The laptop does not change |
+| P7 | Sync | When I change something on the laptop (for example my own photo of a CD), then the phone shows it after the next sync, without me doing anything |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.
@@ -69,6 +83,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 
 - Fewer than 1000 items, so no premature optimization.
 - The collection's data and the owner's photos never go into the public repo. The sample pictures of prototype round 4 are not part of the collection; they are there on Stefan's decision (decision 75).
+- The iPhone adds and edits nothing (decision 93). Own photos are added on the laptop only, for now.
 - Not in v1: barcode scanning, totals and statistics, a currency setting or multiple currencies, sharing with other people, a Windows installer (.exe).
 - The owner creates the Dropbox account and does every sign-in; Claude never handles passwords.
 
