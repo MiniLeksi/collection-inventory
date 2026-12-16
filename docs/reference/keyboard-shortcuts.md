@@ -28,7 +28,7 @@ Click in the room once, so it gets the keyboard. While you type in a field, only
 | `←` `→` `↑` `↓` | Moves the selected poster, sticker or wall shelf. A divider moves left and right |
 | `Shift` with an arrow | Tiny steps, for posters, stickers, wall shelves and dividers |
 | `Enter` in the search field | Library and Crypt: goes to the next room with a match. Summoning: shows the result at once |
-| `Esc` | Closes one thing at a time: a question, what you are holding, the open panel, the box, the search |
+| `Esc` | Closes one thing at a time: a question, what you are holding, the open panel, the box, the search (like the Clear button) |
 
 In the Summoning room nothing can be changed, so only `Esc`, `Enter` and `Tab` do something there.
 

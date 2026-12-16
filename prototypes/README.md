@@ -86,6 +86,8 @@ The rules it follows:
 - **Your own pictures** can be a poster or a sticker. They are saved like everything else, as long as the browser has room (about 5 MB); if not, the app says so. The real app has far more room (decision 73).
 - **Everything is saved by itself**, in your browser, a moment after each change. The last 100 edits are saved too: Undo and Redo (the two arrows at the top, or Ctrl+Z and Ctrl+Y) still work after you close the page. "Start over" under Decorate puts both rooms back as they were at the beginning, and can be undone. Another browser or computer has its own copy.
 - **Summoning is empty every time you open it.** Type a name and everything of that name, from both rooms and the box, appears on one bookcase: books by volume, then figures and Pops. What you miss has a dim place. Click something to see where it really stands and to go there. Nothing in this room can be moved, and nothing is saved.
+- **The search comes with you.** Go from Summoning to a room and what you searched for glows there. Clear, next to the search field, brings the normal view back.
+- **The Crypt has room for 150 figures.** The two tall cabinets at the end of the wall are nearly empty, so you can fill them yourself.
 - **Buttons show what you get.** Everything you can add has its picture on the button, with the name below.
 - **Two rooms, one collection.** The search, the unpacking box and undo work across both. While you search, the name of the other room shows how many matches are there; Enter takes you to them. Anything can be carried over.
 - **Figures change pose** by changing to another real photo, and only if it fits in the spot. A Pop can be in its box or out of it. Boxed Pops can be stacked; nothing stands on a loose figure.

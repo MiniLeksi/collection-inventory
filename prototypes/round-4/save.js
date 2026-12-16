@@ -67,7 +67,7 @@ const writeRoom = (c) => {
   clearTimeout(c.st0); c.st0 = 0;
   const D = disk(), s = realRooms(c.state), now = snap(s);
   if (!D || PHONE || c.d) return false;
-  const text = JSON.stringify({ v: 1, now, dark: s.dark, fx: s.fx, past: chain(now, c.past), next: chain(now, c.next) }), pics = new Set(text.match(/p\d{13}/g) || []);
+  const text = JSON.stringify({ v: 2, now, dark: s.dark, fx: s.fx, past: chain(now, c.past), next: chain(now, c.next) }), pics = new Set(text.match(/p\d{13}/g) || []);
   try {
     for (const p of pics) if (s.hp[p] && !c.onDisk.has(p)) { D.setItem(SAVEDPIC + p, s.hp[p]); c.onDisk.add(p); }
     D.setItem(SAVED, text);
@@ -103,11 +103,13 @@ const readRoom = () => {
   const D = disk();
   try {
     const o = D && JSON.parse(D.getItem(SAVED));
-    if (!o || o.v !== 1) return null;
-    const was = JSON.stringify(o.now), now = mended(o.now), same = JSON.stringify(now) === was, hp = {}, onDisk = new Set();
+    if (!o || !(o.v === 1 || o.v === 2)) return null;
+    const was = JSON.stringify(o.now), fit = mended(o.now), same = JSON.stringify(fit) === was, hp = {}, onDisk = new Set();
     for (const p of new Set(JSON.stringify(o).match(/p\d{13}/g) || [])) { const q = D.getItem(SAVEDPIC + p); if (q) { hp[p] = q; onDisk.add(p); } }
     for (const k of Object.keys(D)) if (k.startsWith(SAVEDPIC) && !onDisk.has(k.slice(SAVEDPIC.length))) D.removeItem(k); // nobody uses it any more
-    return { now, dark: o.dark || {}, fx: { ...FX, ...o.fx }, hp, onDisk, past: same ? unchain(now, o.past) : [], next: same ? unchain(now, o.next) : [] };
+    let past = same ? unchain(fit, o.past) : [], next = same ? unchain(fit, o.next) : [], now = fit;
+    if (o.v === 1) { const all = roomier([fit, ...past, ...next]); now = all[0]; past = all.slice(1, 1 + past.length); next = all.slice(1 + past.length); }
+    return { now, dark: o.dark || {}, fx: { ...FX, ...o.fx }, hp, onDisk, past, next };
   } catch (e) { return null; }
 };
 // Puts the saved rooms in place, seen from the room you are in

@@ -59,7 +59,7 @@ const walk = (c, o, then, to) => {
   if (c.going || to === c.state.room) return;
   if (c.d) c.quit();
   if (c.fly) c.fly();
-  const go = () => { if (to === 'hall') enterHall(c); else if (c.state.hall) leaveHall(c, o, to); else enter(c, o); if (then) then(); }, fade = CALM || PHONE ? null : c.el('[data-fade]');
+  const go = () => { if (to === 'hall') enterHall(c); else if (c.state.hall) { leaveHall(c, o, to); if (!then && c.state.q.trim()) c.travel(c.state.q, c.state.hs); } else enter(c, o); if (then) then(); }, fade = CALM || PHONE ? null : c.el('[data-fade]');
   if (!fade || !fade.animate) { go(); return; }
   c.going = true;
   Haunt.say(c, 'creak');
@@ -87,6 +87,13 @@ const hop = (c) => {
   if (!s.q.trim() || !hs.length) return;
   clearTimeout(c.t);
   if (hs.some((k) => s.other.P[k])) walk(c, {}, () => c.travel(c.state.q, hs)); else c.travel(s.q, hs);
+};
+// The button next to the search field, and Esc: everything looks normal again, and you stay where you are
+const wipe = (c) => {
+  clearTimeout(c.t);
+  if (c.state.hall) call(c, ''); else c.setState({ q: '', hs: [], say: '' });
+  const f = c.el('[data-find]');
+  if (f) f.focus({ preventScroll: true });
 };
 // Into the box, and you take the box to the other room
 const carry = (c, ids) => {

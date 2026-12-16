@@ -27,10 +27,11 @@ const enterHall = (c) => {
   const f = c.el('[data-find]');
   if (f) f.focus({ preventScroll: true });
 };
+// What you called stays in the search field, so it glows in the room you go to. Clear ends that.
 const leaveHall = (c, o, to) => {
   const s = c.state, r = seenFrom(realRooms(s), to);
   clearTimeout(c.t); c.trail = []; c.key = '';
-  c.setState({ ...CLEAN, ...Object.fromEntries(OWN.map((k) => [k, r[k]])), other: r.other, hall: null, q: '', hs: [], ...(to === s.hall.mine.room ? s.hall.eye : { far: true }), ...o });
+  c.setState({ ...CLEAN, ...Object.fromEntries(OWN.map((k) => [k, r[k]])), other: r.other, hall: null, ...(to === s.hall.mine.room ? s.hall.eye : { far: true }), ...o });
 };
 // In which real room something is
 const homeOf = (c, id) => { const h = c.state.hall; return h.mine.P[id] ? h.mine.room : h.other.P[id] ? h.other.room : c.state.box.includes(id) ? h.mine.room : ''; };

@@ -137,6 +137,34 @@ console.log('start: ' + ALL.filter((k) => IT[k].k === 'fig').length + ' figures,
   console.log('photos: plain backgrounds go, busy ones stay');
 }
 
+// ---- room for 150 figures, next to everything that is there at the start
+{
+  reset();
+  const r = mk(false, 'crypt'), k = r.c, figs = r.ALL.filter((q) => r.IT[q].k === 'fig'), more = [], air = 14;
+  for (let j = 0; figs.length + more.length < 150; j++) { const q = figs[j % figs.length], id = q + '_' + j; r.IT[id] = { ...r.IT[q], id, st: 'own' }; r.ALL.push(id); more.push(id); }
+  let P = k.state.P; const left = more.sort((a, b) => r.size(r.item(b), { p: 'stand' })[1] - r.size(r.item(a), { p: 'stand' })[1]); // the tall ones first
+  let put = 0;
+  for (const id of left) {
+    const [w, h] = r.size(r.item(id), { p: 'stand' });
+    const ok = k.boards().filter((b) => b.c0 && b.c >= h).some((b) => {
+      const row = k.row(P, k.surf(P, b.id)).sort((x, y) => x.x - y.x);
+      for (let x = 8; x + w < b.w - 8;) {
+        const hit = row.find((q) => q.x < x + w + air && q.x + q.w + air > x);
+        if (hit) { x = hit.x + hit.w + air + 0.5; continue; }
+        const N = k.put(P, id, { p: 'stand' }, b.id, x, 0); if (N) { P = N; return true; }
+        x += 20;
+      }
+      return false;
+    });
+    if (ok) put++;
+  }
+  assert.equal(put, more.length, 'not all 150 fit: ' + put + ' of ' + more.length);
+  k.state = { ...k.state, P };
+  const T = k.things(P); T.forEach((q, i) => { assert(k.stable(P, q.k)); for (let j = i + 1; j < T.length; j++) assert(!over(q, T[j]), q.k + ' covers ' + T[j].k); });
+  const t0 = performance.now(); for (let i = 0; i < 20; i++) k.renderVals();
+  console.log('room for 150 figures, with ' + air + ' px of air between them, and the ' + T.filter((q) => r.IT[q.k] && r.IT[q.k].k === 'pop').length + ' Pops; ' + ((performance.now() - t0) / 20).toFixed(1) + ' ms to work out the page');
+}
+
 // ---- everything at random, in both rooms
 {
   const n = +(process.argv[2] || 1500), did = {}, t0 = performance.now();

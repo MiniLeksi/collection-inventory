@@ -51,7 +51,7 @@ const escape = (c) => {
   else if (s.lk) c.setState({ lk: '', say: '', undo: false });
   else if (c.open()) c.setState({ sel: '', decor: false, pick: [], picking: false, say: '', undo: false });
   else if (s.tray) c.setState({ tray: false });
-  else if (s.q) s.hall ? call(c, '') : c.setState({ q: '', hs: [] });
+  else if (s.q) wipe(c);
   else return false;
   return true;
 };

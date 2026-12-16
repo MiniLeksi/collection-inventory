@@ -964,7 +964,7 @@ const escape = (c) => {
   else if (s.lk) c.setState({ lk: '', say: '', undo: false });
   else if (c.open()) c.setState({ sel: '', decor: false, pick: [], picking: false, say: '', undo: false });
   else if (s.tray) c.setState({ tray: false });
-  else if (s.q) s.hall ? call(c, '') : c.setState({ q: '', hs: [] });
+  else if (s.q) wipe(c);
   else return false;
   return true;
 };
@@ -1060,7 +1060,7 @@ const walk = (c, o, then, to) => {
   if (c.going || to === c.state.room) return;
   if (c.d) c.quit();
   if (c.fly) c.fly();
-  const go = () => { if (to === 'hall') enterHall(c); else if (c.state.hall) leaveHall(c, o, to); else enter(c, o); if (then) then(); }, fade = CALM || PHONE ? null : c.el('[data-fade]');
+  const go = () => { if (to === 'hall') enterHall(c); else if (c.state.hall) { leaveHall(c, o, to); if (!then && c.state.q.trim()) c.travel(c.state.q, c.state.hs); } else enter(c, o); if (then) then(); }, fade = CALM || PHONE ? null : c.el('[data-fade]');
   if (!fade || !fade.animate) { go(); return; }
   c.going = true;
   Haunt.say(c, 'creak');
@@ -1088,6 +1088,13 @@ const hop = (c) => {
   if (!s.q.trim() || !hs.length) return;
   clearTimeout(c.t);
   if (hs.some((k) => s.other.P[k])) walk(c, {}, () => c.travel(c.state.q, hs)); else c.travel(s.q, hs);
+};
+// The button next to the search field, and Esc: everything looks normal again, and you stay where you are
+const wipe = (c) => {
+  clearTimeout(c.t);
+  if (c.state.hall) call(c, ''); else c.setState({ q: '', hs: [], say: '' });
+  const f = c.el('[data-find]');
+  if (f) f.focus({ preventScroll: true });
 };
 // Into the box, and you take the box to the other room
 const carry = (c, ids) => {
@@ -1504,6 +1511,12 @@ const figPanel = (c, i, here, boxed, other) => {
 };
 // How the Crypt looks when you open it for the first time. After that you arrange it yourself.
 // Every thing is put down with the same rules you play by, so nothing can float, overlap or be too tall.
+// Two tall cabinets, nearly empty: with them there is room for 150 figures and the Pops. They use the height of the wall, so the room does not get endless.
+const TALL = [1, 2, 3, 4, 5, 6].map((n) => (n < 6 ? { id: 's' + n, h: 152, t: 14 } : { id: 's6', h: 236, t: 14 }));
+const ROOMY = {
+  cases: [{ id: 'k3', x: 3400, n: 'The gallery', k: 'glass', glow: 'candle', w: 860, rows: TALL }, { id: 'k4', x: 4480, n: 'The vault', k: 'stone', w: 860, rows: TALL }],
+  at: { k3s2: [['candle-14', 800]], k3s4: [['skull-14', 784]], k3s6: [['trio-14', 752]], k4s1: [['raven-14', 774]], k4s3: [['lantern-14', 792]], k4s5: [['skull-15', 784]] },
+};
 const CRYPT = {
   fu: { bay: 130, box: 1095 }, wall: 'Slate',
   cases: [
@@ -1511,6 +1524,7 @@ const CRYPT = {
     { id: 'k1', x: 1400, n: 'The undead', k: 'coffin', w: 560 },
     { id: 'k2', x: 2130, n: 'Pop graves', k: 'stone', w: 772, rows: [{ id: 's1', h: 140, t: 14 }, { id: 's2', h: 236, t: 14 }, { id: 's3', h: 236, t: 16 }],
       div: ['s2', 's3'].flatMap((r, j) => [0, 1, 2].map((i) => ({ id: 'k2d' + (j * 3 + i + 1), x: 184 + i * 196, t: 12, a: r, b: r }))) },
+    ...ROOMY.cases,
   ],
   sh: [{ id: 'p1', k: 'plinth', x: 726, y: 650, w: 170, n: 'Plinth' }, { id: 'w8', x: 3080, y: 520, w: 220, c: 170, n: 'Crypt shelf' }],
   hang: [
@@ -1538,6 +1552,7 @@ const CRYPT = {
     p_ryuk: [['p_ell', 0]], p_kane: [['p_touk', 0]], p_levi: [['p_mika', 0]], p_edel: [['p_alel', 0]],
     p_emil: [['p_vict', 0]], p_vlad: [['p_cast', 0]], p_suku: [['p_yuji', 11]], p_gojo: [['p_yogo', 0]], p_powr: [['p_reze', 11]],
     w8: [['bottle-11', 14], ['raven-12', 84]],
+    ...ROOMY.at,
   },
 };
 const furnish = (c) => {
@@ -1548,6 +1563,18 @@ const furnish = (c) => {
   });
   const left = ALL.filter((k) => IT[k].vs && IT[k].st === 'own' && !P[k]);
   c.state = { ...c.state, box: left.concat(c.state.box), other: { ...o, P } };
+};
+// A room saved before the tall cabinets were there gets them too, at the end of its wall, where nothing of yours can be.
+// all: today and every edit, so that undo never takes the cabinets away
+const roomier = (all) => {
+  const crypts = all.map((o) => (o.room === 'crypt' ? o : o.other)), x = Math.max(ROOMY.cases[0].x, ...crypts.map((r) => wallW(r.cases, r.sh) + 70)) - ROOMY.cases[0].x;
+  return all.map((o, n) => {
+    const r = crypts[n], P = { ...r.P };
+    if (r.cases.some((q) => q.id === 'k3')) return o;
+    for (const s in ROOMY.at) for (const [id, at] of ROOMY.at[s]) if (!o.P[id] && !o.other.P[id] && !o.box.includes(id)) P[id] = { p: 'stand', s, x: at };
+    const now = { P, cases: r.cases.concat(ROOMY.cases.map((q) => ({ ...q, x: q.x + x }))) };
+    return r === o ? { ...o, ...now } : { ...o, other: { ...r, ...now } };
+  });
 };
 // Undo, redo and saving. Every change in the two real rooms is saved by itself, in this browser, together with the last edits.
 // The real app saves in its own database. The third room (summon.js) is never saved.
@@ -1618,7 +1645,7 @@ const writeRoom = (c) => {
   clearTimeout(c.st0); c.st0 = 0;
   const D = disk(), s = realRooms(c.state), now = snap(s);
   if (!D || PHONE || c.d) return false;
-  const text = JSON.stringify({ v: 1, now, dark: s.dark, fx: s.fx, past: chain(now, c.past), next: chain(now, c.next) }), pics = new Set(text.match(/p\d{13}/g) || []);
+  const text = JSON.stringify({ v: 2, now, dark: s.dark, fx: s.fx, past: chain(now, c.past), next: chain(now, c.next) }), pics = new Set(text.match(/p\d{13}/g) || []);
   try {
     for (const p of pics) if (s.hp[p] && !c.onDisk.has(p)) { D.setItem(SAVEDPIC + p, s.hp[p]); c.onDisk.add(p); }
     D.setItem(SAVED, text);
@@ -1654,11 +1681,13 @@ const readRoom = () => {
   const D = disk();
   try {
     const o = D && JSON.parse(D.getItem(SAVED));
-    if (!o || o.v !== 1) return null;
-    const was = JSON.stringify(o.now), now = mended(o.now), same = JSON.stringify(now) === was, hp = {}, onDisk = new Set();
+    if (!o || !(o.v === 1 || o.v === 2)) return null;
+    const was = JSON.stringify(o.now), fit = mended(o.now), same = JSON.stringify(fit) === was, hp = {}, onDisk = new Set();
     for (const p of new Set(JSON.stringify(o).match(/p\d{13}/g) || [])) { const q = D.getItem(SAVEDPIC + p); if (q) { hp[p] = q; onDisk.add(p); } }
     for (const k of Object.keys(D)) if (k.startsWith(SAVEDPIC) && !onDisk.has(k.slice(SAVEDPIC.length))) D.removeItem(k); // nobody uses it any more
-    return { now, dark: o.dark || {}, fx: { ...FX, ...o.fx }, hp, onDisk, past: same ? unchain(now, o.past) : [], next: same ? unchain(now, o.next) : [] };
+    let past = same ? unchain(fit, o.past) : [], next = same ? unchain(fit, o.next) : [], now = fit;
+    if (o.v === 1) { const all = roomier([fit, ...past, ...next]); now = all[0]; past = all.slice(1, 1 + past.length); next = all.slice(1 + past.length); }
+    return { now, dark: o.dark || {}, fx: { ...FX, ...o.fx }, hp, onDisk, past, next };
   } catch (e) { return null; }
 };
 // Puts the saved rooms in place, seen from the room you are in
@@ -1716,10 +1745,11 @@ const enterHall = (c) => {
   const f = c.el('[data-find]');
   if (f) f.focus({ preventScroll: true });
 };
+// What you called stays in the search field, so it glows in the room you go to. Clear ends that.
 const leaveHall = (c, o, to) => {
   const s = c.state, r = seenFrom(realRooms(s), to);
   clearTimeout(c.t); c.trail = []; c.key = '';
-  c.setState({ ...CLEAN, ...Object.fromEntries(OWN.map((k) => [k, r[k]])), other: r.other, hall: null, q: '', hs: [], ...(to === s.hall.mine.room ? s.hall.eye : { far: true }), ...o });
+  c.setState({ ...CLEAN, ...Object.fromEntries(OWN.map((k) => [k, r[k]])), other: r.other, hall: null, ...(to === s.hall.mine.room ? s.hall.eye : { far: true }), ...o });
 };
 // In which real room something is
 const homeOf = (c, id) => { const h = c.state.hall; return h.mine.P[id] ? h.mine.room : h.other.P[id] ? h.other.room : c.state.box.includes(id) ? h.mine.room : ''; };
@@ -2183,7 +2213,7 @@ words:I.t||'',wordsGo:(e)=>this.paint(sid,{x:e.target.value.slice(0,34)}),numV:b
 c.seg=I.k==='book'&&here?[['stand','Upright'],['flat','Lay flat'],['face','Cover out']].map(([p,t])=>({t,on:P[sid].p===p?'true':'false',go:()=>this.pose({p,a:p==='flat'?0:P[sid].a}),style:SEG+(P[sid].p===p?'#d8cdb8;color:#141113':'#2b2529;color:#d8cdb8')})):[];c.canTilt=I.k==='book'&&here&&P[sid].p!=='flat';c.a=here?P[sid].a||0:0;c.aT=!c.a?'Straight':Math.abs(c.a)+' degrees '+(c.a<0?'left':'right');c.tilt=(e)=>{const a=Math.round(+e.target.value/2)*2;if(a!==c.a)this.lean(a)};c.flipT=I.k==='book'?(here&&P[sid].f?'Turn it the right way up':'Turn it upside down'):'Face the other way';c.canFlip=!I.vs;c.flip=()=>this.pose({f:!P[sid].f});c.hasSeg=c.seg.length>0;c.places=here||boxed?places(here?this.board(sid).id:''):[]}
 const answer=answerLine(this);
 const open=this.open(),wide=s.vw>=900,np=s.pick.length,hand=!s.tray&&!sid&&!s.decor&&(np>0||s.picking);
-const lkd=this.lookOn()&&!!(here||boxed);const V={...hang,...hauntView(this,ids.filter((k)=>!held.has(k)),na,nb),...roomView(this,far,v),...saveView(this),panes:panesOf(this,far),fv:furnView(this,kase),plinth:()=>plinthNew(this),carryGo:()=>carry(this,sid?[sid]:s.pick),carryT:'Take it to the '+ROOMS[s.other.room].n,carryAll:'Take them to the '+ROOMS[s.other.room].n,things,glows,planks,cases,crate,far,near:!far,q:s.q,type:(e)=>this.find(e.target.value),answer,c,isItem:!!I&&!lkd,isLook:lkd,isShelf:!!shelf,isCase:!!kase,isRow:!!wd&&wd.row,isDiv:!!wd&&!wd.row,wd:wd||(kase?this.sizes(kase):shelf?this.sized2(shelf):{}),wished:!!s.wish&&s.wish.sel===s.sel,wishGo:()=>this.aside(),isRoom:s.decor&&!sid,isHand:hand,here:!!here,boxed:!!boxed,placed:!!(here||boxed),away:!!I&&!here&&!boxed&&!other,kept1:!!here&&state!=='own',elsewhere:!!other,goThere:()=>goTo(this,sid),side:open,say:s.say||'Take back the last change?',hasSay:!s.drag&&(!!s.say||s.undo),undo:s.undo,undoGo:()=>this.back1(),
+const lkd=this.lookOn()&&!!(here||boxed);const V={hasQ:!!s.q,wipe:()=>wipe(this),...hang,...hauntView(this,ids.filter((k)=>!held.has(k)),na,nb),...roomView(this,far,v),...saveView(this),panes:panesOf(this,far),fv:furnView(this,kase),plinth:()=>plinthNew(this),carryGo:()=>carry(this,sid?[sid]:s.pick),carryT:'Take it to the '+ROOMS[s.other.room].n,carryAll:'Take them to the '+ROOMS[s.other.room].n,things,glows,planks,cases,crate,far,near:!far,q:s.q,type:(e)=>this.find(e.target.value),answer,c,isItem:!!I&&!lkd,isLook:lkd,isShelf:!!shelf,isCase:!!kase,isRow:!!wd&&wd.row,isDiv:!!wd&&!wd.row,wd:wd||(kase?this.sizes(kase):shelf?this.sized2(shelf):{}),wished:!!s.wish&&s.wish.sel===s.sel,wishGo:()=>this.aside(),isRoom:s.decor&&!sid,isHand:hand,here:!!here,boxed:!!boxed,placed:!!(here||boxed),away:!!I&&!here&&!boxed&&!other,kept1:!!here&&state!=='own',elsewhere:!!other,goThere:()=>goTo(this,sid),side:open,say:s.say||'Take back the last change?',hasSay:!s.drag&&(!!s.say||s.undo),undo:s.undo,undoGo:()=>this.back1(),
 paper:'position:absolute;left:-900px;top:-900px;width:'+(W+1800)+'px;height:1690px;background:'+WALL[s.wall],wallW:W+1800,
 cam:'position:absolute;left:0;top:0;width:'+W+'px;height:848px;transform-origin:0 0;transform:'+this.camT(v)+';transition:'+(s.live||D?'none':GLIDE),
 panStart:(e)=>this.panStart(e),noMenu:(e)=>e.preventDefault(),bgClick:(e)=>{if(far&&e.target.closest&&!e.target.closest('button')){const R=e.currentTarget.getBoundingClientRect();this.setState({far:false,cx:(e.clientX-R.left-v.tx)/v.z,cy:(e.clientY-R.top-v.ty)/v.z})}},wheel:(e)=>this.wheel(e),move:(e)=>this.drag(e),up:()=>this.drop(),cancel:()=>this.quit(),

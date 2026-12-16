@@ -95,6 +95,19 @@ function localSize() { const d = window.localStorage; return Object.keys(d).redu
   console.log('saving: own pictures, a full or forbidden disk, broken and old data ok');
 }
 
+// ---- a room saved before the tall cabinets were there
+{
+  window.localStorage = disk();
+  const m = mk(false), c = m.c, less = (o) => { const r = o.room === 'crypt' ? o : o.other, P = Object.fromEntries(Object.entries(r.P).filter(([, p]) => !/^k[34]s/.test(p.s))), n = { ...r, P, cases: r.cases.filter((q) => !/^k[34]$/.test(q.id)) }; return r === o ? n : { ...o, other: n }; };
+  const old = less(m.snap(c.state)), older = { ...old, wall: 'Moss' }; c.state = { ...c.state, ...old }; c.past = [older]; assert(m.writeRoom(c));
+  const o = JSON.parse(window.localStorage.getItem('shelf-room')); o.v = 1; window.localStorage.setItem('shelf-room', JSON.stringify(o));
+  const n = mk(false, 'crypt'); assert.deepEqual(n.c.state.cases.map((q) => q.id), ['k0', 'k1', 'k2', 'k3', 'k4']); assert.equal(n.c.past.length, 1);
+  assert.deepEqual(real(n).P, J(m.c.first.other.P), 'the rest of the Crypt is as it was saved'); n.c.back1(); assert.equal(n.c.state.cases.length + n.c.state.other.cases.length, 8, 'undo does not take the cabinets away');
+  n.writeRoom(n.c); n.c.state = { ...n.c.state, ...(n.c.state.room === 'crypt' ? {} : m.around(n.c.state)) }; n.c.save({ cases: n.c.state.cases.filter((q) => q.id !== 'k4') , P: Object.fromEntries(Object.entries(n.c.state.P).filter(([, p]) => !/^k4s/.test(p.s))) }, 'x'); n.writeRoom(n.c);
+  assert(!mk(false, 'crypt').c.state.cases.some((q) => q.id === 'k4'), 'a cabinet you took away stays away');
+  console.log('older saved rooms get the new cabinets once, and keep their edits');
+}
+
 // ---- the third room
 {
   window.localStorage = disk();
@@ -123,10 +136,15 @@ function localSize() { const d = window.localStorage; return Object.keys(d).redu
     c.back1(); c.forth1(); m.startOver(c); assert.equal(c.past.length, edits); assert.deepEqual(real(m), now);
     m.writeRoom(c); assert.deepEqual(real(mk(false, home)), now, 'what is saved are the two real rooms'); window.localStorage = disk();
     const to = m.homeOf(c, id); leaveHall(c, {}, to); assert.equal(c.state.room, to); assert(c.state.P[id] || c.state.box.includes(id)); if (c.state.room !== home) m.enter(c, {});
-    assert.deepEqual(real(m), now, 'both rooms are as they were'); assert.equal(c.state.q, '');
-    enterHall(c); assert.equal(Object.keys(c.state.P).length, 0, 'empty again'); leaveHall(c, {}, home); c.back1(); assert.deepEqual(real(m), was);
+    assert.deepEqual(real(m), now, 'both rooms are as they were'); assert.equal(c.state.q, 'jujutsu kaisen', 'what you called stays');
+    enterHall(c); assert.equal(Object.keys(c.state.P).length, 0, 'empty again'); assert.equal(c.state.q, '', 'the search is empty too'); leaveHall(c, {}, home); c.back1(); assert.deepEqual(real(m), was);
   }
   window.innerWidth = 1280; window.innerHeight = 848;
+  for (const to of ['lib', 'crypt']) { // what you called stays when you go to a room, until you clear it
+    const { c, search, walk, wipe } = mk(false, 'hall'); c.setState({ q: 'jujutsu', hs: search('jujutsu') }); walk(c, {}, null, to);
+    assert.equal(c.state.room, to); assert.equal(c.state.q, 'jujutsu'); assert.deepEqual(c.state.hs, search('jujutsu')); assert(c.state.hs.some((k) => c.state.P[k])); assert.equal(c.renderVals().hasQ, true);
+    wipe(c); assert.equal(c.state.q + c.state.hs.length, '0'); assert.equal(c.renderVals().hasQ, false); assert.equal(c.state.room, to);
+  }
   const m = mk(false, 'hall'); assert.equal(m.c.state.room, 'hall'); assert.equal(Object.keys(m.c.state.P).length, 0);
   const s = m.c.state; m.c.state = { ...s, q: 'jujutsu kaisen', hs: m.search('jujutsu kaisen') }; console.log('the third room: ' + m.hallLine(m.c)); console.log('empty at every visit, only what was found (' + shown + ' things shown), books by volume, figures below, nothing floats or covers, nothing changed afterwards');
 }
