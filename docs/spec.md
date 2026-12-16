@@ -57,6 +57,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 - Each device keeps its own data in IndexedDB (Dexie.js).
 - Sync goes through the owner's Dropbox App Folder: per-device change files, per-field latest-wins merge, photos stored by hash.
 - Pictures for the room (posters, stickers) are of two kinds, and both stay saved: the built-in ones ship with the app, the uploaded ones are kept in IndexedDB and synced by hash like item photos. Putting a poster or sticker in the box never deletes its picture. Uploads are part of the export.
+- If the rooms of prototype round 4 are built: one search covers every room and every type, and a wanted item with a kept place is never counted as owned (decision 74).
 - Fuzzy search is our own small, tested function.
 - Tests: Vitest, Testing Library, Playwright (desktop and phone sizes), and a fake Dropbox.
 

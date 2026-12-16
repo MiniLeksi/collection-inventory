@@ -16,7 +16,7 @@
    "y": 0,
    "w": 1280,
    "h": 848,
-   "title": "Laptop",
+   "title": "Laptop, the Library",
    "expand": "fill",
    "is_interactive": true
   },
@@ -27,10 +27,20 @@
    "h": 844,
    "title": "iPhone",
    "is_interactive": true
+  },
+  "Crypt.dc.html": {
+   "x": 0,
+   "y": 968,
+   "w": 1280,
+   "h": 848,
+   "title": "Laptop, the Crypt",
+   "expand": "fill",
+   "is_interactive": true
   }
  },
  "order": [
   "Main.dc.html",
+  "Crypt.dc.html",
   "Phone.dc.html"
  ],
  "notes": {},

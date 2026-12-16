@@ -40,9 +40,9 @@ const posters = (c) => onWall(c).filter((h) => !HANG[h.k].web).map(hangBox);
 
 // Everything a poster has to stay clear of. Worked out once, then used for many places.
 const wallBlocks = (c) => {
-  const P = c.state.P, bay = c.state.fu.bay, skip = new Set(c.state.hang.map((h) => h.id));
+  const P = c.state.P, skip = new Set(c.state.hang.map((h) => h.id));
   const solid = c.fixed().filter((o) => !skip.has(o.id));
-  const all = solid.concat([{ n: 'the window', x: 832 + bay, y: 86, w: 236, h: 354 }],
+  const all = solid.concat(shift([roomOf(c).hole], c.state.fu.bay),
     c.things(P).filter((r) => !c.board(r.k).c0));
   return { all };
 };
@@ -198,7 +198,7 @@ const readPicture = (c, label, max, then) => {
       URL.revokeObjectURL(url);
       const p = 'p' + Date.now();
       c.setState({ hp: { ...c.state.hp, [p]: /jpe?g$/.test(f.type) ? k.toDataURL('image/jpeg', 0.86) : k.toDataURL('image/webp', 0.9) } });
-      then(p, w / h);
+      then(p, w / h, k);
     };
     m.src = url;
   };
@@ -264,7 +264,7 @@ const nameTag = (c, kase, v) => {
   const right = Math.min(c.W(), ...all.filter((q) => q.x >= R - 1).map((q) => q.x)) - R;
   const left = kase.x - Math.max(0, ...all.filter((q) => q.x < kase.x).map((q) => q.x + geo(q).W));
   const taken = onWall(c).map(hangBox).concat(c.state.sh.map((b) => ({ x: b.x - 8, y: b.y - b.c, w: b.w + 16, h: b.c + 22 })),
-    [{ x: 832 + c.state.fu.bay, y: 86, w: 236, h: 384 }]);
+    shift([roomOf(c).hole], c.state.fu.bay).map((o) => ({ ...o, h: o.h + 30 })));
   let best = null;
   for (const [side, gap] of [['right', right], ['left', left]]) {
     const w = Math.min(gap * z - 14, 190), thin = w < 84, pw = thin ? 56 : w, h = (thin ? 190 : 84) / z;

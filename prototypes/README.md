@@ -60,11 +60,13 @@ The phone layouts were also looked at, and two problems were fixed: the bottom s
 
 ## Round 4: a gothic room of your own
 
-Round 3's shelf, taken further after feedback from Stefan: a dark gothic room where the books stand the way you put them. All text is in English. It has its own canvas: <https://claude.ai/artifact/Agwv13fuA9SuKDUdrnNr3y>. Sources are in [round-4/](round-4/); the 195 books are made-up sample data.
+Round 3's shelf, taken further after feedback from Stefan: a dark gothic room where the books stand the way you put them. All text is in English. It has its own canvas: <https://claude.ai/artifact/Agwv13fuA9SuKDUdrnNr3y>. Sources are in [round-4/](round-4/); the 195 books, 26 figures and 31 Funko Pops are made-up sample data.
 
 | Direction | Files | What you can do |
 |---|---|---|
-| J. Gothic room | `Main.dc.html` (laptop), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other. The iPhone is only a list and a search: "Do I have this book?" |
+| J. Gothic room | `Main.dc.html` (laptop, starts in the Library), `Crypt.dc.html` (the same page, starts in the Crypt), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other. The iPhone is only a list and a search: "Do I have this?" |
+
+There are two rooms: the **Library** for books and CDs, and the **Crypt** for action figures and Funko Pops. A gate at the end of the wall leads from one to the other.
 
 The rules it follows:
 
@@ -82,6 +84,11 @@ The rules it follows:
 - **The wall.** Posters hang where the wall is free. Cobwebs and the spider need something to hold on to: the side of a bookcase, the underside of a shelf or the sill, or the ceiling. They follow it when it moves. Dropped on bare wall, they go back.
 - **Stickers** go on a book, a jar, a poster, the chest, a shelf, a bookcase or the wall. They have a size in cm, shrink to fit, never hang over an edge, and lie down or turn with the thing they are on. On a book a sticker belongs to the spine or the cover, and you see it only when that side shows.
 - **Your own pictures** can be a poster or a sticker. In this prototype they last until the page closes; the real app keeps them (decision 73).
+- **Two rooms, one collection.** The search, the unpacking box and undo work across both. While you search, the name of the other room shows how many matches are there; Enter takes you to them. Anything can be carried over.
+- **Figures change pose** by changing to another real photo, and only if it fits in the spot. A Pop can be in its box or out of it. Boxed Pops can be stacked; nothing stands on a loose figure.
+- **Places for what you still want.** A wanted figure can stand there as a dark silhouette. It is not counted as yours. "Found it" lights it up.
+- **Furniture** can be wood, glass (with a light inside), stone or a coffin. A coffin has shorter shelves at the top and the foot, so it is refused when something would stick out. A plinth holds one big piece.
+- **A photo of your own figure** loses a plain background by itself. A busy background stays.
 - **The box takes everything**: drag it in, press Delete, or use the button. It keeps its size and picture. Close the box with its Close button, with Esc, or by clicking the box again.
 - **Keys.** Delete puts the selected thing in the box (a book asks first), arrows move it (Shift for tiny steps), Ctrl+Z undoes, Esc closes. They do nothing while you type.
 - **The haunting**: bats, smoke, dust, someone at the window, and sounds. Each has a switch under Decorate, and the bat button turns all of it off. Browsers allow sound only after the first click or key.
@@ -91,20 +98,26 @@ The cover pictures belong to their publishers, so they are **not** in this repo.
 
 The two wall pictures, `poster` and `him`, are not in this repo either; they are uploaded files on the canvas. Without them the frames show drawings. Anyone with the canvas link can see what is uploaded there. The HIM poster was made from "HIM Brasil 2014 5.jpg" by Will Mumu Silva, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), recoloured and cropped ([source](https://commons.wikimedia.org/wiki/File:HIM_Brasil_2014_5.jpg)), with the public-domain logo "Heartagram HIM logo.svg" by Ville Valo. The app shows the credit next to the poster.
 
-**This is a sketch, not the start of the app.** The canvas needs a single script, so `gen-room.py` joins the `.js` files into one. Do not copy them into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs` and `unit-extras.mjs` become its tests.
+The pictures of figures and Pops (`f1`, `f2`, `p1`, `b1`) belong to their makers: Max Factory, Good Smile Company and Funko. They are not in this repo. `sprites.json` only says where each one lies on its sheet; without the sheets you see plain shapes and drawn boxes. They came from Good Smile's product pages, hobbyDB, Cardboard Connection and pops.today.
+
+**This is a sketch, not the start of the app.** The canvas needs a single script, so `gen-room.py` joins the `.js` files into one. Do not copy them into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs`, `unit-extras.mjs` and `unit-rooms.mjs` become its tests.
 
 | File | What is in it |
 |---|---|
 | `logic.js` | The room: books, physics, bookcases, dragging |
 | `walls.js`, `webs.js`, `stickers.js` | Posters, cobwebs and the spider, stickers |
 | `box.js`, `keys.js`, `haunt.js` | The unpacking box, the keyboard, the haunting and its sounds |
-| `room.py`, `gothic.py` | Drawings |
-| `gen-room.py` | Layout; builds both boards |
+| `rooms.js`, `crypt.js` | The two rooms and the door; how the Crypt is furnished at the start |
+| `figures.js`, `sprites.json` | Figures and Pops, their poses, your own photos |
+| `furniture.js` | Wood, glass, stone, coffin, plinth |
+| `room.py`, `gothic.py`, `crypt.py` | Drawings |
+| `gen-room.py` | Layout; builds the three boards |
 
 To change it: edit one of these, then run `python3 gen-room.py . cover-urls.json` in `round-4/`.
 
 How it was checked:
 
+- `node unit-rooms.mjs`: both rooms, poses, kept places, search, the door, furniture, own photos, then 5,000 random steps (1,500 by default). Nothing lost, doubled, floating, covered, tipped, or sticking out of the coffin, which is measured on the outline that is drawn. Four rules were broken on purpose: three were caught; the fourth, a wider overhang, changed nothing the test could see in 1,500 steps.
 - `node unit-extras.mjs`: cobwebs, stickers, the box and the keyboard, then 8,000 random steps (2,000 by default). Nothing lost or doubled, no web without hold, no sticker over an edge. Two rules were broken on purpose, and the test failed both times. It also found a bug: a wall shelf was checked at its old place, so a raven on it could end up in front of a poster. Fixed. `check.mjs` holds the measuring that both tests share.
 - `node unit.mjs`: 3,000 random moves and 1,500 mouse drops. Nothing covered, floated, or moved on its own. Sizes, numerals, colours, piles across several books and small steps are tested too. So is the carpentry: 3,000 random changes to bookcases, shelves and dividers, mixed with normal moves, and measured against the wood as it is drawn.
 - `bench.js` measures frames per second, `stress.py` makes rooms of 500, 1,000 and 2,000 books. On one Linux computer, in Brave, in frames per second (60 is the most it can show):
@@ -119,6 +132,6 @@ How it was checked:
   Before this work, looking around ran at 27 and dragging at 29 with 195 books. The pictures were not the cause: the whole wall was worked out again on every mouse move. Now only the moving part changes.
 - `touch.js` on a phone-sized screen: the search answers, the series list and the missing list. No room is loaded there.
 
-The rooms of 500 to 2,000 books were measured before piles across several books and the smooth dragging were added; only the 195-book room was measured again. After bookcases became resizable, frames per second were not measured again. In the fourth version one step of dragging takes 0.7 ms of work (3 ms at worst) and letting go about 18 ms, with 195 books. One step of the width or height slider takes about 20 ms, also with 2,000 books.
+The rooms of 500 to 2,000 books were measured before piles across several books and the smooth dragging were added; only the 195-book room was measured again. After bookcases became resizable, frames per second were not measured again, also not with the second room. In the fourth version one step of dragging takes 0.7 ms of work (3 ms at worst) and letting go about 18 ms, with 195 books. One step of the width or height slider takes about 20 ms, also with 2,000 books.
 
 Not checked: a real iPhone, how the sounds sound (only that they play), and picking an upload through the real file window (the upload itself was tested with pictures made in the page).

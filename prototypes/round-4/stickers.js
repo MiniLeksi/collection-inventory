@@ -12,6 +12,10 @@ const sideOf = (i, o) => {
     const out = o.p === 'face', bw = out ? fw(i) : i.w;
     return { s: out ? 'cover' : 'spine', n: i.n + (out ? ', on the cover' : ', on the spine'), bw, bh: i.h, k: 1, fl: 1, th: (o.p === 'flat' ? -90 : o.a || 0) + (o.f ? 180 : 0), r: [0, 0, bw, i.h] };
   }
+  if (i.vs) { // a Pop in its box has a flat front. Nothing holds on a loose figure.
+    const q = viewOf(i, o);
+    return q.box ? { s: 'box', n: i.n + ', on the box', bw: q.w, bh: q.h, k: i.z || 1, fl: 1, th: 0, r: [0, 0, q.w, q.h] } : null;
+  }
   return SIDE[i.k] ? { s: '', n: i.n, bw: i.bw || i.w, bh: i.bh || i.h, k: i.z || 1, fl: o.f ? -1 : 1, th: 0, r: SIDE[i.k] } : null;
 };
 const board = (id, s, n, x, y, w, h, k = 1, reach = 0) => ({ id, s, n, bw: w / k, bh: h / k, k, fl: 1, th: 0, r: [0, 0, w / k, h / k], X: x + w / 2, Y: y + h / 2, reach });
@@ -19,11 +23,11 @@ const board = (id, s, n, x, y, w, h, k = 1, reach = 0) => ({ id, s, n, bw: w / k
 const boardsFor = (c) => {
   const s = c.state, bay = s.fu.bay;
   return s.hang.filter((h) => !HANG[h.k].web && !HANG[h.k].stick).map((h) => { const z = hangSizeOf(h); return board(h.id, '', HANG[h.k].n, h.x, h.y, z.w, z.h, h.z); })
-    .concat(s.sh.map((b) => board(b.id, '', 'Wall shelf', b.x - 8, b.y, b.w + 16, (b.t || 22) - 7, 1, 8)), [board('chest', '', 'Chest', 866 + bay, 730, 228, 70)],
-      s.cases.flatMap((q) => { const g = geo(q), u = g.up, y = 154 + u, half = g.W / 2 - 108; return [board(q.id, 'l', q.n, q.x + 25, y, 24, 654 - u, 1, 14), board(q.id, 'r', q.n, q.x + g.W - 49, y, 24, 654 - u, 1, 14)]
-        .concat(half > 130 ? [board(q.id, 'tl', q.n, q.x + 100, 118 + u, half - 100, 22, 1, 8), board(q.id, 'tr', q.n, q.x + g.W - half, 118 + u, half - 100, 22, 1, 8)] : []); }));
+    .concat(s.sh.map((b) => (b.k === 'plinth' ? board(b.id, '', 'Plinth', b.x + 8, b.y + 26, b.w - 16, 838 - b.y - 54) : board(b.id, '', 'Wall shelf', b.x - 8, b.y, b.w + 16, (b.t || 22) - 7, 1, 8))), shift(roomOf(c).flats, bay).map((f) => board(f.id, f.s || '', f.n, f.x, f.y, f.w, f.h)),
+      s.cases.filter((q) => q.k !== 'coffin').flatMap((q) => { const g = geo(q), u = g.up, y = 154 + u, half = g.W / 2 - 108; return [board(q.id, 'l', q.n, q.x + 25, y, 24, 654 - u, 1, 14), board(q.id, 'r', q.n, q.x + g.W - 49, y, 24, 654 - u, 1, 14)]
+        .concat(half > 130 && (q.k || 'wood') === 'wood' ? [board(q.id, 'tl', q.n, q.x + 100, 118 + u, half - 100, 22, 1, 8), board(q.id, 'tr', q.n, q.x + g.W - half, 118 + u, half - 100, 22, 1, 8)] : []); }));
 };
-const hostThere = (c, id) => { const s = c.state; return id === 'chest' || !!IT[id] || !!s.P[id] || s.box.includes(id) || [s.sh, s.cases, s.hang, s.kept.map((q) => q.v)].some((l) => l.some((q) => q.id === id)); };
+const hostThere = (c, id) => { const s = c.state; return roomOf(c).flats.some((f) => f.id === id) || !!IT[id] || !!s.P[id] || s.box.includes(id) || [s.sh, s.cases, s.hang, s.kept.map((q) => q.v)].some((l) => l.some((q) => q.id === id)); };
 const hostSide = (c, on, boards) => {
   const P = c.state.P;
   if (!P[on.id]) return (boards || boardsFor(c)).find((b) => b.id === on.id && b.s === on.s) || null;
@@ -81,7 +85,7 @@ const stickOn = (c, h, x, y, ang, o) => {
     const r = c.rect(P, id);
     if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
     const q = sideOf(item(id), P[id]);
-    if (!q) return { no: 'It does not hold on that. Try a book, a jar or something flat.' };
+    if (!q) return { no: 'It does not hold on that. Try a book, a jar, a Pop in its box or something flat.' };
     const me = { ...q, id, X: r.x + r.w / 2, Y: r.y + r.h / 2 }, p = into(me);
     if (p[0] < 0 || p[0] > q.bw || p[1] < 0 || p[1] > q.bh) continue;
     if (p[0] < q.r[0] - 8 || p[0] > q.r[0] + q.r[2] + 8 || p[1] < q.r[1] - 8 || p[1] > q.r[1] + q.r[3] + 8) return { no: 'It only holds on the smooth part of that.' };

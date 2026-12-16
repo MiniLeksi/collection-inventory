@@ -4,7 +4,7 @@ const keepHang = (c, h, say) => c.save({ hang: c.state.hang.filter((q) => q.id !
   say || 'It is in the unpacking box. Open the box to put it up again.');
 const keepShelf = (c, b) => {
   if (c.kids(c.state.P, b.id).length) { c.setState({ say: 'Take the things off it first.', undo: false }); return false; }
-  c.save({ sh: c.state.sh.filter((q) => q.id !== b.id), kept: c.state.kept.concat([{ t: 'shelf', v: b }]), sel: '' }, 'The shelf is in the unpacking box.');
+  c.save({ sh: c.state.sh.filter((q) => q.id !== b.id), kept: c.state.kept.concat([{ t: 'shelf', v: b }]), sel: '' }, (b.k ? 'The plinth' : 'The shelf') + ' is in the unpacking box.');
   return true;
 };
 const overBox = (c, w, e) => {
@@ -17,28 +17,31 @@ const litBox = (c, on) => {
 };
 
 // Free wall for a shelf: where it was, or else the nearest free strip to the middle of what you see
-const freeShelf = (c, b) => {
+// kind 'plinth': a column that stands on the floor, so only its place along the wall is free
+const freeShelf = (c, b, kind = b && b.k) => {
   const s = c.state, v = c.view(), m = (v.x0 + v.x1) / 2, W = c.W();
   if (b && !c.bump(s.sh.concat([b]), b.id)) return b;
   let best = null;
-  for (const w of b ? [b.w] : [300, 220]) {
+  const col = kind === 'plinth', base0 = col ? { k: kind } : {};
+  for (const w of b ? [b.w] : col ? [170, 130] : [300, 220]) {
     if (best) break;
-    for (let y = 640; y >= 200; y -= 20) {
+    for (let y = col ? (b ? b.y : 690) : 640; y >= 200; y -= col ? 1000 : 20) {
       for (let x = 20; x < W - w - 20; x += 20) {
         const far = Math.abs(x - m) + Math.abs(y - 440) / 2;
         if (best && far >= best.far) continue;
-        const a = { x: x - 8, y: y - 150, w: w + 16, h: 198 };
-        if ([{ x: 830 + s.fu.bay, y: 90, w: 240, h: 380 }].concat(c.fixed(), c.things(s.P)).some((o) => over(a, o))) continue;
-        best = { far, b: { ...b, x, y, w } };
+        const a = { x: x - 8, y: y - 150, w: w + 16, h: col ? 988 - y : 198 };
+        if (shift([roomOf(c).hole], s.fu.bay).concat(c.fixed(), c.things(s.P)).some((o) => over(a, o))) continue;
+        best = { far, b: { ...base0, ...b, x, y, w } };
       }
     }
   }
   return best && best.b;
 };
+const uid = (p) => p + Date.now() + '-' + Math.floor(Math.random() * 1e6); // the two rooms never use the same name
 const shelfNew = (c) => {
   const b = freeShelf(c), s = c.state;
   if (!b) { c.setState({ say: 'No free wall for another shelf. Move one, or add a bookcase.', undo: false }); return; }
-  const id = 'w' + (s.sh.length + 1) + '-' + Date.now();
+  const id = uid('w');
   c.save({ sh: s.sh.concat([{ ...b, id, c: 150, n: 'Wall shelf ' + (s.sh.length + 1) }]), sel: id, decor: false, far: false, cx: b.x + b.w / 2, cy: b.y }, 'The new shelf is up. Drag it anywhere that is free.');
 };
 
@@ -63,7 +66,7 @@ const keptView = (c) => c.state.kept.map(({ t, v }) => {
   const shelf = t === 'shelf', r = shelf ? { w: Math.min(190, v.w * 0.5), h: 22 } : hangSizeOf(v), k = Math.min(1, 104 / r.h, 190 / r.w);
   return {
     ...(shelf ? { vb: '0 0 1 1', href: '', cv: '', img: false, own: false, src: '' } : hangArt(c, v)), art: 'position:absolute;inset:0;width:100%;height:100%;overflow:visible',
-    n: shelf ? 'Wall shelf' : HANG[v.k].n, aria: 'Put it up again: ' + (shelf ? 'wall shelf' : HANG[v.k].n), go: () => { if (c.skip) { c.skip = false; return; } takeOut(c, v.id); },
+    n: shelf ? (v.k ? 'Plinth' : 'Wall shelf') : HANG[v.k].n, aria: 'Put it up again: ' + (shelf ? (v.k ? 'plinth' : 'wall shelf') : HANG[v.k].n), go: () => { if (c.skip) { c.skip = false; return; } takeOut(c, v.id); },
     pic: 'position:relative;display:block;width:' + (r.w * k).toFixed(1) + 'px;height:' + (r.h * k).toFixed(1) + 'px' + (shelf ? ';box-sizing:border-box;background:#50393b;border-bottom:7px solid #1c1416' : ''),
   };
 });

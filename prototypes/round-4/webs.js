@@ -3,17 +3,17 @@
 // h.at = {e: the edge it holds on to, d: how far along}
 const edgesOf = (c) => {
   const s = c.state, bay = s.fu.bay;
-  return [{ id: 'top', y: CEIL, a: 0, b: c.W(), n: 'the ceiling' }, { id: 'sill', y: 470, a: 842 + bay, b: 1058 + bay, n: 'the window sill' }]
-    .concat(s.sh.map((b) => ({ id: b.id, y: b.y + (b.t || 22), a: b.x - 8, b: b.x + b.w + 8, n: 'a wall shelf' })),
-      s.cases.flatMap((k) => { const g = geo(k), o = { a: 152 + g.up, b: 812, n: k.n }; return [{ ...o, id: k.id + ':l', x: k.x + 24, left: true }, { ...o, id: k.id + ':r', x: k.x + g.W - 24, left: false }]; }),
-      [{ id: 'win:l', x: 834 + bay, left: true, a: 214, b: 440, n: 'the window' }, { id: 'win:r', x: 1066 + bay, left: false, a: 214, b: 440, n: 'the window' }]);
+  return [{ id: 'top', y: CEIL, a: 0, b: c.W(), n: 'the ceiling' }]
+    .concat(s.sh.filter((b) => b.k !== 'plinth').map((b) => ({ id: b.id, y: b.y + (b.t || 22), a: b.x - 8, b: b.x + b.w + 8, n: 'a wall shelf' })),
+      s.cases.filter((k) => k.k !== 'coffin').flatMap((k) => { const g = geo(k), o = { a: 152 + g.up, b: 812, n: k.n }; return [{ ...o, id: k.id + ':l', x: k.x + 24, left: true }, { ...o, id: k.id + ':r', x: k.x + g.W - 24, left: false }]; }),
+      roomOf(c).edges.map((e) => (e.x == null ? { ...e, a: e.a + bay, b: e.b + bay } : { ...e, x: e.x + bay })));
 };
 // What a web may not grow over
 const webBlocks = (c) => {
-  const s = c.state, bay = s.fu.bay, k = c.crate();
+  const s = c.state, k = c.crate();
   return s.cases.map((q) => { const g = geo(q); return { n: 'the bookcase', x: q.x + 24, y: 112 + g.up, w: g.W - 48, h: 714 - g.up }; })
-    .concat(s.sh.map((b) => ({ n: 'a wall shelf', x: b.x - 8, y: b.y, w: b.w + 16, h: b.t || 22 })),
-      [{ n: 'the window', x: 834 + bay, y: 92, w: 232, h: 378 }, { n: 'the chest', x: 858 + bay, y: 702, w: 244, h: 110 }, { n: 'the unpacking box', x: k.x, y: k.y - 50, w: k.w, h: k.h + 50 }]);
+    .concat(s.sh.map((b) => ({ n: shelfName(b), x: b.x - 8, y: b.y, w: b.w + 16, h: deep(b) })),
+      shift(roomOf(c).webs, s.fu.bay), [{ n: 'the unpacking box', x: k.x, y: k.y - 50, w: k.w, h: k.h + 50 }]);
 };
 const webHit = (c, h, blocks, list) => {
   const r = hangBox(h);
@@ -62,10 +62,10 @@ const webGoes = (h, E) => {
 const websAlong = (c) => { const E = edgesOf(c); return c.state.hang.map((h) => (HANG[h.k].web ? webGoes(h, E) || h : h)); };
 // After a change of the wood: webs go along, and what has nothing to hold on to any more goes in the box
 const settleWall = (c, o) => c.as(o, () => {
-  const E = edgesOf(c), B = webBlocks(c), gone = [];
+  const E = edgesOf(c), B = webBlocks(c), gone = [], s0 = c.state;
   let list = websAlong(c);
   for (const h of list.slice()) {
-    if (h.on) { if (!hostThere(c, h.on.id)) { gone.push(h); list = list.filter((q) => q !== h); } continue; }
+    if (h.on) { if (!hostThere(c, h.on.id) || (s0.cases.some((q) => q.id === h.on.id) && !hostSide(c, h.on))) { gone.push(h); list = list.filter((q) => q !== h); } continue; }
     if (!HANG[h.k].web || (holdsOn(h, E) && !webHit(c, h, B, list))) continue;
     const n = webSpot(c, h, 90, { E, B, list });
     if (!n) gone.push(h);

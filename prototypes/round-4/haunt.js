@@ -1,7 +1,7 @@
 // The haunting: bats, smoke, dust, someone behind the window, and sounds. Every part can be turned off.
 // Nothing here redraws the room. The browser moves the few pieces itself, so it stays smooth with many books.
 const FX = { bats: true, guest: true, smoke: true, dust: true, sound: true };
-const FXN = { bats: 'Bats', guest: 'Someone at the window', smoke: 'Smoke', dust: 'Dust in the air', sound: 'Sounds' };
+const FXN = { bats: 'Bats', smoke: 'Smoke', sound: 'Sounds' }; // the other two have their own name in each room (rooms.js)
 const SMOKE = { candle: [23, 0, 1], trio: [48, 2, 1], cauldron: [44, 4, 3] }; // where it rises from, and how much
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
@@ -89,6 +89,16 @@ const Sound = {
     for (let k = 0.1; k < 2.4; k += 0.13) s.push([k, rnd(0.005, 0.07)]);
     this.noise(t, 2.7, s.concat([[2.6, 0]]), { type: 'bandpass', q: 3, f: [[0, 2100], [0.8, 3200], [1.5, 1800], [2.5, 2700]] });
   },
+  drip(t) {
+    [[0, 1180], [0.9, 1420], [2.3, 1090]].forEach(([s, f]) => this.tone(t + s + rnd(0, 0.2), 0.34, 'sine', [[0, f], [0.03, f * 0.62], [0.3, f * 0.7]], [[0.004, 0.12], [0.08, 0.035], [0.32, 0]]));
+  },
+  scrape(t) { // stone on stone
+    this.noise(t, 2.2, [[0.2, 0.12], [0.7, 0.05], [1.1, 0.14], [1.9, 0.07], [2.15, 0]], { type: 'bandpass', q: 2, f: [[0, 260], [0.7, 190], [1.2, 340], [2.1, 170]] });
+    this.tone(t + 0.1, 1.9, 'triangle', [[0, 48], [1, 42], [1.8, 55]], [[0.3, 0.16], [1.4, 0.1], [1.85, 0]]);
+  },
+  hum(t) {
+    [[73, 0.09], [110, 0.05], [147, 0.025]].forEach(([f, v], k) => this.tone(t, 6, 'sine', [[0, f], [3, f * 1.012], [6, f]], [[1.8 + k * 0.2, v], [4, v * 0.7], [5.9, 0]]));
+  },
   flap(t) {
     for (let k = 0; k < 14; k++) this.noise(t + k * 0.16, 0.09, [[0.02, 0.07 * Math.sin((k + 1) / 15 * Math.PI)], [0.08, 0]], { type: 'lowpass', f: [[0, 700]] });
     [0.5, 0.62, 1.3].forEach((s) => this.tone(t + s, 0.07, 'sine', [[0, 5200], [0.05, 6900]], [[0.01, 0.018], [0.06, 0]]));
@@ -129,9 +139,9 @@ const Haunt = {
   show(c, what) {
     if (what === 'bats') return this.bats(c);
     if (what === 'guest') return this.guest(c);
-    return this.say(c, pick(['wind', 'creak', 'owl', 'bell', 'whisper']));
+    return this.say(c, pick(roomOf(c).noises));
   },
-  inView(c) { const v = c.view(), x = 950 + c.state.fu.bay; return x > v.x0 + 40 && x < v.x1 - 40; },
+  inView(c) { const v = c.view(), x = roomOf(c).look[0] + c.state.fu.bay; return x > v.x0 + 40 && x < v.x1 - 40; },
   clear(c, k) {
     if (typeof document === 'undefined') return;
     const q = { bats: '[data-bat]', guest: '[data-guest]' }[k];
@@ -166,7 +176,7 @@ const Haunt = {
     if (this.who) return false;
     const l = [...document.querySelectorAll('[data-guest]')], e = name ? l.find((g) => g.dataset.guest === name) : pick(l);
     if (!e) return false;
-    const eyes = e.dataset.guest === 'eyes', T = eyes ? 5200 : 7600, down = 'translate(0px,230px)', up = 'translate(0px,0px)';
+    const eyes = e.dataset.guest === 'eyes', T = eyes ? 5200 : 7600, down = 'translate(0px,' + (e.dataset.rise || 230) + 'px)', up = 'translate(0px,0px)';
     e.style.visibility = 'visible';
     const go = e.animate(eyes
       ? [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
@@ -175,6 +185,7 @@ const Haunt = {
     this.who = { e, go };
     const look = e.querySelector('[data-pupils]');
     if (look) look.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-3px,0)', offset: 0.5 }, { transform: 'translate(3px,1px)', offset: 0.68 }, { transform: 'translate(0,0)', offset: 0.8 }], { duration: T, easing: 'steps(3)' });
+    if (c.state.room === 'crypt') this.say(c, 'scrape');
     if (!eyes) c.hk = setTimeout(() => this.knock(c, e), T * 0.28);
     go.onfinish = () => this.gone(e, go);
     return true;
@@ -193,7 +204,7 @@ const Haunt = {
     if (!w) { this.guest(c); return; }
     clearTimeout(c.hk);
     this.who = null;
-    const flee = w.e.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(0,260px)' }], { duration: 260, easing: 'ease-in', fill: 'both' });
+    const flee = w.e.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(0,' + (w.e.dataset.rise || 260) + 'px)' }], { duration: 260, easing: 'ease-in', fill: 'both' });
     flee.onfinish = () => { flee.cancel(); w.go.onfinish = null; this.gone(w.e, w.go); };
     if (this.on(c, 'bats')) this.bats(c);
   },
@@ -229,14 +240,13 @@ const setFx = (c, fx) => {
 const hauntView = (c, ids, a, b) => {
   const s = c.state, all = Object.keys(FX), any = all.some((k) => s.fx[k]);
   return {
-    dustOn: s.fx.dust, dust: DUST, puffs: puffs(c, ids, a, b), calmed: any ? 'false' : 'true', any, calm: !any,
+    dustOn: s.fx.dust && s.room === 'lib', dust: DUST, puffs: puffs(c, ids, a, b), calmed: any ? 'false' : 'true', any, calm: !any,
     calmT: any ? 'Calm the room: turn off everything that moves or makes a sound' : 'Wake the room: bats, smoke, sounds and visitors',
     calmGo: () => setFx(c, Object.fromEntries(all.map((k) => [k, !any]))),
-    fxs: all.map((k) => ({ n: FXN[k], on: s.fx[k], go: () => setFx(c, { ...s.fx, [k]: !s.fx[k] }) })),
+    fxs: all.map((k) => ({ n: FXN[k] || roomOf(c).fx[k], on: s.fx[k], go: () => setFx(c, { ...s.fx, [k]: !s.fx[k] }) })),
     batNow: () => { if (typeof document !== 'undefined') Haunt.bats(c); },
-    guestNow: () => { c.setState({ far: false, cx: 950 + s.fu.bay, cy: 300, live: false }); clearTimeout(c.hk2); c.hk2 = setTimeout(() => Haunt.guest(c), 900); },
+    guestNow: () => { c.setState({ far: false, cx: roomOf(c).look[0] + s.fu.bay, cy: roomOf(c).look[1], live: false }); clearTimeout(c.hk2); c.hk2 = setTimeout(() => Haunt.guest(c), 900); },
     soundNow: () => { Sound.wake(); setTimeout(() => Haunt.show(c, 'noise'), 60); },
     poke: () => { if (c.skip || c.moved) { c.skip = false; return; } if (!s.far) Haunt.poke(c); },
-    glass: 'position:absolute;padding:0;border:0;background:none;cursor:' + (s.far ? 'zoom-in' : 'pointer') + ';left:' + (850 + s.fu.bay) + 'px;top:112px;width:202px;height:328px;border-radius:100px 100px 0 0;touch-action:none',
   };
 };

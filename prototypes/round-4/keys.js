@@ -3,11 +3,12 @@ const ask = (c, ids) => c.setState({ ask: ids, say: '', undo: false });
 // Take away what is selected. Only things from the collection ask first; everything can be taken back with Undo.
 const takeAway = (c) => {
   const s = c.state, id = s.sel;
-  if (!id) { if (s.pick.some((k) => s.P[k])) ask(c, s.pick.filter((k) => s.P[k])); return; }
+  if (!id) { // several at once
+    if (s.pick.some((k) => s.P[k])) ask(c, s.pick.filter((k) => s.P[k])); return; }
   const h = s.hang.find((q) => q.id === id), b = s.sh.find((q) => q.id === id);
   if (h) { keepHang(c, h); return; }
   if (b) { keepShelf(c, b); return; }
-  if (s.P[id]) { IT[id] || c.tower(s.P, id).some((k) => IT[k]) ? ask(c, [id]) : c.pack([id]); return; }
+  if (s.P[id]) { c.tower(s.P, id).some((k) => IT[k] && c.stat(k) === 'own') ? ask(c, [id]) : c.pack([id]); return; }
   if (s.box.includes(id)) { c.setState({ say: 'It is in the unpacking box already.', undo: false }); return; }
   if (c.kase(id)) { caseDown(c, id); return; }
   const w = c.timber(id);
@@ -17,7 +18,7 @@ const caseDown = (c, id) => {
   const s = c.state, no = (say) => c.setState({ say, undo: false });
   if (s.cases.length < 2) { no('One bookcase has to stay.'); return; }
   if (c.boards().some((b) => b.c0 === id && c.kids(s.P, b.id).length)) { no('Take the things off it first.'); return; }
-  c.save({ cases: s.cases.filter((b) => b.id !== id), sel: '' }, 'The bookcase is gone.');
+  c.save({ cases: s.cases.filter((b) => b.id !== id), sel: '' }, 'It is gone.');
 };
 const askText = (c, ids) => {
   const up = new Set(ids.flatMap((k) => c.tower(c.state.P, k))), more = up.size - ids.length;
@@ -25,6 +26,7 @@ const askText = (c, ids) => {
 };
 
 const shelfStep = (c, b, dx, dy) => {
+  if (b.k === 'plinth') dy = 0;
   const sh = c.state.sh.map((q) => (q.id === b.id ? { ...q, x: q.x + dx, y: q.y + dy } : q)), n = sh.find((q) => q.id === b.id);
   const why = n.x < 10 || n.x + n.w > c.W() - 10 ? 'the end of the wall' : n.y > 700 ? 'the floor' : n.y < CEIL + 80 ? 'the ceiling' : c.bump(sh, b.id);
   if (why) c.setState({ say: 'It touches ' + why + '.', undo: false });
@@ -59,6 +61,7 @@ const onKey = (c, e) => {
   const ctrl = e.ctrlKey || e.metaKey, done = () => { e.preventDefault(); e.stopPropagation(); };
   if (Haunt.on(c, 'sound')) Sound.wake();
   if (e.key === 'Escape') { if (escape(c)) done(); return; }
+  if (e.key === 'Enter' && t.dataset && t.dataset.find) { done(); hop(c); return; }
   if (typing || c.state.ask || c.d) return;
   if (ctrl) { if (!e.shiftKey && e.key.toLowerCase() === 'z' && c.past.length) { done(); c.back1(); } return; }
   if (e.key === 'Delete' || e.key === 'Backspace') { done(); takeAway(c); return; }
