@@ -146,6 +146,7 @@ function localSize() { const d = window.localStorage; return Object.keys(d).redu
     wipe(c); assert.equal(c.state.q + c.state.hs.length, '0'); assert.equal(c.renderVals().hasQ, false); assert.equal(c.state.room, to);
   }
   const m = mk(false, 'hall'); assert.equal(m.c.state.room, 'hall'); assert.equal(Object.keys(m.c.state.P).length, 0);
+  m.c.state = { ...m.c.state, q: 'radiohead', hs: m.search('radiohead') }; assert.equal(m.hallLine(m.c), 'You have 1 CD. Nothing is missing.');
   const s = m.c.state; m.c.state = { ...s, q: 'jujutsu kaisen', hs: m.search('jujutsu kaisen') }; console.log('the third room: ' + m.hallLine(m.c)); console.log('empty at every visit, only what was found (' + shown + ' things shown), books by volume, figures below, nothing floats or covers, nothing changed afterwards');
 }
 // ---- pictures on the buttons

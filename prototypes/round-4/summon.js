@@ -112,9 +112,9 @@ const hallLine = (c) => {
   const s = c.state, hs = s.hs, own = (k) => c.stat(k) === 'own';
   if (!s.q.trim()) return 'Empty. Call a name and it appears.';
   if (!hs.length) return 'Nothing like that in any room.';
-  const bk = hs.filter((k) => IT[k].k === 'book'), set = new Set(bk.map((k) => IT[k].s || '')), one = set.size === 1 && !set.has(''), mine = bk.filter(own), no = bk.filter((k) => !own(k)), o = [];
+  const cd = (k) => IT[k].kind === 'CD', bk = hs.filter((k) => IT[k].k === 'book' && !cd(k)), set = new Set(bk.map((k) => IT[k].s || '')), one = set.size === 1 && !set.has(''), mine = bk.filter(own), no = bk.filter((k) => !own(k)), o = [];
   if (bk.length) o.push(one && no.length ? mine.length + ' of ' + tally(bk.length, 'volume', 'volumes') : tally(mine.length, one ? 'volume' : 'book', one ? 'volumes' : 'books'));
-  for (const [k, a, b] of [['fig', 'figure', 'figures'], ['pop', 'Pop', 'Pops']]) { const l = hs.filter((q) => IT[q].k === k); if (l.length) o.push(tally(l.filter(own).length, a, b)); }
+  for (const [f, a, b] of [[cd, 'CD', 'CDs'], [(k) => IT[k].k === 'fig', 'figure', 'figures'], [(k) => IT[k].k === 'pop', 'Pop', 'Pops']]) { const l = hs.filter(f); if (l.length) o.push(tally(l.filter(own).length, a, b)); }
   const miss = hs.filter((k) => !own(k)), gone = one && no.length ? ['volume' + (no.length > 1 ? 's ' : ' ') + runs(no.map((k) => IT[k].v))] : no.map((k) => IT[k].n);
   const rest = gone.concat(miss.filter((k) => IT[k].vs).map((k) => IT[k].t + ' (' + KIND[IT[k].k] + ')'));
   return 'You have ' + some(o) + '.' + (!miss.length ? ' Nothing is missing.' : ' Missing: ' + (rest.length > 4 ? miss.length + ' things' : rest.join('; ')) + '.');
@@ -139,7 +139,7 @@ const hallView = (c, v, V) => {
       return { ...t, aria: IT[id].n + '. ' + (own ? 'You have it. ' : 'You do not have it. ') + placeOf(c, id), stk: t.stk.map((h) => ({ ...h, style: h.style + ';pointer-events:none' })),
         style: t.style.replace('cursor:grab', 'cursor:pointer') + (own || IT[id].vs ? '' : 'filter:grayscale(1);opacity:.5;outline:3px dashed #fff;outline-offset:-3px;') + (live ? 'animation:conjure' + tw + ' .5s cubic-bezier(.2,.8,.3,1) ' + (260 + j * gap).toFixed(0) + 'ms backwards;' : '') };
     }),
-    asking2: !full, askH: q ? 'Nothing called “' + q + '”' : 'Call a name', askP: q ? 'You do not own it, and it is not on your list. Check the spelling once.' : 'A title, a person, a maker or a number. All you have of it appears here, books by volume. When you leave, it is gone again, and nothing has moved.',
+    asking2: !full, askH: q ? 'Nothing called “' + q + '”' : 'Call a name', askP: q ? 'You do not own it, and it is not on your list. Check the spelling once.' : 'A manga, a book or its author, an artist or an album, a character or where they are from. All you have of it appears here, books by volume. When you leave, it is gone again, and nothing has moved.',
     calls: CALLS().map((n) => ({ n, go: () => call(c, n) })),
     stepL: () => c.setState({ cx: Math.max(0, (v.x0 + v.x1) / 2 - 500), live: false }), stepR: () => c.setState({ cx: Math.min(W, (v.x0 + v.x1) / 2 + 500), live: false }), arrowR: V.arrowR.replace(/right:\d+px/, 'right:0px'),
     away: false, kept1: false, elsewhere: !!s.sel && !!homeOf(c, s.sel), goThere: () => goTo(c, s.sel),

@@ -110,7 +110,7 @@ console.log('start: ' + ALL.filter((k) => IT[k].k === 'fig').length + ' figures,
 // ---- searching and walking
 {
   const find = (q) => { c.find(q); clearTimeout(c.t); return c.state.hs; };
-  assert.deepEqual(find('2437'), ['p_yogo']); assert.deepEqual(find('pop 217'), ['p_ryuk']); assert(find('gojo').includes('f_gojo') && find('gojo').includes('p_yogo'));
+  assert.deepEqual(find('2437').concat(find('pop 217')), [], 'the number on the box is not a name'); assert(find('gojo').includes('f_gojo') && find('gojo').includes('p_yogo'));
   const b = find('berserk'); assert(b.includes('ber3') && b.includes('f_guts'), 'one search finds the manga and the figure');
   m.hop(c); assert.equal(c.state.room, 'lib', 'Enter goes to the other room'); assert.equal(c.state.q, 'berserk', 'and keeps the question'); reset();
   swap(); assert.equal(c.state.room, 'lib'); assert.deepEqual(bad(), []); swap(); assert.equal(c.state.P, S0.P, 'nothing changed by walking'); reset();
@@ -135,6 +135,16 @@ console.log('start: ' + ALL.filter((k) => IT[k].k === 'fig').length + ' figures,
   p = make((x, y) => [(x * 37 + y * 91) % 256, (x * 73 + y * 11) % 256, (x * 5 + y * 53) % 256, 255]); r = cutOut(p); assert(!r.cut && r.w === W && p.data[3] === 255, 'a busy photo stays as it is');
   p = make((x, y) => (body(x, y) ? (x > 26 && x < 34 && y > 30 && y < 40 ? [226, 225, 222, 255] : [90, 20, 30, 255]) : [226, 225, 222, 255])); cutOut(p); assert.equal(p.data[(35 * W + 30) * 4 + 3], 255, 'a white shirt is not a hole');
   console.log('photos: plain backgrounds go, busy ones stay');
+}
+
+// ---- what each kind of thing is found by
+{
+  const { search, IT, ALL } = mk(false), kinds = (q) => [...new Set(search(q).map((k) => IT[k].kind))].sort().join(), has = (q, id) => search(q).includes(id);
+  assert.equal(kinds('jujutsu kaisen'), 'Figure,Funko Pop,Manga'); assert.equal(kinds('jujutsu kaizen'), 'Figure,Funko Pop,Manga', 'with a typing mistake'); // manga by name, figures and Pops by the series
+  for (const k of ALL) { const i = IT[k]; if (i.vs) assert(has(i.t, k) && has(i.from, k), k); else if (i.s) assert(has(i.t, k)); else assert(has(i.n, k) && has(i.by, k), k); } // a book: title and author; a CD: album and artist; a figure or a Pop: character and series
+  assert.deepEqual(search('jujutsu 7'), ['jjk7']); assert.equal(search('7').filter((k) => IT[k].s).length, 0, 'a number alone is not a name');
+  for (const q of ['Gege Akutami', 'Kentaro Miura', 'Max Factory', 'figma', 'Funko', 'manga', '217']) assert.deepEqual(search(q), [], q + ' is not a name');
+  console.log('found by name, author, artist, character and series, and by nothing else');
 }
 
 // ---- room for 150 figures, next to everything that is there at the start

@@ -87,6 +87,7 @@ The rules it follows:
 - **Everything is saved by itself**, in your browser, a moment after each change. The last 100 edits are saved too: Undo and Redo (the two arrows at the top, or Ctrl+Z and Ctrl+Y) still work after you close the page. "Start over" under Decorate puts both rooms back as they were at the beginning, and can be undone. Another browser or computer has its own copy.
 - **Summoning is empty every time you open it.** Type a name and everything of that name, from both rooms and the box, appears on one bookcase: books by volume, then figures and Pops. What you miss has a dim place. Click something to see where it really stands and to go there. Nothing in this room can be moved, and nothing is saved.
 - **The search comes with you.** Go from Summoning to a room and what you searched for glows there. Clear, next to the search field, brings the normal view back.
+- **What you can search for:** a manga by its name (with a number for one volume), a book by title or author, a CD by album or artist, a figure or Pop by character or series.
 - **The Crypt has room for 150 figures.** The two tall cabinets at the end of the wall are nearly empty, so you can fill them yourself.
 - **Buttons show what you get.** Everything you can add has its picture on the button, with the name below.
 - **Two rooms, one collection.** The search, the unpacking box and undo work across both. While you search, the name of the other room shows how many matches are there; Enter takes you to them. Anything can be carried over.

@@ -73,7 +73,10 @@ return {P,box:BOX}};
 const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
 const words=(t)=>t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const near=(w,x)=>x.startsWith(w)||(w.length>3&&(lev(w,x)<=Math.floor(w.length/4)||lev(w,x.slice(0,w.length))<=Math.floor(w.length/4)));
-const WD={};const hit=(i,q)=>{const h=WD[i.id]||(WD[i.id]=words(i.n+' '+i.by+' '+i.kind+' '+((i.s&&S[i.s].k)||(i.from&&(Object.values(S).find((o)=>o.n===i.from)||{}).k)||'')));return q.every((w)=>/^\d+$/.test(w)?i.v===+w||i.no===+w||(i.k==='fig'&&h.includes(w)):h.some((x)=>near(w,x)))};
+// What each kind of thing is found by: a manga by its name, a book by title and author, a CD by album and artist,
+// a figure or a Pop by the character and the anime, manga or game. Short names (jjk) count as names. A number only picks the volume of a manga you named.
+const namesOf=(i)=>{const f=i.s?S[i.s]:i.from?Object.values(S).find((o)=>o.n===i.from)||{n:i.from}:null;return (i.s?'':i.vs?i.t+' ':i.n+' '+i.by+' ')+(f?f.n+' '+(f.k||''):'')};
+const WD={};const hit=(i,q)=>{const h=WD[i.id]||(WD[i.id]=words(namesOf(i))),vol=i.s&&q.some((w)=>!/^\d+$/.test(w));return q.every((w)=>/^\d+$/.test(w)?h.includes(w)||(vol&&i.v===+w):h.some((x)=>near(w,x)))};
 const search=(q)=>{const w=words(q);return w.length?ALL.filter((k)=>hit(IT[k],w)):[]};
 const runs=(a)=>{const o=[];a.forEach((v)=>{const l=o[o.length-1];if(l&&l[1]===v-1)l[1]=v;else o.push([v,v])});return o.map((r)=>r[0]===r[1]?r[0]:r[0]+' to '+r[1]).join(', ')};
 const GLIDE='transform .85s cubic-bezier(.45,0,.15,1)';

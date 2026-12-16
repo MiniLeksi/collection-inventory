@@ -318,7 +318,7 @@ input[type=range]{width:100%;height:30px;margin:0;accent-color:#d8cdb8}
 </div></sc-if>
 <sc-if value="{{phone}}" hint-placeholder-val="{{ false }}">
 <div data-page="1" style="{{phPage}}">
-<header style="{{phHead}}"><label style="display: block"><span style="font-family: Grenze, Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.2">Do I have this?</span><span style="display: flex; gap: 8px; margin-top: 6px"><input type="search" aria-label="Do I have this?" value="{{q}}" onChange="{{type}}" placeholder="Title, name or number" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" style="flex: 1; min-width: 0; height: 54px; box-sizing: border-box; padding: 0 14px; border: 0; border-bottom: 2px solid #d8cdb8; border-radius: 0; background: #1f1a1d; font-size: 20px; -webkit-appearance: none"><sc-if value="{{asked}}" hint-placeholder-val="{{ false }}">
+<header style="{{phHead}}"><label style="display: block"><span style="font-family: Grenze, Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.2">Do I have this?</span><span style="display: flex; gap: 8px; margin-top: 6px"><input type="search" aria-label="Do I have this?" value="{{q}}" onChange="{{type}}" placeholder="Title, author, artist, character" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" style="flex: 1; min-width: 0; height: 54px; box-sizing: border-box; padding: 0 14px; border: 0; border-bottom: 2px solid #d8cdb8; border-radius: 0; background: #1f1a1d; font-size: 20px; -webkit-appearance: none"><sc-if value="{{asked}}" hint-placeholder-val="{{ false }}">
 <button type="button" onClick="{{clear}}" style="min-height: 46px; padding: 0 12px; border: 1px solid #5f555a; background: transparent; font-size: 17px; font-weight: 700; min-height: 54px">Clear</button>
 </sc-if></span></label></header>
 <sc-if value="{{asked}}" hint-placeholder-val="{{ false }}">
@@ -2092,9 +2092,9 @@ const hallLine = (c) => {
   const s = c.state, hs = s.hs, own = (k) => c.stat(k) === 'own';
   if (!s.q.trim()) return 'Empty. Call a name and it appears.';
   if (!hs.length) return 'Nothing like that in any room.';
-  const bk = hs.filter((k) => IT[k].k === 'book'), set = new Set(bk.map((k) => IT[k].s || '')), one = set.size === 1 && !set.has(''), mine = bk.filter(own), no = bk.filter((k) => !own(k)), o = [];
+  const cd = (k) => IT[k].kind === 'CD', bk = hs.filter((k) => IT[k].k === 'book' && !cd(k)), set = new Set(bk.map((k) => IT[k].s || '')), one = set.size === 1 && !set.has(''), mine = bk.filter(own), no = bk.filter((k) => !own(k)), o = [];
   if (bk.length) o.push(one && no.length ? mine.length + ' of ' + tally(bk.length, 'volume', 'volumes') : tally(mine.length, one ? 'volume' : 'book', one ? 'volumes' : 'books'));
-  for (const [k, a, b] of [['fig', 'figure', 'figures'], ['pop', 'Pop', 'Pops']]) { const l = hs.filter((q) => IT[q].k === k); if (l.length) o.push(tally(l.filter(own).length, a, b)); }
+  for (const [f, a, b] of [[cd, 'CD', 'CDs'], [(k) => IT[k].k === 'fig', 'figure', 'figures'], [(k) => IT[k].k === 'pop', 'Pop', 'Pops']]) { const l = hs.filter(f); if (l.length) o.push(tally(l.filter(own).length, a, b)); }
   const miss = hs.filter((k) => !own(k)), gone = one && no.length ? ['volume' + (no.length > 1 ? 's ' : ' ') + runs(no.map((k) => IT[k].v))] : no.map((k) => IT[k].n);
   const rest = gone.concat(miss.filter((k) => IT[k].vs).map((k) => IT[k].t + ' (' + KIND[IT[k].k] + ')'));
   return 'You have ' + some(o) + '.' + (!miss.length ? ' Nothing is missing.' : ' Missing: ' + (rest.length > 4 ? miss.length + ' things' : rest.join('; ')) + '.');
@@ -2119,7 +2119,7 @@ const hallView = (c, v, V) => {
       return { ...t, aria: IT[id].n + '. ' + (own ? 'You have it. ' : 'You do not have it. ') + placeOf(c, id), stk: t.stk.map((h) => ({ ...h, style: h.style + ';pointer-events:none' })),
         style: t.style.replace('cursor:grab', 'cursor:pointer') + (own || IT[id].vs ? '' : 'filter:grayscale(1);opacity:.5;outline:3px dashed #fff;outline-offset:-3px;') + (live ? 'animation:conjure' + tw + ' .5s cubic-bezier(.2,.8,.3,1) ' + (260 + j * gap).toFixed(0) + 'ms backwards;' : '') };
     }),
-    asking2: !full, askH: q ? 'Nothing called “' + q + '”' : 'Call a name', askP: q ? 'You do not own it, and it is not on your list. Check the spelling once.' : 'A title, a person, a maker or a number. All you have of it appears here, books by volume. When you leave, it is gone again, and nothing has moved.',
+    asking2: !full, askH: q ? 'Nothing called “' + q + '”' : 'Call a name', askP: q ? 'You do not own it, and it is not on your list. Check the spelling once.' : 'A manga, a book or its author, an artist or an album, a character or where they are from. All you have of it appears here, books by volume. When you leave, it is gone again, and nothing has moved.',
     calls: CALLS().map((n) => ({ n, go: () => call(c, n) })),
     stepL: () => c.setState({ cx: Math.max(0, (v.x0 + v.x1) / 2 - 500), live: false }), stepR: () => c.setState({ cx: Math.min(W, (v.x0 + v.x1) / 2 + 500), live: false }), arrowR: V.arrowR.replace(/right:\d+px/, 'right:0px'),
     away: false, kept1: false, elsewhere: !!s.sel && !!homeOf(c, s.sel), goThere: () => goTo(c, s.sel),
@@ -2223,7 +2223,10 @@ return {P,box:BOX}};
 const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
 const words=(t)=>t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const near=(w,x)=>x.startsWith(w)||(w.length>3&&(lev(w,x)<=Math.floor(w.length/4)||lev(w,x.slice(0,w.length))<=Math.floor(w.length/4)));
-const WD={};const hit=(i,q)=>{const h=WD[i.id]||(WD[i.id]=words(i.n+' '+i.by+' '+i.kind+' '+((i.s&&S[i.s].k)||(i.from&&(Object.values(S).find((o)=>o.n===i.from)||{}).k)||'')));return q.every((w)=>/^\d+$/.test(w)?i.v===+w||i.no===+w||(i.k==='fig'&&h.includes(w)):h.some((x)=>near(w,x)))};
+// What each kind of thing is found by: a manga by its name, a book by title and author, a CD by album and artist,
+// a figure or a Pop by the character and the anime, manga or game. Short names (jjk) count as names. A number only picks the volume of a manga you named.
+const namesOf=(i)=>{const f=i.s?S[i.s]:i.from?Object.values(S).find((o)=>o.n===i.from)||{n:i.from}:null;return (i.s?'':i.vs?i.t+' ':i.n+' '+i.by+' ')+(f?f.n+' '+(f.k||''):'')};
+const WD={};const hit=(i,q)=>{const h=WD[i.id]||(WD[i.id]=words(namesOf(i))),vol=i.s&&q.some((w)=>!/^\d+$/.test(w));return q.every((w)=>/^\d+$/.test(w)?h.includes(w)||(vol&&i.v===+w):h.some((x)=>near(w,x)))};
 const search=(q)=>{const w=words(q);return w.length?ALL.filter((k)=>hit(IT[k],w)):[]};
 const runs=(a)=>{const o=[];a.forEach((v)=>{const l=o[o.length-1];if(l&&l[1]===v-1)l[1]=v;else o.push([v,v])});return o.map((r)=>r[0]===r[1]?r[0]:r[0]+' to '+r[1]).join(', ')};
 const GLIDE='transform .85s cubic-bezier(.45,0,.15,1)';

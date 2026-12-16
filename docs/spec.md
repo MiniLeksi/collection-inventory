@@ -60,6 +60,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 - If the rooms of prototype round 4 are built: one search covers every room and every type, and a wanted item with a kept place is never counted as owned (decision 74).
 - If the rooms are built, every change in them is saved by itself, and the last 100 edits can be undone and redone (`Ctrl+Z`, `Ctrl+Y`), also after closing the app (decision 76).
 - If the rooms are built, the search room starts empty at every visit and only shows: it never moves, changes or saves anything (decision 77).
+- If the rooms are built, search looks only at names: manga by name (and volume number), books by title and author, CDs by album and artist, figures and Pops by character and series (decision 80).
 - Fuzzy search is our own small, tested function.
 - Tests: Vitest, Testing Library, Playwright (desktop and phone sizes), and a fake Dropbox.
 
