@@ -50,3 +50,5 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Pocket Check | The product direction: the phone can check "do I own this?" in a shop (ADR 0001) |
 | Diátaxis | The way the docs are sorted: how-to guides (do a task), reference (look something up), explanation (why), tutorials (learn by doing). See `docs/README.md`. |
 | Maskable icon | An app icon whose picture stays inside the middle 80% circle, so a phone may crop it round or rounded without cutting anything off. |
+| Nevermore | The app's name since 2026-12-17 (decision 108); before that, Shelf. Some inside names still say shelf and must stay (see the handoff). |
+| Slice | One thin piece of the app built, tested and published on its own; the plan lists them in order. |

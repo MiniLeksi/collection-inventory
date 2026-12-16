@@ -378,9 +378,9 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
         <nav className="sidebar" aria-label="Collection types">
           <div className="sidebar__brand">
             <h1 className="brand">
-              Shelf<span className="brand__dot">.</span>
+              Nevermore
             </h1>
-            <p className="tagline">Everything you own, so you never buy it twice.</p>
+            <p className="tagline">Never buy the same thing twice.</p>
             <SyncStatus controller={sync} onOpenSettings={() => setView({ kind: 'settings' })} />
           </div>
           <ul className="tabs">

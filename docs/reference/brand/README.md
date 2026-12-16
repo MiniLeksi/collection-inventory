@@ -1,6 +1,6 @@
 # Brand: icon and banners
 
-Approved by Stefan on 2026-12-17 (decisions 104 and 107). The real app still uses `public/icon.svg` until the icon slice is built.
+Approved by Stefan on 2026-12-17 (decisions 104, 107 and 108). The app is called **Nevermore**. The icon is in the app (`public/icon.png`, every size made from it at build time), and `banner-nevermore.png` is the logo at the top of the README. ChatGPT also drew a logo set with lettering; Stefan preferred this banner, so that set is not used.
 
 ## The icon
 
@@ -18,7 +18,7 @@ How it was made: ChatGPT, from a prompt that explained the app (no names or pers
 
 ## The banners
 
-`banner-nevermore.png` and `banner-reliquary.png`, 1600 by 400, for the top of the GitHub README once the owner picks the name. Each has the icon, the name in Cinzel over an oxblood line, a tagline in Alegreya Sans and "Manga · Books · CDs · Figures".
+`banner-nevermore.png` (in use, the logo) and `banner-reliquary.png` (the other name that was considered), 1600 by 400. Each has the icon, the name in Cinzel over an oxblood line, a tagline in Alegreya Sans and "Manga · Books · CDs · Figures".
 
 To change the name or tagline, edit the last lines of `make-banner.py` and run it (Python with Pillow; the two fonts are free from Google Fonts):
 

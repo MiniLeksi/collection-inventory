@@ -89,7 +89,7 @@ export function SyncSection({ controller, notice, confirm, go = defaultGo }: Pro
             {statusText(status)}
           </p>
           {status.kind === 'error' && <p className="notice notice--warn">{status.message}</p>}
-          <p className="muted">Changes sync by themselves: when Shelf opens, a few seconds after each change, and every minute while it is open. Everything is kept in your Dropbox in the folder Apps › Shelf.</p>
+          <p className="muted">Changes sync by themselves: when Nevermore opens, a few seconds after each change, and every minute while it is open. Everything is kept in your Dropbox in the folder Apps › Shelf.</p>
           <div className="inline-row inline-row--wrap">
             {status.kind === 'error' && status.needsConnect ? (
               <button type="button" className="button button--primary" onClick={() => connect(isIosHomeScreenApp() ? 'code' : 'redirect')}>
@@ -107,7 +107,7 @@ export function SyncSection({ controller, notice, confirm, go = defaultGo }: Pro
         </div>
       ) : (
         <div className="settings__block">
-          <p className="muted">Connect your Dropbox to keep this device and your other devices in step. You sign in on Dropbox's own page; Shelf never sees your password and can only use its own folder.</p>
+          <p className="muted">Connect your Dropbox to keep this device and your other devices in step. You sign in on Dropbox's own page; Nevermore never sees your password and can only use its own folder.</p>
           {!codeMode ? (
             <div className="inline-row inline-row--wrap">
               <button type="button" className="button button--primary" onClick={() => connect(isIosHomeScreenApp() ? 'code' : 'redirect')}>

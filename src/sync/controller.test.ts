@@ -86,7 +86,7 @@ describe('SyncController (F16)', () => {
     const store = new MemoryRemote();
     const { c } = make(laptop, store);
     await c.start();
-    store.list = async () => Promise.reject(new DropboxAuthError('Dropbox has disconnected Shelf (the access was removed). Connect again in Settings.'));
+    store.list = async () => Promise.reject(new DropboxAuthError('Dropbox has disconnected Nevermore (the access was removed). Connect again in Settings.'));
     await c.syncNow();
     expect(c.getStatus()).toMatchObject({ kind: 'error', needsConnect: true, message: expect.stringContaining('Connect again') });
     store.list = async () => Promise.reject(new RemoteError('Your Dropbox is full. Free some space, then press Retry.', 507));

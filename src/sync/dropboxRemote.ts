@@ -60,7 +60,7 @@ export class DropboxRemote implements RemoteStore {
     } catch {
       // not JSON: keep the text
     }
-    if (response.status === 429) throw new RemoteError('Dropbox asked Shelf to slow down. It will try again shortly.', 429);
+    if (response.status === 429) throw new RemoteError('Dropbox asked Nevermore to slow down. It will try again shortly.', 429);
     if (response.status === 507 || /insufficient_space/.test(summary)) throw new RemoteError('Your Dropbox is full. Free some space, then press Retry.', response.status);
     throw new RemoteError(`Dropbox could not ${what} (${response.status}${summary ? `: ${summary.slice(0, 120)}` : ''}).`, response.status);
   }

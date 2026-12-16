@@ -86,7 +86,7 @@ export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, back
       setFolderMsg(
         result === 'done'
           ? { kind: 'ok', text: `Backup saved in “${folder?.name}”.` }
-          : { kind: 'error', text: 'Shelf was not allowed to save in that folder. Try again and choose “Allow”.' },
+          : { kind: 'error', text: 'Nevermore was not allowed to save in that folder. Try again and choose “Allow”.' },
       );
     } catch {
       setFolderMsg({ kind: 'error', text: 'The backup could not be saved in that folder. Is it still there?' });
@@ -199,7 +199,7 @@ export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, back
             </>
           ) : (
             <>
-              <p className="muted">Pick a folder, for example one inside OneDrive or on a USB stick, and Shelf saves a backup there every week.</p>
+              <p className="muted">Pick a folder, for example one inside OneDrive or on a USB stick, and Nevermore saves a backup there every week.</p>
               <button type="button" className="button button--secondary" disabled={busy} onClick={() => void chooseFolder()}>
                 Choose a folder
               </button>

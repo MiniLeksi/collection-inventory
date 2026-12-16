@@ -1,4 +1,4 @@
-// Signing in to Dropbox with PKCE (ADR 0005, decision 58). The owner signs in on Dropbox's own page; Shelf only
+// Signing in to Dropbox with PKCE (ADR 0005, decision 58). The owner signs in on Dropbox's own page; Nevermore only
 // ever receives a code, which it swaps for tokens. There is no secret: PKCE proves it is the same app that asked,
 // with a random "verifier" kept on the device and only its fingerprint ("challenge") sent out first.
 //
@@ -6,7 +6,7 @@
 //  - redirect: Dropbox sends the browser back to Shelf with ?code=… in the address (laptop);
 //  - code: Dropbox shows the code and the owner pastes it into Shelf (iPhone Home Screen app, or as a fallback).
 
-export const DROPBOX_APP_KEY = 'kjk37oeuikny6e8'; // public by design (decision 57); there is no App secret in Shelf
+export const DROPBOX_APP_KEY = 'kjk37oeuikny6e8'; // public by design (decision 57); there is no App secret in Nevermore
 
 const AUTHORIZE_URL = 'https://www.dropbox.com/oauth2/authorize';
 const TOKEN_URL = 'https://api.dropboxapi.com/oauth2/token';
@@ -182,7 +182,7 @@ export async function refreshToken(token: DropboxToken, options: { fetch?: Fetch
     return { ...token, accessToken: String(data.access_token), expiresAt: (options.now ?? Date.now)() + Number(data.expires_in ?? 14400) * 1000 };
   } catch (e) {
     if (e instanceof DropboxAuthError && e.message.startsWith('Dropbox did not accept')) {
-      throw new DropboxAuthError('Dropbox has disconnected Shelf (the access was removed). Connect again in Settings.');
+      throw new DropboxAuthError('Dropbox has disconnected Nevermore (the access was removed). Connect again in Settings.');
     }
     throw e;
   }

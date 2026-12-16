@@ -8,8 +8,14 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 
 ## Where things are
 
+**New here (person or agent)? Read [docs/project/handoff.md](docs/project/handoff.md) first.**
+
 | Need | File |
 |---|---|
+| Handoff: where it stands, what to read, the traps | [docs/project/handoff.md](docs/project/handoff.md) |
+| How code is written and proven (SOLID, limits, edge cases, prove it) | [docs/reference/engineering-principles.md](docs/reference/engineering-principles.md) |
+| Plan for bringing the approved design into the app (short, for people) | [docs/project/plan-round-4-into-app.md](docs/project/plan-round-4-into-app.md) |
+| Implementation plan for agents: setup, packages, models, tests, publishing, progress | [docs/project/implementation-plan.md](docs/project/implementation-plan.md) |
 | Map of all docs (Diátaxis: how-to, reference, explanation, project records) | [docs/README.md](docs/README.md) |
 | Original brief from the owner (source of truth for intent) | [docs/project/original-brief.md](docs/project/original-brief.md) |
 | Product spec (features, checks, restrictions, build order) | [docs/reference/spec.md](docs/reference/spec.md) |
@@ -35,6 +41,8 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 - One feature at a time, thinnest end-to-end slice first. Run and test it before the next one.
 - Bugs get a regression test: red, green, red, green.
 - Say "done" only after running it and showing the result.
+- Prove it, never assume it: list the edge cases first, see every test fail before it passes, and follow [the engineering principles](docs/reference/engineering-principles.md).
+- The repo is public: no secrets, ever; only services that need no key.
 - Unclear and important: ask the owner. Minor: choose, and mark it `ASSUMPTION` in `docs/project/decisions.md`.
 - Log every owner question or wish in `docs/project/requests.md`.
 - Write documentation as you go, without being asked.

@@ -15,9 +15,9 @@ export default defineConfig({
       injectRegister: false, // registered by src/data/appUpdate.ts, which also reloads onto a new version (B-005)
       pwaAssets: { config: true, overrideManifestIcons: true }, // icons from pwa-assets.config.ts
       manifest: {
-        name: 'Shelf · Collection Inventory',
-        short_name: 'Shelf',
-        description: 'Everything you own, so you never buy it twice.',
+        name: 'Nevermore · Collection Inventory',
+        short_name: 'Nevermore',
+        description: 'Never buy the same thing twice.',
         lang: 'en',
         start_url: './',
         scope: './',
@@ -28,7 +28,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Keep installs small: Latin letter sets only. Other scripts still show, in the device's font (decision 53).
-        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,hebrew,math,symbols}-*.woff2'],
+        // icon.png is only the source of the icon sizes (pwa-assets.config.ts); no page uses it, so devices do not keep it.
+        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,hebrew,math,symbols}-*.woff2', 'icon.png'],
         cleanupOutdatedCaches: true,
         // A new version takes over open windows at once, instead of waiting until every Shelf window is closed (B-005).
         skipWaiting: true,

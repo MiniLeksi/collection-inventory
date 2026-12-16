@@ -29,8 +29,8 @@ test('can be installed: the install manifest and all its icons are served', asyn
   const manifestUrl = new URL(href!, page.url());
   const manifest = await (await request.get(manifestUrl.href)).json();
 
-  expect(manifest.name).toBe('Shelf · Collection Inventory');
-  expect(manifest.short_name).toBe('Shelf');
+  expect(manifest.name).toBe('Nevermore · Collection Inventory');
+  expect(manifest.short_name).toBe('Nevermore');
   expect(manifest.display).toBe('standalone');
   expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
   for (const icon of manifest.icons as { src: string }[]) {
@@ -48,7 +48,7 @@ test('opens, shows saved items and saves new ones with no internet', async ({ pa
   await context.setOffline(true);
   await page.reload();
 
-  await expect(page.getByRole('heading', { name: 'Shelf.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nevermore' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Your items' }).getByText('Jujutsu Kaisen, vol. 1')).toBeVisible();
   await addManga(page, 'Chainsaw Man', 'Tatsuki Fujimoto', '1');
   await page.reload();

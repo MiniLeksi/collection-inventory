@@ -275,7 +275,7 @@ describe('App', () => {
     render(<App db={db} />);
     await user.click((await screen.findAllByRole('button', { name: 'Settings' }))[0]!);
     await user.upload(screen.getByLabelText('Choose a backup file'), new File(['hello'], 'notes.zip', { type: 'application/zip' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent("This file isn't a Shelf backup.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("This file isn't a Nevermore backup.");
   });
 
   describe('sync with Dropbox (slice 3b)', () => {

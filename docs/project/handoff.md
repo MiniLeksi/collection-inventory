@@ -1,0 +1,85 @@
+# Handoff: read this first
+
+For any Claude agent (or person) starting work on this repo, on any machine. Written 2026-12-17 (request 96). It says what the project is, where it stands, what to read, how to work, and the traps. Keep it current: when something here stops being true, fix this page in the same commit.
+
+## 1. The project in five lines
+
+- **Nevermore** (until 2026-12-17 called Shelf) tracks the manga, books, CDs, figures and Funko Pops its owner has and wants, so they never buy the same thing twice.
+- It is an installable web app (React, TypeScript, a local database in the browser), live at https://minileksi.github.io/collection-inventory/, on a Windows laptop and an iPhone.
+- The devices stay in step through the owner's own Dropbox; it works offline.
+- The laptop is for enjoying and arranging the collection (gothic rooms); the iPhone is for checking in a shop ("Do I have this?").
+- The repo is **public**.
+
+## 2. The people
+
+- **MiniLeksi** owns the app and uses it. Not technical: never ask them about code, tools or frameworks. Decide, record the decision, and explain it in plain words.
+- **Stefan Marinkov** builds it with Claude and makes design calls with the owner. Every commit credits him (CLAUDE.md).
+- MiniLeksi is "she" (as Stefan refers to her); use "they" for Stefan unless told otherwise.
+- A start page for MiniLeksi's first session (which files to read, in which order, and the first prompt) mirrors section 4 of this page and section 10 of [the implementation plan](implementation-plan.md).
+
+## 3. Where it stands (2026-12-17)
+
+| Part | State |
+|---|---|
+| The app's first build (spec F1 to F17) | Done and live: items with photos, wishlist, forgiving search, filters, series and missing volumes, backup, Dropbox sync, looks. 219 unit tests and the browser tests pass |
+| Name and icon | Nevermore and the approved icon are in the app (decisions 104 and 108) |
+| The new design | Approved as prototypes (decision 100): the laptop's gothic rooms and the look-only iPhone. Not in the app yet |
+| What comes next | [The implementation plan](implementation-plan.md): setup, then packages P0 to P14, each with its model. **Next: P0 (guard rails)**, then P1 (Find a picture) and P2 (the phone) |
+| Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
+
+## 4. Read in this order
+
+1. [CLAUDE.md](../../CLAUDE.md): the router and the working rules.
+2. This page.
+3. [Engineering principles](../reference/engineering-principles.md): how code is written and proven here. **Not optional.**
+4. [The implementation plan](implementation-plan.md): the packages, in order, with the model for each, the steps, the edge cases and the techniques. ([The short plan](plan-round-4-into-app.md) is the same for people.)
+5. [The spec](../reference/spec.md) (what the app must do, with a check for each feature) and [the design](../reference/design.md).
+6. [The prototypes](../../prototypes/README.md): the approved behaviour of the rooms and the phone. Open the `.dc.html` files to see it working.
+7. The last 20 rows of [decisions](decisions.md) and [requests](requests.md): the latest choices and wishes.
+8. [Glossary](../reference/glossary.md) when a word is unclear.
+
+## 5. How to work
+
+- One slice at a time, thinnest first, as in [how to build a feature](../how-to/build-a-feature.md). Spec first: write the slice's checks into the spec before the code.
+- **Prove, don't assume** ([principles](../reference/engineering-principles.md), section 1): the edge cases go first, every test is seen failing, and "done" comes with evidence.
+- Log every owner wish in [requests](requests.md) and every choice in [decisions](decisions.md). Mark small choices made without the owner as `ASSUMPTION`.
+- Commit with the co-author line from CLAUDE.md, push straight to `main`, and check the GitHub run. A push to `main` publishes the app when the checks pass.
+- Before a push: `npm run check` (plus `npm run check:all` if a screen changed), the secret scan from the principles, and the co-author check from CLAUDE.md.
+
+## 6. Traps
+
+### Names that must never change
+
+These name the owner's stored data. Renaming any of them makes the app lose or forget data on the owner's devices.
+
+| Name | What it is |
+|---|---|
+| `collection-inventory` | the local database (`DEFAULT_DB_NAME` in `src/data/db.ts`), and the web address |
+| `shelf-looks`, `shelf-dropbox-pending`, and every other `shelf-…` key | saved settings in the browser |
+| `shelf-backup` | the backup format inside the ZIP (old backups must keep importing) |
+| `shelf-backup-YYYY-MM-DD.zip` | backup file names; the weekly clean-up keeps the newest by name |
+| `Apps › Shelf` | the Dropbox folder, fixed by the Dropbox app registration |
+| `kjk37oeuikny6e8` | the Dropbox app key (public by design, decision 57) |
+
+The name the owner sees is Nevermore; these inside names stay as they are (decision 108).
+
+### Other traps
+
+- **The iPhone keeps Safari and the Home Screen app apart.** Each has its own storage. Deleting the Home Screen app can delete what it stored, so never suggest deleting and adding it again unless Dropbox sync is on.
+- **The repo name and web address stay `collection-inventory`.** Renaming the repo would change the address and break the installed apps.
+- **Database changes are versions.** Add a new `this.version(n)` in `db.ts` with an upgrade; never change an old one. Test the upgrade from the previous version.
+- **Sync merges each detail separately** (the latest edit wins, ADR 0006). Anything new that is saved, such as where a book stands in a room, must go through the change log (`itemsRepo.ts` style), or it will not sync.
+- **The prototypes are frozen** (decision 101). Corrections go into the app. Only a big, unsure new idea is tried in a prototype first. Their build and tests are in the [prototypes README](../../prototypes/README.md).
+- **The canvas** (the claude.ai page where the prototypes can be played) belongs to Stefan's Claude account; other accounts cannot update it. The `.dc.html` files in the repo are the source.
+- **Pictures:** the app may fetch covers from Open Library, MusicBrainz with the Cover Art Archive, and AniList (no keys). Not from MangaDex, which blocks it. Fetched pictures are saved as the item's photo, never in the repo ([the plan](plan-round-4-into-app.md), section 1).
+- **Phone templates:** decision 105 (templates shared with the desktop, the active choice kept per device) replaces part of decision 103.
+- **No "I bought it" button on the phone** (decision 110). The phone only looks.
+
+## 7. The brief for the next phase
+
+Bring the approved design into the app without losing anything that works today. Keep the app's promise: never a duplicate buy, quick on the phone in a shop, the owner's data safe. The rooms must obey their rules always (nothing floats, nothing overlaps, things stay exactly where the owner puts them, undo always works), and that is proven by tests, not hoped. The original brief is [here](original-brief.md), in the owner's own words; it stays the source of truth for intent.
+
+## 8. Open questions for the owner
+
+- The device tests in [what's missing](whats-missing.md) (installing, offline, Dropbox on both devices, the sounds).
+- After slice 2 (the phone), whether the phone's look feels right in a real shop.

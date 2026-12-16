@@ -94,6 +94,6 @@ There will be three clickable prototypes of the **Collection** and **Item** scre
 
 The owner picks one or mixes parts of them, and the result becomes the default theme and the component shapes.
 
-## 9. Brand (decisions 104 and 107)
+## 9. Brand: Nevermore (decisions 104, 107 and 108)
 
 The icon and the banners are in [brand/](brand/README.md): the approved icon in three forms (transparent, full square, maskable), the README banners for the two name candidates, and the script that makes the banners. Colours: near-black `#0f0d10`, stone grey `#4a4650`, faded bone `#cfc5b4`, dried oxblood `#5a1418`, one dim candle-orange `#d98a3a`. Heading font: Cinzel; text font: Alegreya Sans.

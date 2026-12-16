@@ -66,11 +66,11 @@ describe('backup files (F17)', () => {
   });
 
   it('refuses files that are not Shelf backups, in plain words', async () => {
-    await expect(readBackup(new Blob([new Uint8Array([1, 2, 3])]))).rejects.toThrow("This file isn't a Shelf backup");
+    await expect(readBackup(new Blob([new Uint8Array([1, 2, 3])]))).rejects.toThrow("This file isn't a Nevermore backup");
     const otherZip = zipSync({ 'notes.txt': strToU8('hi') });
-    await expect(readBackup(new Blob([otherZip]))).rejects.toThrow("This file isn't a Shelf backup");
+    await expect(readBackup(new Blob([otherZip]))).rejects.toThrow("This file isn't a Nevermore backup");
     const future = zipSync({ 'data.json': strToU8(JSON.stringify({ format: 'shelf-backup', version: 99, items: [], changes: [] })) });
-    await expect(readBackup(new Blob([future]))).rejects.toThrow('newer version of Shelf');
+    await expect(readBackup(new Blob([future]))).rejects.toThrow('newer version of Nevermore');
   });
 
   it('skips a photo whose bytes were damaged', async () => {

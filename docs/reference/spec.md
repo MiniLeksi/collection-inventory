@@ -92,6 +92,8 @@ The iPhone is for looking, mainly in a shop. It shows what is on the laptop, thr
 
 ## 6. Build order (thinnest working slice first)
 
+The first build (slices 1 to 7) is done. The approved round-4 design comes next, in the order of [the plan](../project/plan-round-4-into-app.md); each of its slices adds its checks to this spec before its code.
+
 1. **Walking skeleton:** add, list and delete a manga locally (F1 minimum), running in the browser. Tests green.
 2. **Ship it:** publish to GitHub Pages, install on Windows and iPhone, check offline. *Owner test.*
 3. **Sync spike** (riskiest), in two parts (changed 2026-12-15, decision 31):

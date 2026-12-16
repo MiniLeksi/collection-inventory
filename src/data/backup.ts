@@ -78,7 +78,7 @@ export async function buildBackup(db: CollectionDb, now: Date = new Date()): Pro
   const data: DataJson = {
     format: FORMAT,
     version: VERSION,
-    app: 'Shelf · Collection Inventory',
+    app: 'Nevermore · Collection Inventory',
     exportedAt: now.toISOString(),
     counts: { items: items.length, photos: photos.length },
     items,
@@ -126,10 +126,10 @@ export async function readBackup(file: Blob): Promise<Backup> {
   try {
     files = unzipSync(await bytesOf(file));
   } catch {
-    throw new BackupError("This file isn't a Shelf backup. Choose a file named like shelf-backup-2026-12-15.zip.");
+    throw new BackupError("This file isn't a Nevermore backup. Choose a file named like shelf-backup-2026-12-15.zip.");
   }
   const raw = files['data.json'];
-  if (!raw) throw new BackupError("This file isn't a Shelf backup. Choose a file named like shelf-backup-2026-12-15.zip.");
+  if (!raw) throw new BackupError("This file isn't a Nevermore backup. Choose a file named like shelf-backup-2026-12-15.zip.");
 
   let data: DataJson;
   try {
@@ -137,8 +137,8 @@ export async function readBackup(file: Blob): Promise<Backup> {
   } catch {
     throw new BackupError('This backup is damaged and cannot be read.');
   }
-  if (data?.format !== FORMAT) throw new BackupError("This file isn't a Shelf backup. Choose a file named like shelf-backup-2026-12-15.zip.");
-  if (data.version > VERSION) throw new BackupError('This backup was made by a newer version of Shelf. Open the app online so it updates, then try again.');
+  if (data?.format !== FORMAT) throw new BackupError("This file isn't a Nevermore backup. Choose a file named like shelf-backup-2026-12-15.zip.");
+  if (data.version > VERSION) throw new BackupError('This backup was made by a newer version of Nevermore. Open the app online so it updates, then try again.');
   if (!Array.isArray(data.changes) || !Array.isArray(data.items)) throw new BackupError('This backup is damaged and cannot be read.');
 
   return {

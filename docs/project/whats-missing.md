@@ -32,10 +32,9 @@ In the design but not built: the keys `/` (go to search) and `N` (add an item). 
 
 ## Decided but not built yet (2026-12-17)
 
-- **The new icon** (decision 104) is in `docs/reference/brand/`, but the app still shows the old `public/icon.svg`.
-- **The app's name:** Nevermore or Reliquary, waiting for the owner (decision 107). The README banner waits for it.
 - **Templates shared between desktop and phone** (decision 105).
 - **The approved round-4 design** in the real app (decision 100).
+- **The rest of the plan** ([plan](plan-round-4-into-app.md)): slices 1 to 13. Slice B0 (name and icon) is done.
 - **No tutorial** in the docs yet: a first-steps guide for the owner would be the first.
 
 ## Rough edges (known, small)

@@ -36,7 +36,7 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/styles/` | `tokens.css` (design tokens, the only place colours and sizes are defined) and `app.css` |
 | `src/test/` | Test setup (in-memory database, cleanup) |
 | `e2e/` | Browser tests (Playwright), one file per slice or flow |
-| `public/icon.svg` | The app icon; all icon sizes are generated from it (`pwa-assets.config.ts`) |
+| `public/icon.png` | The app icon (approved Nevermore symbol, decision 104); all icon sizes are generated from it at build time (`pwa-assets.config.ts`). It must stay in `public/`, because the generator writes the sizes next to it, and it is left out of the offline copy (`globIgnores` in `vite.config.ts`) because no page uses it |
 
 Tests sit next to the file they test: `item.ts` is tested by `item.test.ts`.
 

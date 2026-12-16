@@ -1,0 +1,306 @@
+# Implementation plan for the agents
+
+The detailed, step-by-step plan for building the approved design into Nevermore: tools, code, tests, publishing. Written 2026-12-17 for MiniLeksi's Claude agents (request 98, decision 113). [The plan](plan-round-4-into-app.md) is the short version for people; this page is the working one.
+
+Before any run: read [the handoff](handoff.md) and [the engineering principles](../reference/engineering-principles.md). This page assumes both.
+
+## 0. How to use this page
+
+- The work is cut into **runs**. One run is one Claude Code session with a fresh context that does one package below, from reading to a green GitHub run. Packages are small on purpose: a run that tries two packages loses the thread.
+- Each package names its **model**: Opus for work that needs deep reasoning, Sonnet for work whose behaviour is already fully pinned down by tests or a clear spec. Section 2 says why.
+- Each package lists its **steps**, the **edge cases** that must become tests, and when it is **done**. Do them in order; the order matters (section 3).
+- At the end of every run: tick the package in the table of section 9, update [status](status.md), commit, push, and check the GitHub run. Only green states are committed. If a run cannot finish, it writes what is left under "In progress" in [the handoff](handoff.md) and commits the docs only.
+
+## 1. Setting up a machine
+
+| Step | Command or action | Notes |
+|---|---|---|
+| Node | Node 22.12 or newer (CI uses 24) | `node -v` |
+| The app's tools | `npm ci` | after every pull that changes `package-lock.json` |
+| The test browser | `npx playwright install chromium` | Playwright's own Chromium, about 200 MB, once per Playwright version. Without it every browser test fails with "Executable doesn't exist" |
+| Python 3 with Pillow | `pip install pillow` | only for the prototype tools and the banner script. On Windows the command is `py` instead of `python3` |
+| GitHub CLI (optional) | `gh auth login` | to watch the runs: `gh run list --limit 1`, `gh run watch` |
+| Check it works | `npm run check:all` | types, 219+ unit tests and the browser tests must pass before any change |
+| Prototype tests (when porting) | in `prototypes/round-4/`: `node unit.mjs 1500` and the others | the behaviour being carried over |
+
+Claude Code: start Opus runs with `claude --model opus` (or `/model opus`), Sonnet runs with `/model sonnet`. Opus packages begin in plan mode: think, write the design into the package's notes, then build.
+
+## 2. Which model does what
+
+| Opus (reasoning) | Sonnet (clear, pinned-down work) |
+|---|---|
+| Data model and database versions | React screens from a written spec and existing tests |
+| Sync: new kinds of saved things, merging, conflicts | Porting a function whose tests are already written and red |
+| The room rules: placing, gravity, piles, no overlap, sizes, carpentry | Styling, tokens, icons on buttons |
+| Random promise tests and their invariants | Playwright tests from a written list of steps |
+| Speed work: profiling, rendering only what moves | Docs, glossary, keyboard shortcuts, plain-word messages |
+| Network code: time limits, retries, stale answers, rate limits | Test fixtures and sample data |
+| Debugging a failing or flaky test whose cause is unclear | Small, local changes with an obvious test |
+| Review of a Sonnet package that touches data, sync or the room rules | |
+
+Rules of thumb:
+
+- If getting it wrong could lose or corrupt the owner's data, or the rule has many interacting states, it is **Opus**.
+- If the tests already say exactly what must happen and only the code is missing, it is **Sonnet**.
+- After a Sonnet package that touches data, sync or the rooms, a short **Opus review run** reads the diff against the principles' checklist (section 10 there) and fixes what it finds.
+- Haiku is not used for code here: the rules are too easy to break quietly.
+
+## 3. Order and dependencies
+
+```text
+P0 guard rails
+ ├─ P1 Find a picture (1a Opus, 1b Sonnet)
+ ├─ P2 Phone (2a Sonnet, 2b Sonnet)  ──► milestone M1: the phone in a real shop
+ │    └─ P3 Templates + sharing (3a Opus, 3b Sonnet)
+ └─ P4 Room foundation (4a Opus data, 4b Opus rules, 4c Opus promise tests)
+      └─ P5 Library, looking only (5a Sonnet view, 5b Opus speed)
+           └─ P6 Moving (Opus) ─► P7 Bookcases (7a Opus, 7b Sonnet) ─► P8 Book look (Sonnet) ─► P9 Box (Sonnet + Opus review)
+                └─ milestone M2: the Library replaces the old laptop screen
+                     ├─ P10 Crypt (10a Opus, 10b Sonnet)
+                     ├─ P11 Choir (11a Opus, 11b Sonnet)
+                     └─ P12 Summoning (Sonnet + Opus review)
+                          └─ P13 Decorations (13a Opus, 13b Sonnet) ─► P14 Whole check (Opus) ─► milestone M3
+```
+
+P1, P2 and P4 can start in any order after P0; the phone (M1) is first in value, because it is used in shops.
+
+## 4. The approach (applies to every package)
+
+### Where code goes
+
+| Folder | Holds | May import |
+|---|---|---|
+| `src/domain/` | item rules (exists) | nothing outside `domain/` |
+| `src/room/` | **new**: the room rules, pure: geometry, object kinds, placing, gravity, carpentry, history | `domain/` only |
+| `src/covers/` | **new**: `CoverSource` interface, one file per source, the rate limiter, a fake | `domain/` |
+| `src/data/` | database, repositories, backup (exists) | `domain/`, `room/` |
+| `src/sync/` | sync (exists) | `domain/`, `data/` |
+| `src/phone/` | **new**: the phone's pages | everything above, not `room/ui` |
+| `src/room/ui/` | **new**: the room's React pieces | everything above |
+| `src/looks/` | looks and templates (exists, grows) | `domain/` |
+
+### Carrying over the prototype
+
+The prototype describes the behaviour; it is not code to paste ([principles](../reference/engineering-principles.md), section 9). For each part:
+
+1. Read the prototype file and its tests (table in [the prototypes README](../../prototypes/README.md)).
+2. Write the cases as named Vitest tests in TypeScript, with the spec check ID in the name. Run them: red.
+3. Write the rule in small TypeScript functions with glossary names (`pl` becomes `phoneSettings`, `hs` becomes `searchHits`).
+4. Green. Then the random promise tests (P4c) for anything in `room/`.
+
+### Techniques the rooms need
+
+- **The state is one value.** The room is an immutable object; every action is a pure function `(room, action) → room`, applied through a reducer. That makes undo a stack of earlier values (with shared, unchanged parts), and makes every rule testable without a browser.
+- **Undo history survives a reload** (as in the prototype): the last 100 states (or the actions that make them) are saved with the room.
+- **Invalid is shown, not rewritten.** After a sync merge, two valid layouts can make an invalid one (two books on one spot). The app does not "fix" it by writing new changes, which two devices would do at once and then fight over. Instead, the view puts anything that breaks a rule into the unpacking box, and nothing is written until the owner moves something. Same result on every device, no ping-pong.
+- **Drawing:** HTML elements placed with CSS `transform` (as in the prototype), not a canvas, so every object stays reachable by keyboard and screen reader. While dragging, only the dragged element changes (`translate3d`, `will-change` during the drag, updates once per frame with `requestAnimationFrame`). Bookcases outside the window are not drawn (`IntersectionObserver`). The prototype's speed lesson: the whole wall must never be worked out again on each mouse move.
+- **Dragging:** pointer events with `setPointerCapture`; every drag has a keyboard twin (select, arrows, Enter); touch works the same way.
+- **Linking to the items:** a room object that shows an item stores only the item's id. An item with no place appears in the unpacking box. A deleted item leaves the room (gravity settles what stood on it), and undoing the delete puts it back where it was.
+
+### Techniques for saving and sync
+
+- **Database versions:** add `this.version(4)` in `src/data/db.ts` with the new tables and an upgrade; never edit versions 1 to 3. Test the upgrade from version 3 with data in it.
+- **The change log is per item today** (`itemId` in `src/sync/change.ts`). The rooms and templates need changes too. P4a decides how (for example a general `entity` and `entityId`, with old changes read as items) and proves old change files from Dropbox still read.
+- **Backup:** the ZIP gets the rooms and templates; a backup from before must still import (keep test fixtures of old backups, made from sample data only).
+- **Never revert a database version bump.** An old version of the app cannot open a database that a newer one has upgraded. Fix forward instead.
+
+### Techniques for testing (all packages)
+
+| Technique | Where | Tool |
+|---|---|---|
+| Examples from the spec and the prototype | every package | Vitest |
+| Random promise tests (property tests) with shrinking, the seed printed on failure | `room/`, `sync/`, backup | `fast-check` (added in P0) |
+| A simple reference model checked against the real code after each random action | the room rules (P4c) | `fast-check` model-based commands |
+| Same result both ways (metamorphic): save then open equals before; undo then redo equals before; moving a whole bookcase keeps its books' places relative to it | `room/`, `data/` | Vitest |
+| Break a rule on purpose and see the tests catch it (mutation testing) | `room/`, after P4c and P14 | `StrykerJS`, run by hand, score written in status |
+| Random broken input never crashes and falls back | saved rooms, templates, backups, picture-service answers | `fast-check` |
+| Contract tests: every version behind an interface passes the same tests | `RemoteStore`, `CoverSource` | Vitest, one shared test list |
+| Recorded answers, no live network in tests | picture sources | saved JSON fixtures; one optional live check by hand |
+| Screens as a person uses them | every screen | Testing Library, by role and label |
+| The real browser, laptop and phone size | every slice | Playwright (`page.mouse` with steps for drags, the keyboard, touch emulation) |
+| Pictures of the screen compared | each room, the phone | Playwright `toHaveScreenshot`, made on Linux in CI (fonts differ on Windows; do not make them locally on Windows) |
+| Accessibility | every screen | `@axe-core/playwright` (added in P0) |
+| Speed | rooms with 200, 1,000 and 2,000 items | Playwright measuring frame times while dragging; budget in section 7 |
+| Two devices | sync of rooms and templates | two browser contexts with the fake Dropbox (as `e2e/slice3b-sync.spec.ts`) |
+
+## 5. The packages
+
+Each package: goal, steps, edge cases that must be tests, done when. The checks go into [the spec](../reference/spec.md) first (`R` for room, `C` for covers, `P` for phone, as they come).
+
+### P0. Guard rails (Sonnet, one run)
+
+Goal: the tools enforce the principles, so no run can slip.
+
+1. Add ESLint with `typescript-eslint` and `eslint-plugin-react-hooks`. Rules as warnings first: `max-lines-per-function` 40, `max-lines` 300, `max-depth` 3, `max-params` 3, `complexity` 10, `no-explicit-any` as an error. Add `npm run lint`, and add it to `npm run check`.
+2. Fix what is cheap; list the rest (for example `App.tsx`) in [what's missing](whats-missing.md) instead of hiding it with disable comments.
+3. Add `fast-check`, `@vitest/coverage-v8` (`npm run coverage`; thresholds 90% for `src/room/` once it exists) and `@axe-core/playwright`.
+4. CI (`.github/workflows/deploy.yml`): run lint; upload the coverage summary.
+5. A secret scan step in CI that fails on `api_key=`, `secret=`, `token=`, `password=` patterns in new lines (the Dropbox app key is allowed by name).
+
+Done when: `npm run check` runs lint, CI is green, and the principles page names the commands.
+
+### P1. Find a picture
+
+**1a (Opus): the sources.** `src/covers/`:
+
+1. `CoverSource` interface: `search(query, kind, signal) → Promise<CoverCandidate[]>`, where a candidate has a picture address, a size and a credit line.
+2. `openLibrary.ts` (books and English manga volumes, by ISBN or title), `aniList.ts` (manga series covers), `musicBrainz.ts` (CDs through the Cover Art Archive, disc photos where they exist), `fakeCoverSource.ts` for tests.
+3. A shared rate limiter (MusicBrainz: at most one call a second; queue, never parallel bursts), a 10 second time limit through `AbortController`, retries with growing waits on 429 and 503, and a cancelled search when the owner types again (a late answer to an old query must never replace a newer one).
+4. Downloading the chosen picture: fetch as a blob, shrink and store it with the existing `src/data/photos.ts` (so it syncs and works offline), with the credit kept on the item.
+5. Answers are checked for shape; anything odd is skipped, never shown as HTML.
+
+Edge cases: no internet; a service down or slow; 429 with `Retry-After`; an empty answer; a title in Japanese letters; a 200-letter title; an answer in the wrong shape; a picture that fails to load; the same picture picked twice; a picture over 10 MB; a search cancelled half-way; two searches racing.
+
+**1b (Sonnet): the screen.** "Find a picture" on the item form for books, manga and CDs; a grid of matches with the credit; tap to use; the loading, empty and error states in plain words. Playwright test with the fake source.
+
+Done when: spec checks C1 to C4 pass; a real search works by hand on the live site (written in status with the date).
+
+### P2. The phone (Sonnet, two runs)
+
+Port `prototypes/round-4/phone.js` and the phone part of `logic.js`, with `unit-phone.mjs` as the test list.
+
+- **2a:** the phone layout under 700 px; the four pages (Books, CDs, Figures, Search); Show (All, Have, Missing), Group, Sort; the item page (no buttons that change anything, decision 110); the search with categories (Manga, Figures and Funko Pops on at first), the "not in your categories, but there is…" hint.
+- **2b:** search per page; Filter (CDs by artist or album, manga by series), typing or tapping; the counts ("34 · you have 34").
+
+Edge cases: an empty collection; one item; 1,000 items (speed under 150 ms, as F6); a series with missing volumes; an artist with one CD; every category off; a search with no match anywhere; very long names; text size at 160%.
+
+Done when: checks P1 to P10 pass at 390 px wide; an Opus review run reads the diff; the owner tries it in a shop (milestone M1).
+
+### P3. Phone templates and sharing
+
+- **3a (Opus):** templates as saved, synced things (decision 105): the data, the change log entry, the merge, the per-device choice that never syncs, background pictures sent only when picked, six own templates at most even after a merge of two devices.
+- **3b (Sonnet):** the screens, ported from `phlook.js` (eight templates, make your own, colours with the contrast warning and Fix, fonts, background picture with darkening, text size). The colour maths (`phDerive`, contrast) moves into `src/looks/` with its tests.
+
+Edge cases: the same template edited on two devices; a template deleted on one device while in use on the other; seven own templates after a merge; a picture too big for the phone's storage; a template whose fonts are unknown; the old `shelf-looks` settings (they must keep working).
+
+### P4. The room foundation (Opus, three runs)
+
+- **4a: data.** Database version 4: tables for room objects (bookcases, shelves, dividers, decorations, stickers) and placements (which item stands where); the change log for them (section 4); the backup format; upgrade tests from version 3; old Dropbox change files still read.
+- **4b: the rules.** Port `logic.js`, `cases.js` and the rules in `rooms.js` into `src/room/`: geometry (boxes, outlines), object kinds (book, figure, Pop, candle, cobweb… each with its size limits and what it may rest on), placing, gravity, piles across several books, leaning and tilt, sizes that keep proportions, the ceiling, carpentry (wider, higher, rows in and out, dividers through one row or several, thickness and length), Compact. Every case from `unit.mjs`, `unit-cases.mjs` and `unit-rooms.mjs` becomes a test first.
+- **4c: the promises.** fast-check commands over all actions; after each: nothing floats, nothing overlaps, nothing is lost or doubled, nothing sticks through the ceiling or out of furniture, undo all the way equals the start, save and reopen equals now. A reference model where it helps. Then a StrykerJS run on `src/room/`, its score in status.
+
+Edge cases: everything in the principles' list, plus: a bookcase made smaller than its books; a shelf removed under books; a divider moved through a book; two items dropped on one spot; the largest and smallest sizes; 2,000 books; a room saved by an older version.
+
+### P5. The Library, looking only
+
+- **5a (Sonnet):** the room view from real items: bookcases, spines drawn from the template (name, volume, colours; Arabic or Roman numerals per series), covers where a book faces out, the door. Keyboard focus moves through the books.
+- **5b (Opus):** speed: only visible bookcases drawn, pictures loaded as they come into view, measured at 200, 1,000 and 2,000 books against section 7.
+
+### P6. Moving things (Opus)
+
+Drag with the mouse and by touch, Move left and right in small steps, the keyboard (Delete asks first for a book, Ctrl Z, Ctrl Y, arrows), the outline that shows where it lands, gravity on release, autosave after each change, undo and redo across a reload. Playwright drags with `page.mouse` in steps; the keyboard twin of every drag.
+
+### P7. Bookcases
+
+- **7a (Opus):** the carpentry actions on screen (the rules exist from 4b): resize, rows, dividers, thickness, length, move left and right, trade places; books in the way go to the box with a message.
+- **7b (Sonnet):** the panels and buttons, with their pictures (as `buttons.js`).
+
+### P8. How a book looks (Sonnet)
+
+Thickness and height, colours of the book and its text, Roman numerals for a whole series with one tick. The rules exist from 4b; this is screens and tests.
+
+### P9. The unpacking box (Sonnet, then an Opus review)
+
+New items arrive in it; preview on click with a close button; reorder; delete with the Delete key; drag out into a room; decorations never go into it. Tests from `unit-cases.mjs`.
+
+### P10. The Crypt
+
+- **10a (Opus):** figures and Pops on plinths and in the coffin, poses, room for 150, carrying things between rooms, the outline used for "sticking out".
+- **10b (Sonnet):** furniture drawings (wood, glass, stone, coffin, plinth), the door.
+
+### P11. The Choir
+
+- **11a (Opus):** the wheel (turning by scroll, drag and keys; the one under the mouse grows; 50 CDs all reachable), taking a case apart into back, disc, booklet and lid, and back.
+- **11b (Sonnet):** the list to reorder by drag and drop (the quick way, request 76), own case and disc photos, "I don't have it".
+
+### P12. The Summoning (Sonnet, then an Opus review)
+
+The search room: empty every time it opens; spawns exactly what was found, books in volume order; the search kept when entering from another room, with Clear. Tests from `unit-save.mjs` (the 46 searches).
+
+### P13. Decorations
+
+- **13a (Opus):** cobwebs that hold on to wood, the window sill or the ceiling and follow it; stickers shaped by their picture's transparency; posters behind figures without the figures' hit boxes; nothing floats.
+- **13b (Sonnet):** candles, the haunting (bat, smoke, the face at the window) with off switches, the sounds, `prefers-reduced-motion` respected, your own pictures as posters and stickers.
+
+### P14. The whole check (Opus)
+
+Every check has a test; speed at the sizes of section 7; accessibility with axe on every screen; screenshots approved; a StrykerJS run on `src/room/`; an adversarial pass ("try to break it") written up; the owner's test script for Windows and the iPhone in [what's missing](whats-missing.md). Milestone M3.
+
+## 6. Publishing
+
+- Every push to `main` runs `.github/workflows/deploy.yml`: types, unit tests, browser tests, the build; only then GitHub Pages publishes https://minileksi.github.io/collection-inventory/.
+- After each publish: `npm run test:live` against the live site, and a look by hand at laptop and phone size.
+- The installed apps update themselves within seconds (`src/data/appUpdate.ts`, B-005).
+- **New screens arrive behind a switch** until they are complete: Settings → "Try the new rooms" (per device). The old screen stays the default until the new one replaces it at a milestone, so the owner always has a working app. Browser tests run both ways while both exist.
+- **Going back:** `git revert` and push publishes the earlier version, except for database version bumps, which are fixed forward (section 4).
+- The "desktop app" and the "iPhone app" are this same web app, installed (ADR 0004). There is no separate build.
+
+## 7. Budgets (measured, in tests)
+
+| What | Budget |
+|---|---|
+| Search answer with 1,000 items | under 150 ms (F6, exists) |
+| Dragging a book, 200 books | about 60 frames a second; no frame over 50 ms |
+| Dragging, 2,000 books | at least 45 frames a second (the prototype's number) |
+| Jumping to the whole wall, 2,000 books | under 0.7 s |
+| Opening the app, phone, 1,000 items | under 2 s to a usable list |
+| The offline copy (precache) | under 2 MB, not counting fonts |
+| Touch targets on the phone | at least 44 px (exists) |
+
+## 8. Risks
+
+| Risk | What protects against it |
+|---|---|
+| A merge makes an invalid room | invalid things are shown in the box, never rewritten (section 4) |
+| An upgrade loses data | upgrade tests from every old version; never revert a version bump |
+| Slow rooms with many pictures | 5b and the budgets; pictures load as they come into view |
+| The iPhone runs out of storage | pictures shrunk on the way in (exists); background pictures only when picked |
+| A picture service changes or closes | the `CoverSource` interface; each source can be removed alone; own photos always work |
+| Tests pass but the rule is wrong | random promise tests, mutation testing, see every test fail first |
+| Long files grow back | lint limits in `npm run check` |
+| A secret slips into the public repo | key-free services only; the scan in CI and before each push |
+
+## 9. Progress
+
+| Package | Model | State | Run date and evidence |
+|---|---|---|---|
+| B0 Name and icon | Opus | done | 2026-12-17: 219 unit tests, build, icon measured (decision 108) |
+| P0 Guard rails | Sonnet | next | |
+| P1a Picture sources | Opus | | |
+| P1b Picture screen | Sonnet | | |
+| P2a Phone pages | Sonnet | | |
+| P2b Phone search and Filter | Sonnet | | |
+| P3a Templates data and sharing | Opus | | |
+| P3b Templates screens | Sonnet | | |
+| P4a Room data | Opus | | |
+| P4b Room rules | Opus | | |
+| P4c Room promises | Opus | | |
+| P5a Library view | Sonnet | | |
+| P5b Library speed | Opus | | |
+| P6 Moving | Opus | | |
+| P7a Carpentry on screen | Opus | | |
+| P7b Bookcase panels | Sonnet | | |
+| P8 Book look | Sonnet | | |
+| P9 Box | Sonnet + Opus review | | |
+| P10a Crypt rules | Opus | | |
+| P10b Crypt furniture | Sonnet | | |
+| P11a Choir wheel | Opus | | |
+| P11b Choir list and photos | Sonnet | | |
+| P12 Summoning | Sonnet + Opus review | | |
+| P13a Decorations rules | Opus | | |
+| P13b Decorations screens | Sonnet | | |
+| P14 Whole check | Opus | | |
+
+## 10. A starting prompt for a run
+
+Paste this, with the package filled in:
+
+```text
+You are working on Nevermore (this repo). Read docs/project/handoff.md, then
+docs/reference/engineering-principles.md, then package <P?> in docs/project/implementation-plan.md
+and only the files it names. Do package <P?> and nothing else.
+Write its checks into docs/reference/spec.md first. List the edge cases, write them as tests and see
+them fail before writing code. Keep to the principles' limits. When it is green: update the docs, the
+progress table (section 9) and status, run npm run check:all, commit with the co-author line from
+CLAUDE.md, push to main, and check that the GitHub run is green. Show the evidence for "done".
+```

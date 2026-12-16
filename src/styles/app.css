@@ -83,10 +83,6 @@ input {
   line-height: 1;
 }
 
-.brand__dot {
-  color: var(--c-primary);
-}
-
 .tagline {
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-1);

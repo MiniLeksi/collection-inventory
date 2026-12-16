@@ -1,6 +1,8 @@
-# Collection Inventory ("Shelf.")
+<p align="center"><img src="docs/reference/brand/banner-nevermore.png" alt="Nevermore: never buy the same thing twice. Manga, books, CDs, figures." width="100%"></p>
 
-An app to track the manga, CDs, figures, Funko Pops and books I own and want, so I never buy the same thing twice. It runs on Windows and works on the phone for quick checks in shops.
+# Nevermore
+
+Collection Inventory, now called **Nevermore** (until December 2026: Shelf). An app to track the manga, CDs, figures, Funko Pops and books I own and want, so I never buy the same thing twice. It runs on Windows and works on the phone for quick checks in shops.
 
 **Use it:** **https://minileksi.github.io/collection-inventory/**. Install it on Windows or iPhone with [docs/how-to/install.md](docs/how-to/install.md).
 
