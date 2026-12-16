@@ -62,7 +62,7 @@ The iPhone is for looking, mainly in a shop. It shows what is on the laptop, thr
 | P3 | CDs | Given the CDs page, then I see every CD with its cover, album and artist. Group by Artist puts one artist's CDs together |
 | P4 | Figures | Given the Figures page, then I see figures and Funko Pops with picture, character, anime, line or Pop number. Group by Anime puts a series' figures and Pops together |
 | P5 | One item | When I tap a row, then I see a big picture (case and disc for a CD), every detail, where it stands at home and its status. Nothing on it can be changed |
-| P6 | Look | When I pick another theme, text size or picture size, then the whole phone changes at once and keeps it next time. The laptop does not change |
+| P6 | Look | When I pick another of the eight templates, the text size or the picture size, then the whole phone changes at once and keeps it next time. When I make my own template and change its colours, fonts or background picture, then I see it at once, and the phone warns me if my text would be hard to read. The laptop does not change |
 | P7 | Sync | When I change something on the laptop (for example my own photo of a CD), then the phone shows it after the next sync, without me doing anything |
 | P8 | Page search | Given the CDs page, when I type "him" in its own search, then I see only HIM's CDs, never a book or a figure. The Books and Figures pages each have their own |
 | P9 | What Search looks in | Given Search, then Manga, Figures and Funko Pops are on at first. When I switch Books on, then books are searched too, and the phone keeps it. When I search "him" with CDs off, then it says there is something like it in CDs, never "Not in your list" |

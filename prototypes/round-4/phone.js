@@ -2,12 +2,6 @@
 // Everything is entered on the laptop and comes here through sync. In this prototype the phone reads the same saved
 // room as the laptop, and reads it again when the laptop changes it in another tab: that stands in for the sync.
 const PHKEY = 'shelf-phone'; // how the phone looks and is arranged: kept on this phone only, never synced
-const PHTHEMES = {
-  crypt: { n: 'Crypt', bg: '#0f0d10', card: '#1c171a', bar: '#151114', ink: '#e4dac6', soft: '#b3a796', line: '#2f292c', have: '#d8cdb8', haveInk: '#141113', miss: '#f0b9a8', missBg: '#4a1a1e', gold: '#f0c987' },
-  candle: { n: 'Candle', bg: '#140e09', card: '#22180f', bar: '#1a120b', ink: '#f0e2c8', soft: '#c4ab86', line: '#3a2b1d', have: '#e3c48f', haveInk: '#1a120b', miss: '#f2b49a', missBg: '#4d2312', gold: '#f2b65e' },
-  moon: { n: 'Moonlight', bg: '#0b0f15', card: '#151b24', bar: '#10151c', ink: '#dde3ea', soft: '#9ba7b5', line: '#232d3a', have: '#c9d4e0', haveInk: '#0b0f15', miss: '#e7b3b0', missBg: '#3b1c25', gold: '#b9cde6' },
-};
-const PHSIZE = { s: ['Normal', 1], m: ['Large', 1.15], l: ['Largest', 1.3] };
 const PHPIC = { big: ['Big', 64], small: ['Small', 44], off: ['Off', 0] };
 const PHTABS = [
   ['books', 'Books', 'M4 4h4v16H4ZM10 4h4v16h-4ZM15.5 5.2l3.7-1 4 15.4-3.7 1Z'],
@@ -25,7 +19,7 @@ const PHSORT = { books: [['name', 'Name'], ['by', 'Author']], cds: [['name', 'Al
 // what the Search page looks through (request 80): you pick; at first manga, figures and Funko Pops
 const PHCATS = [['manga', 'Manga'], ['book', 'Books'], ['cd', 'CDs'], ['fig', 'Figures'], ['pop', 'Funko Pops']];
 const phCat = (i) => (i.kind === 'Manga' ? 'manga' : i.kind === 'CD' ? 'cd' : i.k === 'book' ? 'book' : i.k);
-const phStart = () => ({ tab: 'find', cats: ['manga', 'fig', 'pop'], show: 'all', group: { books: 'series', cds: 'by', figs: 'from' }, sort: { books: 'name', cds: 'name', figs: 'name' }, theme: 'crypt', size: 's', pics: 'big' });
+const phStart = () => ({ tab: 'find', cats: ['manga', 'fig', 'pop'], show: 'all', group: { books: 'series', cds: 'by', figs: 'from' }, sort: { books: 'name', cds: 'name', figs: 'name' }, theme: 'crypt', own: [], zoom: 100, pics: 'big' });
 // What was kept, checked: a value that no longer exists falls back to the first choice
 const phRead = () => {
   const d = phStart(), ok = (l, v, f) => (l.some((o) => o[0] === v) ? v : f);
@@ -33,13 +27,15 @@ const phRead = () => {
   try { o = JSON.parse((disk() && disk().getItem(PHKEY)) || 'null'); } catch (e) { o = null; }
   if (!o || typeof o !== 'object') return d;
   const kinds = ['books', 'cds', 'figs'];
-  return {
+  const r = {
     tab: ok(PHTABS, o.tab, d.tab), show: ok(PHSHOW, o.show, d.show),
     cats: Array.isArray(o.cats) && o.cats.some((k) => PHCATS.some((x) => x[0] === k)) ? PHCATS.map((x) => x[0]).filter((k) => o.cats.includes(k)) : d.cats,
     group: Object.fromEntries(kinds.map((k) => [k, ok(PHGROUP[k], o.group && o.group[k], d.group[k])])),
     sort: Object.fromEntries(kinds.map((k) => [k, ok(PHSORT[k], o.sort && o.sort[k], d.sort[k])])),
-    theme: PHTHEMES[o.theme] ? o.theme : d.theme, size: PHSIZE[o.size] ? o.size : d.size, pics: PHPIC[o.pics] ? o.pics : d.pics,
+    own: phOwnClean(o.own), zoom: phZoom(o), pics: PHPIC[o.pics] ? o.pics : d.pics,
   };
+  r.theme = PHTHEMES[o.theme] || r.own.some((x) => x.id === o.theme) ? o.theme : d.theme;
+  return r;
 };
 const phSet = (c, o) => {
   const pl = { ...c.state.pl, ...o };
@@ -142,7 +138,7 @@ const phSeg = (l, now, go, T) => l.map(([v, n]) => ({
 }));
 const phoneView = (c, A) => {
   phPl(c);
-  const s = c.state, pl = s.pl, T = PHTHEMES[pl.theme], z = PHSIZE[pl.size][1], pw = Math.round(PHPIC[pl.pics][1] * Math.min(z, 1.15)), tab = pl.tab, vw = Math.min(s.vw || 390, 700);
+  const s = c.state, pl = s.pl, L = phLook(pl), T = L.T, z = pl.zoom / 100, pw = Math.round(PHPIC[pl.pics][1] * Math.min(z, 1.15)), tab = pl.tab, vw = Math.min(s.vw || 390, 700);
   LOOK = s.look; MYPIC = s.hp; // your own photos from the laptop
   const list = tab !== 'find' ? phList(c, tab, pl, T, pw) : null, q = s.q.trim();
   const found = tab === 'find' && q ? ['books', 'cds', 'figs'].map((k) => {
@@ -155,8 +151,9 @@ const phoneView = (c, A) => {
   const open = s.pOpen && IT[s.pOpen] ? phItem(c, s.pOpen, T, vw) : { pItem: false };
   return {
     phone: true, desk: false, ...A, ...open,
-    phPage: 'position:relative;width:100%;height:' + Math.max(380, s.vh) + 'px;display:flex;flex-direction:column;overflow:hidden;background:' + T.bg + ';color:' + T.ink + ";font-family:'Alegreya Sans','Segoe UI',sans-serif;font-weight:500;font-size:" + (17 * z).toFixed(1) + 'px;font-variant-numeric:lining-nums;-webkit-text-size-adjust:100%',
+    phPage: 'position:relative;width:100%;height:' + Math.max(380, s.vh) + 'px;display:flex;flex-direction:column;overflow:hidden;background:' + T.bg + ';color:' + T.ink + ';font-family:' + L.body + ';font-weight:500;font-size:' + (17 * z).toFixed(1) + 'px' + (L.img ? ';background-image:linear-gradient(' + T.bg + phHex([L.dim * 2.55]).slice(1) + ',' + T.bg + phHex([L.dim * 2.55]).slice(1) + '),url(' + L.img + ');background-size:cover;background-position:center' : '') + ';font-variant-numeric:lining-nums;-webkit-text-size-adjust:100%',
     phHead: 'flex:none;box-sizing:border-box;padding:' + (10 + c.bar()) + 'px 16px 10px;background:' + T.bg + ';border-bottom:1px solid ' + T.line + ';display:flex;flex-direction:column;gap:10px',
+    phD: 'font-family: ' + L.head + '; font-weight: 700', phField: T.field,
     phTop: 'display:flex;align-items:center;gap:10px', phTitle: 'flex:1;min-width:0;margin:0;font-size:1.75em;line-height:1.05;font-weight:400',
     phLine: 'margin:0;color:' + T.soft + ';font-size:.9em', phBtn: btn, phSegBox: 'display:flex;gap:2px;padding:3px;border-radius:11px;background:' + T.card,
     phScroll: 'flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 0 24px',
@@ -209,12 +206,7 @@ const phoneView = (c, A) => {
     grps: tab !== 'find' ? phSeg(gl, pl.group[tab], (v) => phSet(c, { group: { ...pl.group, [tab]: v } }), T) : [],
     sorts: tab !== 'find' ? phSeg(sl, pl.sort[tab], (v) => phSet(c, { sort: { ...pl.sort, [tab]: v } }), T) : [],
     sortNote: tab !== 'find' && pl.group[tab] === 'series',
-    themes: Object.entries(PHTHEMES).map(([k, t]) => ({
-      n: t.n, on: k === pl.theme ? 'true' : 'false', go: () => phSet(c, { theme: k }),
-      style: 'flex:1;min-width:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:10px;font:inherit;font-weight:800;font-size:.85em;background:' + t.bg + ';color:' + t.ink + ';border:' + (k === pl.theme ? '2px solid ' + t.gold : '1px solid ' + t.line),
-      dot: 'width:30px;height:10px;border-radius:5px;background:linear-gradient(90deg,' + t.have + ' 50%,' + t.gold + ' 50%)',
-    })),
-    sizes: phSeg(Object.entries(PHSIZE).map(([k, v]) => [k, v[0]]), pl.size, (v) => phSet(c, { size: v }), T),
+    ...phLookView(c, pl, L, T),
     pics: phSeg(Object.entries(PHPIC).map(([k, v]) => [k, v[0]]), pl.pics, (v) => phSet(c, { pics: v }), T),
     pItemS: 'position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;background:' + T.bg,
     pFactS: 'display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid ' + T.line,

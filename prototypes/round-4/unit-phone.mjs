@@ -120,16 +120,49 @@ tab('Books'); v = c.renderVals(); rows(v).find((r) => r.id === 'jjk1').go(); v =
 v = c.renderVals(); const single = rows(v).find((r) => IT[r.id].kind === 'Book'); single.go(); assert(!c.renderVals().pSee, 'a single book has no series to show'); c.renderVals().pClose();
 tab('Figures'); v = c.renderVals(); v.filtGo(); v = c.renderVals(); assert.deepEqual(v.filts.map((f) => f.n), ['Anime or manga']); v.sheetEnd(); c.renderVals().pqType({ target: { value: '' } }); c.find(''); c.state.pf = {};
 
-// the look: on at once, kept on this phone, never in the room's save
-v.lookGo(); v = c.renderVals(); assert(v.sheetLook && v.themes.length === 3 && v.sizes.length === 3 && v.pics.length === 3);
-v.themes.find((t) => t.n === 'Candle').go(); v = c.renderVals(); assert(/background:#140e09/.test(v.phPage), 'theme');
-seg(v.sizes, 'Largest'); seg(c.renderVals().pics, 'Small'); v = c.renderVals(); assert(/font-size:22\.1px/.test(v.phPage), v.phPage.slice(-160));
-seg(v.pics, 'Off'); v = c.renderVals(); tab('Books'); v = c.renderVals(); assert(rows(v).every((r) => !r.pic), 'pictures off');
-const kept = JSON.parse(D['shelf-phone']); assert(kept.theme === 'candle' && kept.size === 'l' && kept.pics === 'off' && kept.tab === 'books');
+// the look (requests 83): eight ready templates, your own ones, text size; on at once, kept on this phone, never in the room's save
+v.lookGo(); v = c.renderVals(); assert(v.sheetLook && v.tpls.length === 8 && v.isBuilt && !v.isOwn && v.pics.length === 3);
+assert.deepEqual(v.tpls.map((o) => o.n), ['Crypt', 'Candle', 'Moonlight', 'Absinthe', 'Oxblood', 'Ash', 'Velvet', 'Parchment']);
+// every ready template is easy to read: text 7:1 or more on dark ones, soft text and marks 4.5:1, the Have pill's own text 4.5:1
+for (const [k, T] of Object.entries(m.PHTHEMES)) {
+  assert(m.phCon(T.ink, T.bg) >= 7 && m.phCon(T.soft, T.bg) >= 4.5 && m.phCon(T.soft, T.card) >= 4.5, k + ' text');
+  assert(m.phCon(T.haveInk, T.have) >= 4.5 && m.phCon(T.ink, T.missBg) >= 4.5 && m.phCon(T.miss, T.bg) >= 4.5 && m.phCon(T.gold, T.bg) >= 4.5, k + ' marks');
+}
+v.tpls.find((t) => t.n === 'Candle').go(); v = c.renderVals(); assert(/background:#140e09/.test(v.phPage), 'theme');
+v.tpls.find((t) => t.n === 'Parchment').go(); v = c.renderVals(); assert(/background:#efe6d4/.test(v.phPage) && /color:#231b14/.test(v.phPage), 'a light one for bright shops');
+v.tpls.find((t) => t.n === 'Candle').go(); v = c.renderVals();
+v.zoomGo({ target: { value: '130' } }); seg(c.renderVals().pics, 'Small'); v = c.renderVals(); assert(/font-size:22\.1px/.test(v.phPage), v.phPage.slice(-160));
+v.zoomGo({ target: { value: '500' } }); assert.equal(c.renderVals().zoomT, '130%', 'nonsense size is ignored');
+// your own template: a copy of Candle, then your colours, fonts, picture
+v = c.renderVals(); v.makeGo(); v = c.renderVals();
+assert(v.isOwn && v.ownN === 'My look 1' && v.tpls.length === 9 && v.tpls[8].on === 'true' && /background:#140e09/.test(v.phPage), 'a copy of what you see');
+v.ownName({ target: { value: 'Shop at night' } }); v.cols.find((o) => o.n === 'Background').go({ target: { value: '#102030' } }); v = c.renderVals();
+assert(v.ownN === 'Shop at night' && /background:#102030/.test(v.phPage) && v.tpls[8].n === 'Shop at night');
+v.cols.find((o) => o.n === 'Background').go({ target: { value: 'red' } }); assert(/background:#102030/.test(c.renderVals().phPage), 'only real colours');
+v.cols.find((o) => o.n === 'Text').go({ target: { value: '#203040' } }); v = c.renderVals(); assert(v.warn, 'text too close to the background');
+v.fixGo(); v = c.renderVals(); assert(!v.warn && /color:#f2ece2/.test(v.phPage), 'fixed with one tap');
+v.bodies.find((o) => o.n === 'Atkinson').go(); v = c.renderVals(); assert(/font-family:'Atkinson Hyperlegible'/.test(v.phPage) && v.bodies.every((o) => /font-family:/.test(o.style)), 'each font shown in itself');
+v.heads.find((o) => o.n === 'Cinzel').go(); assert(/Cinzel/.test(c.renderVals().phD));
+const id = c.state.pl.theme;
+m.phBgPick(c, (cc, label, max, then) => { cc.setState({ hp: { ...cc.state.hp, p99: 'data:image/webp;base64,BACK' } }); then('p99', 1, null); }); v = c.renderVals();
+assert(v.hasImg && /url\(data:image\/webp;base64,BACK\)/.test(v.phPage) && /linear-gradient\(#102030b3/.test(v.phPage), 'the picture, darkened 70%');
+assert(!c.state.hp.p99 && D['shelf-phone-bg:' + id] === 'data:image/webp;base64,BACK', 'kept on the phone, not among the laptop photos');
+v.dimGo({ target: { value: '40' } }); v = c.renderVals(); assert(v.dimT === '40%' && /#10203066/.test(v.phPage));
+// it all comes back next time, and a broken template is dropped
+let kept = JSON.parse(D['shelf-phone']); assert(kept.own.length === 1 && kept.own[0].body === 'atkinson' && kept.zoom === 130 && kept.pics === 'small' && kept.theme === id);
+let p2 = mk(true).c; v = p2.renderVals(); assert(/url\(data:image/.test(v.phPage) && /Atkinson/.test(v.phPage), 'the same next time');
+D['shelf-phone'] = JSON.stringify({ ...kept, own: kept.own.concat({ id: 'o1', n: 'x', bg: 'blue' }, { id: 'nope' }) }); assert.equal(mk(true).c.renderVals().tpls.length, 9, 'broken ones dropped');
+D['shelf-phone'] = JSON.stringify(kept);
+// six at most; delete asks twice and takes the picture with it
+for (let n = 0; n < 6; n++) c.renderVals().makeGo();
+v = c.renderVals(); assert(v.tpls.length === 14 && /six|6/.test(v.lookSay), v.lookSay);
+c.renderVals().tpls[8].go(); v = c.renderVals(); v.delGo(); v = c.renderVals(); assert(/^Tap again/.test(v.delT) && v.tpls.length === 14); v.delGo(); v = c.renderVals();
+assert(v.tpls.length === 13 && !D['shelf-phone-bg:' + id] && /background:#0f0d10/.test(v.phPage), 'deleted, back to Crypt');
 assert(!D['shelf-room'], 'the phone never saves the room');
-let p2 = mk(true).c; v = p2.renderVals(); assert(v.isList && /#140e09/.test(v.phPage), 'the same next time');
-D['shelf-phone'] = JSON.stringify({ theme: 'pink', size: 'huge', tab: 'nowhere', group: { books: 'colour' } }); v = mk(true).c.renderVals(); assert(v.isFind && /#0f0d10/.test(v.phPage), 'nonsense falls back');
-delete D['shelf-phone'];
+// old phones kept a size word: it becomes a size
+D['shelf-phone'] = JSON.stringify({ size: 'l', theme: 'moon' }); v = mk(true).c.renderVals(); assert(v.zoomT === '130%' && /#0b0f15/.test(v.phPage));
+D['shelf-phone'] = JSON.stringify({ theme: 'pink', size: 'huge', tab: 'nowhere', group: { books: 'colour' } }); v = mk(true).c.renderVals(); assert(v.isFind && /#0f0d10/.test(v.phPage) && v.zoomT === '100%', 'nonsense falls back');
+for (const k of Object.keys(D)) if (k.startsWith('shelf-phone')) delete D[k];
 
 // from the laptop: your own photo of a CD reaches the phone (the save stands in for sync)
 const L = mk(false), lap = L.c;
@@ -142,4 +175,4 @@ console.log('  Show, Group and Sort work and are kept; volumes stay in order; on
 console.log('  Search looks only in the kinds you pick, and says so when the rest has a match;');
 console.log('  each page has its own search that stays on that page;');
 console.log('  Filter picks one artist, album, manga series or anime, by tapping or typing, and an item jumps to all of its kind;');
-console.log('  the look changes at once and stays on the phone; a photo added on the laptop shows on the phone');
+console.log('  eight readable templates and up to six of your own (colours, fonts, background picture), text size; kept on the phone; a photo added on the laptop shows on the phone');

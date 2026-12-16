@@ -9,7 +9,7 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&amp;family=Grenze:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&amp;family=Grenze:wght@600;700&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;family=Literata:wght@500;700;800&amp;family=IM+Fell+English&amp;family=Cinzel:wght@600;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#0f0d10}
 a{color:#d8cdb8}a:hover{color:#fff}
@@ -61,15 +61,15 @@ input[type=range]{width:100%;height:30px;margin:0;accent-color:#d8cdb8}
 </style>
 </helmet>
 <div data-page="1" style="{{phPage}}">
-<header style="{{phHead}}"><div style="{{phTop}}"><h1 style="{{phTitle}}; font-family: Grenze, Georgia, serif; font-weight: 700">{{phT}}</h1><button type="button" aria-label="Look: theme, text size and pictures" onClick="{{lookGo}}" style="{{phBtn}}; width: 46px; padding: 0; font-family: Grenze, Georgia, serif; font-weight: 700; font-size: 1.15em">Aa</button></div>
+<header style="{{phHead}}"><div style="{{phTop}}"><h1 style="{{phTitle}}; {{phD}}">{{phT}}</h1><button type="button" aria-label="Look: theme, text size and pictures" onClick="{{lookGo}}" style="{{phBtn}}; width: 46px; padding: 0; font-family: Georgia, serif; font-weight: 700; font-size: 1.15em">Aa</button></div>
 <sc-if value="{{isFind}}" hint-placeholder-val="{{ false }}">
-<span style="display: flex; gap: 8px"><input type="text" inputmode="search" data-phfind="1" aria-label="Do I have this?" value="{{q}}" onChange="{{type}}" placeholder="Title, author, artist, character" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" style="flex: 1; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 10px; background: #00000055; color: inherit; font: inherit; font-size: 1.15em; -webkit-appearance: none"><sc-if value="{{asked}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; gap: 8px"><input type="text" inputmode="search" data-phfind="1" aria-label="Do I have this?" value="{{q}}" onChange="{{type}}" placeholder="Title, author, artist, character" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" style="flex: 1; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 10px; background: {{phField}}; color: inherit; font: inherit; font-size: 1.15em; -webkit-appearance: none"><sc-if value="{{asked}}" hint-placeholder-val="{{ false }}">
 <button type="button" onClick="{{clear}}" style="{{phBtn}}">Clear</button>
 </sc-if></span><div role="group" aria-label="{{catsT}}" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{cats}}" as="o" hint-placeholder-count="5"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div>
 </sc-if>
 <p style="{{phLine}}">{{phL}}</p>
 <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
-<span style="display: flex; gap: 8px"><input type="text" inputmode="search" aria-label="{{pqAria}}" value="{{pq}}" onChange="{{pqType}}" placeholder="{{pqPh}}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" style="flex: 1; min-width: 0; height: 46px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 10px; background: #00000055; color: inherit; font: inherit; font-size: 1.05em; -webkit-appearance: none"><sc-if value="{{pqOn}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; gap: 8px"><input type="text" inputmode="search" aria-label="{{pqAria}}" value="{{pq}}" onChange="{{pqType}}" placeholder="{{pqPh}}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" style="flex: 1; min-width: 0; height: 46px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 10px; background: {{phField}}; color: inherit; font: inherit; font-size: 1.05em; -webkit-appearance: none"><sc-if value="{{pqOn}}" hint-placeholder-val="{{ false }}">
 <button type="button" onClick="{{pqClear}}" style="{{phBtn}}">Clear</button>
 </sc-if><button type="button" onClick="{{filtGo}}" style="{{phBtn}}">Filter</button></span><sc-if value="{{filtOn}}" hint-placeholder-val="{{ false }}">
 <span><button type="button" aria-label="{{filtAria}}" onClick="{{filtEnd}}" style="{{phBtn}}; min-height: 38px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; max-width: 100%"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{filtT}}</span><span aria-hidden="true" style="font-size: 1.2em; line-height: 1">×</span></button></span>
@@ -81,7 +81,7 @@ input[type=range]{width:100%;height:30px;margin:0;accent-color:#d8cdb8}
 </header>
 <div style="{{phScroll}}">
 <sc-if value="{{asked2}}" hint-placeholder-val="{{ false }}">
-<section aria-live="polite" style="{{ansS}}"><sc-if value="{{pc}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="{{pcBox}}"><div class="{{pcC}}" style="{{pcS}}"></div></div></sc-if><div style="flex: 1; min-width: 0"><p style="margin: 0; font-weight: 800">{{what}}</p><p style="margin: 2px 0 4px; font-family: Grenze, Georgia, serif; font-weight: 700; font-size: 1.9em; line-height: 1">{{big}}</p><p style="margin: 0; line-height: 1.3">{{line}}</p><sc-if value="{{hasAlso}}" hint-placeholder-val="{{ false }}">
+<section aria-live="polite" style="{{ansS}}"><sc-if value="{{pc}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="{{pcBox}}"><div class="{{pcC}}" style="{{pcS}}"></div></div></sc-if><div style="flex: 1; min-width: 0"><p style="margin: 0; font-weight: 800">{{what}}</p><p style="margin: 2px 0 4px; {{phD}}; font-size: 1.9em; line-height: 1">{{big}}</p><p style="margin: 0; line-height: 1.3">{{line}}</p><sc-if value="{{hasAlso}}" hint-placeholder-val="{{ false }}">
 <p style="margin: 4px 0 0; font-weight: 800">{{also}}</p>
 </sc-if></div></section><sc-if value="{{vols}}" hint-placeholder-val="{{ false }}">
 <div style="padding: 0 16px"><div role="list" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 6px 0 16px"><sc-for list="{{chips}}" as="v" hint-placeholder-count="12"><span role="listitem" aria-label="{{v.aria}}" style="{{v.style}}">{{v.n}}</span></sc-for></div></div>
@@ -117,19 +117,31 @@ input[type=range]{width:100%;height:30px;margin:0;accent-color:#d8cdb8}
 <img alt="" src="{{pBig.pcM}}" style="{{pBig.pcMS}}">
 </sc-if></span><sc-if value="{{pDisc}}" hint-placeholder-val="{{ false }}">
 <span aria-hidden="true" style="{{pDiscBox}}"><span class="{{pCdC}}" style="{{pCdS}}"></span><span style="{{pRing}}"></span></span>
-</sc-if></div><h2 style="margin: 0; font-family: Grenze, Georgia, serif; font-weight: 700; font-size: 1.7em; line-height: 1.1">{{pN}}</h2><p style="margin: 4px 0 14px; {{phSoft}}">{{pMeta}}</p><p style="{{pAns}}">{{pAnsT}}</p><dl style="margin: 14px 0 0"><sc-for list="{{pFacts}}" as="f" hint-placeholder-count="6"><div style="{{pFactS}}"><dt style="flex: none; {{phSoft}}">{{f.t}}</dt><dd style="margin: 0; text-align: right; font-weight: 700">{{f.v}}</dd></div></sc-for></dl><sc-if value="{{pSee}}" hint-placeholder-val="{{ false }}">
+</sc-if></div><h2 style="margin: 0; {{phD}}; font-size: 1.7em; line-height: 1.1">{{pN}}</h2><p style="margin: 4px 0 14px; {{phSoft}}">{{pMeta}}</p><p style="{{pAns}}">{{pAnsT}}</p><dl style="margin: 14px 0 0"><sc-for list="{{pFacts}}" as="f" hint-placeholder-count="6"><div style="{{pFactS}}"><dt style="flex: none; {{phSoft}}">{{f.t}}</dt><dd style="margin: 0; text-align: right; font-weight: 700">{{f.v}}</dd></div></sc-for></dl><sc-if value="{{pSee}}" hint-placeholder-val="{{ false }}">
 <button type="button" onClick="{{pSeeGo}}" style="{{phBtn}}; width: 100%; margin-top: 16px">{{pSeeT}}</button>
 </sc-if><p style="margin: 18px 0 0; font-size: .85em; {{phSoft}}">Photos and changes are made on the laptop. They come here by themselves.</p></div></section>
 </sc-if>
 <sc-if value="{{sheetOn}}" hint-placeholder-val="{{ false }}">
 <div style="{{sheetBack}}"><button type="button" aria-label="Close" onClick="{{sheetEnd}}" style="flex: 1; border: 0; background: none"></button><section role="dialog" aria-modal="true" aria-label="Settings" style="{{sheetS}}"><sc-if value="{{sheetArr}}" hint-placeholder-val="{{ false }}">
-<h2 style="margin: 0; font-family: Grenze, Georgia, serif; font-weight: 700; font-size: 1.5em">Group and sort</h2><span style="font-weight: 800">Group</span><div role="group" aria-label="Group" style="{{phSegBox}}"><sc-for list="{{grps}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><span style="font-weight: 800">Sort</span><div role="group" aria-label="Sort" style="{{phSegBox}}"><sc-for list="{{sorts}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><sc-if value="{{sortNote}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; {{phD}}; font-size: 1.5em">Group and sort</h2><span style="font-weight: 800">Group</span><div role="group" aria-label="Group" style="{{phSegBox}}"><sc-for list="{{grps}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><span style="font-weight: 800">Sort</span><div role="group" aria-label="Sort" style="{{phSegBox}}"><sc-for list="{{sorts}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><sc-if value="{{sortNote}}" hint-placeholder-val="{{ false }}">
 <p style="margin: 0; font-size: .88em; {{phSoft}}">In a series the volumes always stay in order.</p>
 </sc-if>
 </sc-if><sc-if value="{{sheetLook}}" hint-placeholder-val="{{ false }}">
-<h2 style="margin: 0; font-family: Grenze, Georgia, serif; font-weight: 700; font-size: 1.5em">Look</h2><span style="font-weight: 800">Theme</span><div style="display: flex; gap: 8px"><sc-for list="{{themes}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}"><span aria-hidden="true" style="{{o.dot}}"></span>{{o.n}}</button></sc-for></div><span style="font-weight: 800">Text</span><div role="group" aria-label="Text size" style="{{phSegBox}}"><sc-for list="{{sizes}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><span style="font-weight: 800">Pictures</span><div role="group" aria-label="Pictures" style="{{phSegBox}}"><sc-for list="{{pics}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><p style="margin: 0; font-size: .88em; {{phSoft}}">Kept on this phone only. The laptop keeps its own look.</p>
+<h2 style="margin: 0; {{phD}}; font-size: 1.5em">Look</h2><span style="font-weight: 800">Templates</span><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{tpls}}" as="o" hint-placeholder-count="8"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}"><span aria-hidden="true" style="{{o.dot}}"></span><span style="max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{o.n}}</span></button></sc-for></div><button type="button" onClick="{{makeGo}}" style="{{phBtn}}">{{makeT}}</button><sc-if value="{{hasLookSay}}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; font-weight: 800; {{phGold}}">{{lookSay}}</p>
+</sc-if><sc-if value="{{isBuilt}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: .88em; {{phSoft}}">A ready template. To change its colours, fonts or background, make your own from it.</p>
+</sc-if><sc-if value="{{isOwn}}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 800">Name<input type="text" value="{{ownN}}" onChange="{{ownName}}" maxlength="30" autocomplete="off" style="height: 46px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 10px; background: {{phField}}; color: inherit; font: inherit; font-weight: 500"></label><span style="font-weight: 800">Colours</span><div style="display: flex; flex-direction: column"><sc-for list="{{cols}}" as="o" hint-placeholder-count="5"><label style="{{phRowS}}; min-height: 52px; padding: 4px 2px"><span style="flex: 1">{{o.n}}</span><input type="color" aria-label="{{o.aria}}" value="{{o.v}}" onChange="{{o.go}}" style="width: 64px; height: 40px; padding: 0; border: 1px solid currentColor; border-radius: 8px; background: none"></label></sc-for></div><sc-if value="{{warn}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: {{phField}}"><span style="flex: 1; font-weight: 800">{{warnT}}</span><button type="button" onClick="{{fixGo}}" style="{{phBtn}}">Fix the text</button></div>
+</sc-if><span style="font-weight: 800">Text font</span><div role="group" aria-label="Text font" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{bodies}}" as="o" hint-placeholder-count="4"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><span style="font-weight: 800">Heading font</span><div role="group" aria-label="Heading font" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{heads}}" as="o" hint-placeholder-count="4"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><span style="font-weight: 800">Background picture</span><span style="display: flex; gap: 8px"><button type="button" onClick="{{bgGo}}" style="{{phBtn}}; flex: 1">{{bgT}}</button><sc-if value="{{hasImg}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{bgDrop}}" style="{{phBtn}}">Remove</button>
+</sc-if></span><sc-if value="{{hasImg}}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 4px; font-weight: 800"><span style="display: flex"><span style="flex: 1">Darken the picture</span><span>{{dimT}}</span></span><input type="range" min="0" max="90" step="5" value="{{dim}}" onChange="{{dimGo}}" aria-label="Darken the picture"></label><p style="margin: 0; font-size: .88em; {{phSoft}}">More darkening keeps the text easy to read over the picture.</p>
+</sc-if><button type="button" onClick="{{delGo}}" style="{{phBtn}}">{{delT}}</button>
+</sc-if><label style="display: flex; flex-direction: column; gap: 4px; font-weight: 800"><span style="display: flex"><span style="flex: 1">Text size</span><span>{{zoomT}}</span></span><input type="range" min="80" max="160" step="5" value="{{zoom}}" onChange="{{zoomGo}}" aria-label="Text size"></label><span style="font-weight: 800">Pictures</span><div role="group" aria-label="Pictures" style="{{phSegBox}}"><sc-for list="{{pics}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{o.style}}">{{o.n}}</button></sc-for></div><p style="margin: 0; font-size: .88em; {{phSoft}}">Kept on this phone only. The laptop keeps its own look. Text size and pictures stay the same in every template.</p>
 </sc-if><sc-if value="{{sheetFilt}}" hint-placeholder-val="{{ false }}">
-<h2 style="margin: 0; font-family: Grenze, Georgia, serif; font-weight: 700; font-size: 1.5em">{{filtHead}}</h2><input type="text" inputmode="search" aria-label="Narrow the list" value="{{pfq}}" onChange="{{pfqType}}" placeholder="Type to narrow the list" autocomplete="off" autocorrect="off" spellcheck="false" style="height: 46px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 10px; background: #00000055; color: inherit; font: inherit; -webkit-appearance: none"><sc-for list="{{filts}}" as="f" hint-placeholder-count="2"><section><h3 style="margin: 6px 0; font-size: .95em; font-weight: 800; {{phSoft}}">{{f.n}}</h3><sc-if value="{{f.none}}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; {{phD}}; font-size: 1.5em">{{filtHead}}</h2><input type="text" inputmode="search" aria-label="Narrow the list" value="{{pfq}}" onChange="{{pfqType}}" placeholder="Type to narrow the list" autocomplete="off" autocorrect="off" spellcheck="false" style="height: 46px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 10px; background: {{phField}}; color: inherit; font: inherit; -webkit-appearance: none"><sc-for list="{{filts}}" as="f" hint-placeholder-count="2"><section><h3 style="margin: 6px 0; font-size: .95em; font-weight: 800; {{phSoft}}">{{f.n}}</h3><sc-if value="{{f.none}}" hint-placeholder-val="{{ false }}">
 <p style="margin: 0; {{phSoft}}">None like that.</p>
 </sc-if><sc-for list="{{f.items}}" as="o" hint-placeholder-count="6"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.go}}" style="{{phRowS}}; min-height: 48px; padding: 6px 2px"><b style="flex: 1; min-width: 0; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{o.n}}</b><span style="flex: none; font-size: .88em; {{phSoft}}">{{o.count}}</span></button></sc-for></section></sc-for>
 </sc-if><button type="button" onClick="{{sheetEnd}}" style="{{phBtn}}">Done</button></section></div>
@@ -2546,16 +2558,114 @@ const choirView = (c, v, V) => {
     ...listView(c, v),
   };
 };
-// ---- the iPhone (decisions 93 to 97): four pages to look things up, mostly in a shop. It changes nothing.
-// Everything is entered on the laptop and comes here through sync. In this prototype the phone reads the same saved
-// room as the laptop, and reads it again when the laptop changes it in another tab: that stands in for the sync.
-const PHKEY = 'shelf-phone'; // how the phone looks and is arranged: kept on this phone only, never synced
+// ---- the phone's look (request 83): eight ready themes, and up to six templates of your own with your colours,
+// fonts and a background picture. Text size and picture size are for your eyes, so they stay the same in every template.
+// All of it is kept on this phone only, never synced (like decision 50). The real app keeps the pictures in its database.
+const PHHEX = /^#[0-9a-f]{6}$/i;
+const phRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const phHex = (r) => '#' + r.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const phMix = (a, b, t) => { const x = phRgb(a), y = phRgb(b); return phHex(x.map((v, i) => v + (y[i] - v) * t)); };
+const phLum = (h) => { const [r, g, b] = phRgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const phCon = (a, b) => { const x = phLum(a), y = phLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+// Everything else follows from five colours: background, text, accent, the Have mark and the Missing mark.
+// The softer text and the red behind "You don't have it" are worked out so they stay readable (4.5 to 1 at least).
+const phDerive = (n, o) => {
+  const { bg, ink, gold, have, miss } = o, card = phMix(bg, ink, 0.07);
+  let soft = ink, missBg = bg;
+  for (let t = 0.45; t > 0.01; t -= 0.05) { const x = phMix(ink, bg, t); if (phCon(x, bg) >= 4.5 && phCon(x, card) >= 4.5) { soft = x; break; } }
+  for (let t = 0.35; t > 0.01; t -= 0.05) { const x = phMix(bg, miss, t); if (phCon(ink, x) >= 4.5) { missBg = x; break; } }
+  return { n, bg, card, bar: phMix(bg, ink, 0.035), ink, soft, line: phMix(bg, ink, 0.16), have, haveInk: phCon(have, bg) >= phCon(have, ink) ? bg : ink, miss, missBg, gold };
+};
 const PHTHEMES = {
   crypt: { n: 'Crypt', bg: '#0f0d10', card: '#1c171a', bar: '#151114', ink: '#e4dac6', soft: '#b3a796', line: '#2f292c', have: '#d8cdb8', haveInk: '#141113', miss: '#f0b9a8', missBg: '#4a1a1e', gold: '#f0c987' },
   candle: { n: 'Candle', bg: '#140e09', card: '#22180f', bar: '#1a120b', ink: '#f0e2c8', soft: '#c4ab86', line: '#3a2b1d', have: '#e3c48f', haveInk: '#1a120b', miss: '#f2b49a', missBg: '#4d2312', gold: '#f2b65e' },
   moon: { n: 'Moonlight', bg: '#0b0f15', card: '#151b24', bar: '#10151c', ink: '#dde3ea', soft: '#9ba7b5', line: '#232d3a', have: '#c9d4e0', haveInk: '#0b0f15', miss: '#e7b3b0', missBg: '#3b1c25', gold: '#b9cde6' },
+  absinthe: phDerive('Absinthe', { bg: '#0c120e', ink: '#dfe6d6', gold: '#b7d68c', have: '#cfe0c0', miss: '#e8b4a6' }),
+  oxblood: phDerive('Oxblood', { bg: '#170b0c', ink: '#ecdcd6', gold: '#e0a87a', have: '#e2cfc8', miss: '#f1b0a0' }),
+  ash: phDerive('Ash', { bg: '#151515', ink: '#e6e3de', gold: '#d9c9a3', have: '#d6d2cb', miss: '#eab0a6' }),
+  velvet: phDerive('Velvet', { bg: '#120d17', ink: '#e6def0', gold: '#cdb4e8', have: '#d9cfe6', miss: '#efb3b8' }),
+  parchment: phDerive('Parchment', { bg: '#efe6d4', ink: '#231b14', gold: '#7a4a12', have: '#3a2c20', miss: '#8e2a1e' }), // light, for bright shops
 };
-const PHSIZE = { s: ['Normal', 1], m: ['Large', 1.15], l: ['Largest', 1.3] };
+const PHBODY = { alegreya: ['Alegreya Sans', "'Alegreya Sans','Segoe UI',sans-serif"], atkinson: ['Atkinson', "'Atkinson Hyperlegible',sans-serif"], literata: ['Literata', 'Literata,Georgia,serif'], system: ['iPhone font', '-apple-system,system-ui,sans-serif'] };
+const PHHEAD = { grenze: ['Grenze', 'Grenze,Georgia,serif'], fell: ['IM Fell', "'IM Fell English',Georgia,serif"], cinzel: ['Cinzel', 'Cinzel,Georgia,serif'], same: ['Same as text', ''] };
+const PHCOLS = [['bg', 'Background'], ['ink', 'Text'], ['gold', 'Accent'], ['have', 'Have mark'], ['miss', 'Missing mark']];
+const PHOWN = 6, PHBG = 'shelf-phone-bg:', PHIMG = new Map();
+const phOwnOk = (x) => !!x && typeof x.id === 'string' && /^o\d+$/.test(x.id) && PHCOLS.every(([k]) => PHHEX.test(x[k] || '')) && !!PHBODY[x.body] && !!PHHEAD[x.head];
+const phOwnClean = (l) => (Array.isArray(l) ? l.filter(phOwnOk).slice(0, PHOWN).map((x) => ({
+  id: x.id, n: String(x.n || 'My look').slice(0, 30), ...Object.fromEntries(PHCOLS.map(([k]) => [k, x[k].toLowerCase()])), body: x.body, head: x.head, img: !!x.img, dim: Math.max(0, Math.min(90, Math.round(+x.dim || 0))),
+})) : []);
+const phZoom = (o) => { const z = Math.round(+o.zoom / 5) * 5; return z >= 80 && z <= 160 ? z : ({ m: 115, l: 130 })[o.size] || 100; };
+const phOwnNow = (pl) => pl.own.find((x) => x.id === pl.theme) || null;
+const phImg = (id) => {
+  if (!PHIMG.has(id)) { let d = ''; try { d = (disk() && disk().getItem(PHBG + id)) || ''; } catch (e) { d = ''; } PHIMG.set(id, d.startsWith('data:' + 'image/') ? d : ''); }
+  return PHIMG.get(id);
+};
+// The look in use: colours, fonts, background picture
+const phLook = (pl) => {
+  const o = phOwnNow(pl), T = o ? phDerive(o.n, o) : PHTHEMES[pl.theme] || PHTHEMES.crypt;
+  const body = PHBODY[o ? o.body : 'alegreya'][1], head = PHHEAD[o ? o.head : 'grenze'][1] || body;
+  return { T: { ...T, field: phLum(T.bg) < 0.2 ? phMix(T.bg, '#000000', 0.5) : phMix(T.bg, T.ink, 0.08) }, body, head, img: o && o.img ? phImg(o.id) : '', dim: o ? o.dim : 0, own: o };
+};
+const phSay = (c, t) => c.setState({ pLookSay: t });
+const phEdit = (c, ch) => { const pl = c.state.pl; phSet(c, { own: pl.own.map((x) => (x.id === pl.theme ? { ...x, ...ch } : x)) }); };
+// Make your own: a copy of the look you see now, which you can then change
+const phMake = (c) => {
+  const pl = c.state.pl, L = phLook(pl);
+  if (pl.own.length >= PHOWN) { phSay(c, 'You can keep ' + PHOWN + ' templates. Delete one first.'); return; }
+  let id = 'o' + Date.now(); while (pl.own.some((x) => x.id === id)) id = 'o' + (+id.slice(1) + 1);
+  const o = { id, n: 'My look ' + (pl.own.length + 1), ...Object.fromEntries(PHCOLS.map(([k]) => [k, L.T[k]])), body: L.own ? L.own.body : 'alegreya', head: L.own ? L.own.head : 'grenze', img: false, dim: 70 };
+  if (L.own && L.own.img && L.img) { try { disk().setItem(PHBG + id, L.img); PHIMG.set(id, L.img); o.img = true; o.dim = L.own.dim; } catch (e) { /* the copy just has no picture */ } }
+  phSet(c, { own: pl.own.concat(o), theme: id }); phSay(c, '');
+};
+const phDelete = (c) => {
+  const pl = c.state.pl, o = phOwnNow(pl);
+  if (!o) return;
+  if (c.state.pDel !== o.id) { c.setState({ pDel: o.id }); return; }
+  try { if (disk()) disk().removeItem(PHBG + o.id); } catch (e) { /* nothing to remove */ }
+  PHIMG.delete(o.id); c.setState({ pDel: '' }); phSet(c, { own: pl.own.filter((x) => x.id !== o.id), theme: 'crypt' });
+};
+// A background picture from the phone's photos. Made small first; it stays on this phone
+const phBgPick = (c, read = readPicture) => {
+  const o = phOwnNow(c.state.pl);
+  if (!o) return;
+  read(c, 'Background picture', 1400, (p) => {
+    const d = c.state.hp[p], hp = { ...c.state.hp }; delete hp[p]; c.setState({ hp });
+    try { disk().setItem(PHBG + o.id, d); } catch (e) { phSay(c, 'That picture is too big to keep on this phone. Try another one.'); return; }
+    PHIMG.set(o.id, d); phEdit(c, { img: true, dim: o.img ? o.dim : 70 }); phSay(c, '');
+  });
+};
+const phBgDrop = (c) => { const o = phOwnNow(c.state.pl); if (!o) return; try { disk().removeItem(PHBG + o.id); } catch (e) { /* gone already */ } PHIMG.delete(o.id); phEdit(c, { img: false }); };
+// What the Look sheet shows
+const phLookView = (c, pl, L, T) => {
+  const o = L.own, tile = (k, t, n, on, go) => ({
+    n, on: on ? 'true' : 'false', go,
+    style: 'min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border-radius:10px;font:inherit;font-weight:800;font-size:.8em;overflow:hidden;background:' + t.bg + ';color:' + t.ink + ';border:' + (on ? '2px solid ' + t.gold : '1px solid ' + t.line),
+    dot: 'width:30px;height:10px;border-radius:5px;background:linear-gradient(90deg,' + t.have + ' 50%,' + t.gold + ' 50%)',
+  });
+  const chip = (l, now, go, fam) => Object.entries(l).map(([k, v]) => ({
+    n: v[0], on: k === now ? 'true' : 'false', go: () => go(k),
+    style: 'min-height:42px;padding:0 12px;border-radius:999px;font:inherit;font-size:.95em;font-weight:700;' + (fam ? 'font-family:' + (v[1] || L.body) + ';' : '') + (k === now ? 'border:1.5px solid ' + T.have + ';background:' + T.have + ';color:' + T.haveInk : 'border:1.5px solid ' + T.line + ';background:transparent;color:' + T.ink),
+  }));
+  const bad = o && phCon(o.ink, o.bg) < 4.5, best = o ? (phCon('#f2ece2', o.bg) >= phCon('#16110d', o.bg) ? '#f2ece2' : '#16110d') : '';
+  return {
+    tpls: Object.entries(PHTHEMES).map(([k, t]) => tile(k, t, t.n, k === pl.theme, () => { phSet(c, { theme: k }); phSay(c, ''); c.setState({ pDel: '' }); }))
+      .concat(pl.own.map((x) => tile(x.id, phDerive(x.n, x), x.n, x.id === pl.theme, () => { phSet(c, { theme: x.id }); phSay(c, ''); c.setState({ pDel: '' }); }))),
+    makeGo: () => phMake(c), makeT: o ? 'Copy this template' : 'Make your own from this', lookSay: c.state.pLookSay || '', hasLookSay: !!c.state.pLookSay,
+    isOwn: !!o, isBuilt: !o, ownN: o ? o.n : '', ownName: (e) => phEdit(c, { n: String(e.target.value).slice(0, 30) || 'My look' }),
+    cols: o ? PHCOLS.map(([k, n]) => ({ n, v: o[k], aria: n + ' colour', go: (e) => { if (PHHEX.test(e.target.value)) phEdit(c, { [k]: e.target.value.toLowerCase() }); } })) : [],
+    warn: !!bad, warnT: 'The text is hard to read on this background.', fixGo: () => phEdit(c, { ink: best }),
+    bodies: o ? chip(PHBODY, o.body, (k) => phEdit(c, { body: k }), true) : [],
+    heads: o ? chip(PHHEAD, o.head, (k) => phEdit(c, { head: k }), true) : [],
+    hasImg: !!(o && o.img), bgGo: () => phBgPick(c), bgDrop: () => phBgDrop(c), bgT: o && o.img ? 'Another picture' : 'Choose a picture',
+    dim: o ? String(o.dim) : '0', dimT: (o ? o.dim : 0) + '%', dimGo: (e) => phEdit(c, { dim: Math.max(0, Math.min(90, Math.round(+e.target.value) || 0)) }),
+    delT: o && c.state.pDel === o.id ? 'Tap again to delete “' + o.n + '”' : 'Delete this template', delGo: () => phDelete(c),
+    zoom: String(pl.zoom), zoomT: pl.zoom + '%', zoomGo: (e) => { const z = Math.round(+e.target.value / 5) * 5; if (z >= 80 && z <= 160) phSet(c, { zoom: z }); },
+  };
+};
+// ---- the iPhone (decisions 93 to 97): four pages to look things up, mostly in a shop. It changes nothing.
+// Everything is entered on the laptop and comes here through sync. In this prototype the phone reads the same saved
+// room as the laptop, and reads it again when the laptop changes it in another tab: that stands in for the sync.
+const PHKEY = 'shelf-phone'; // how the phone looks and is arranged: kept on this phone only, never synced
 const PHPIC = { big: ['Big', 64], small: ['Small', 44], off: ['Off', 0] };
 const PHTABS = [
   ['books', 'Books', 'M4 4h4v16H4ZM10 4h4v16h-4ZM15.5 5.2l3.7-1 4 15.4-3.7 1Z'],
@@ -2573,7 +2683,7 @@ const PHSORT = { books: [['name', 'Name'], ['by', 'Author']], cds: [['name', 'Al
 // what the Search page looks through (request 80): you pick; at first manga, figures and Funko Pops
 const PHCATS = [['manga', 'Manga'], ['book', 'Books'], ['cd', 'CDs'], ['fig', 'Figures'], ['pop', 'Funko Pops']];
 const phCat = (i) => (i.kind === 'Manga' ? 'manga' : i.kind === 'CD' ? 'cd' : i.k === 'book' ? 'book' : i.k);
-const phStart = () => ({ tab: 'find', cats: ['manga', 'fig', 'pop'], show: 'all', group: { books: 'series', cds: 'by', figs: 'from' }, sort: { books: 'name', cds: 'name', figs: 'name' }, theme: 'crypt', size: 's', pics: 'big' });
+const phStart = () => ({ tab: 'find', cats: ['manga', 'fig', 'pop'], show: 'all', group: { books: 'series', cds: 'by', figs: 'from' }, sort: { books: 'name', cds: 'name', figs: 'name' }, theme: 'crypt', own: [], zoom: 100, pics: 'big' });
 // What was kept, checked: a value that no longer exists falls back to the first choice
 const phRead = () => {
   const d = phStart(), ok = (l, v, f) => (l.some((o) => o[0] === v) ? v : f);
@@ -2581,13 +2691,15 @@ const phRead = () => {
   try { o = JSON.parse((disk() && disk().getItem(PHKEY)) || 'null'); } catch (e) { o = null; }
   if (!o || typeof o !== 'object') return d;
   const kinds = ['books', 'cds', 'figs'];
-  return {
+  const r = {
     tab: ok(PHTABS, o.tab, d.tab), show: ok(PHSHOW, o.show, d.show),
     cats: Array.isArray(o.cats) && o.cats.some((k) => PHCATS.some((x) => x[0] === k)) ? PHCATS.map((x) => x[0]).filter((k) => o.cats.includes(k)) : d.cats,
     group: Object.fromEntries(kinds.map((k) => [k, ok(PHGROUP[k], o.group && o.group[k], d.group[k])])),
     sort: Object.fromEntries(kinds.map((k) => [k, ok(PHSORT[k], o.sort && o.sort[k], d.sort[k])])),
-    theme: PHTHEMES[o.theme] ? o.theme : d.theme, size: PHSIZE[o.size] ? o.size : d.size, pics: PHPIC[o.pics] ? o.pics : d.pics,
+    own: phOwnClean(o.own), zoom: phZoom(o), pics: PHPIC[o.pics] ? o.pics : d.pics,
   };
+  r.theme = PHTHEMES[o.theme] || r.own.some((x) => x.id === o.theme) ? o.theme : d.theme;
+  return r;
 };
 const phSet = (c, o) => {
   const pl = { ...c.state.pl, ...o };
@@ -2690,7 +2802,7 @@ const phSeg = (l, now, go, T) => l.map(([v, n]) => ({
 }));
 const phoneView = (c, A) => {
   phPl(c);
-  const s = c.state, pl = s.pl, T = PHTHEMES[pl.theme], z = PHSIZE[pl.size][1], pw = Math.round(PHPIC[pl.pics][1] * Math.min(z, 1.15)), tab = pl.tab, vw = Math.min(s.vw || 390, 700);
+  const s = c.state, pl = s.pl, L = phLook(pl), T = L.T, z = pl.zoom / 100, pw = Math.round(PHPIC[pl.pics][1] * Math.min(z, 1.15)), tab = pl.tab, vw = Math.min(s.vw || 390, 700);
   LOOK = s.look; MYPIC = s.hp; // your own photos from the laptop
   const list = tab !== 'find' ? phList(c, tab, pl, T, pw) : null, q = s.q.trim();
   const found = tab === 'find' && q ? ['books', 'cds', 'figs'].map((k) => {
@@ -2703,8 +2815,9 @@ const phoneView = (c, A) => {
   const open = s.pOpen && IT[s.pOpen] ? phItem(c, s.pOpen, T, vw) : { pItem: false };
   return {
     phone: true, desk: false, ...A, ...open,
-    phPage: 'position:relative;width:100%;height:' + Math.max(380, s.vh) + 'px;display:flex;flex-direction:column;overflow:hidden;background:' + T.bg + ';color:' + T.ink + ";font-family:'Alegreya Sans','Segoe UI',sans-serif;font-weight:500;font-size:" + (17 * z).toFixed(1) + 'px;font-variant-numeric:lining-nums;-webkit-text-size-adjust:100%',
+    phPage: 'position:relative;width:100%;height:' + Math.max(380, s.vh) + 'px;display:flex;flex-direction:column;overflow:hidden;background:' + T.bg + ';color:' + T.ink + ';font-family:' + L.body + ';font-weight:500;font-size:' + (17 * z).toFixed(1) + 'px' + (L.img ? ';background-image:linear-gradient(' + T.bg + phHex([L.dim * 2.55]).slice(1) + ',' + T.bg + phHex([L.dim * 2.55]).slice(1) + '),url(' + L.img + ');background-size:cover;background-position:center' : '') + ';font-variant-numeric:lining-nums;-webkit-text-size-adjust:100%',
     phHead: 'flex:none;box-sizing:border-box;padding:' + (10 + c.bar()) + 'px 16px 10px;background:' + T.bg + ';border-bottom:1px solid ' + T.line + ';display:flex;flex-direction:column;gap:10px',
+    phD: 'font-family: ' + L.head + '; font-weight: 700', phField: T.field,
     phTop: 'display:flex;align-items:center;gap:10px', phTitle: 'flex:1;min-width:0;margin:0;font-size:1.75em;line-height:1.05;font-weight:400',
     phLine: 'margin:0;color:' + T.soft + ';font-size:.9em', phBtn: btn, phSegBox: 'display:flex;gap:2px;padding:3px;border-radius:11px;background:' + T.card,
     phScroll: 'flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 0 24px',
@@ -2757,12 +2870,7 @@ const phoneView = (c, A) => {
     grps: tab !== 'find' ? phSeg(gl, pl.group[tab], (v) => phSet(c, { group: { ...pl.group, [tab]: v } }), T) : [],
     sorts: tab !== 'find' ? phSeg(sl, pl.sort[tab], (v) => phSet(c, { sort: { ...pl.sort, [tab]: v } }), T) : [],
     sortNote: tab !== 'find' && pl.group[tab] === 'series',
-    themes: Object.entries(PHTHEMES).map(([k, t]) => ({
-      n: t.n, on: k === pl.theme ? 'true' : 'false', go: () => phSet(c, { theme: k }),
-      style: 'flex:1;min-width:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:10px;font:inherit;font-weight:800;font-size:.85em;background:' + t.bg + ';color:' + t.ink + ';border:' + (k === pl.theme ? '2px solid ' + t.gold : '1px solid ' + t.line),
-      dot: 'width:30px;height:10px;border-radius:5px;background:linear-gradient(90deg,' + t.have + ' 50%,' + t.gold + ' 50%)',
-    })),
-    sizes: phSeg(Object.entries(PHSIZE).map(([k, v]) => [k, v[0]]), pl.size, (v) => phSet(c, { size: v }), T),
+    ...phLookView(c, pl, L, T),
     pics: phSeg(Object.entries(PHPIC).map(([k, v]) => [k, v[0]]), pl.pics, (v) => phSet(c, { pics: v }), T),
     pItemS: 'position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;background:' + T.bg,
     pFactS: 'display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid ' + T.line,
