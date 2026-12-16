@@ -47,7 +47,9 @@ const stickPlace = (c, h, boards) => {
   const f = stickFit(h, q), [dx, dy] = turned((q.r[0] + f.u - q.bw / 2) * q.k * q.fl, (q.r[1] + f.v - q.bh / 2) * q.k, q.th);
   return { x: q.X + dx, y: q.Y + dy, w: f.w, h: f.h, ang: q.th + (h.a || 0) };
 };
-const stickCss = (c, h) => ';padding:0;border:0;background:none;touch-action:none;cursor:' + (c.state.far ? 'zoom-in' : c.state.sel === h.id ? 'grab' : 'pointer') + ';filter:drop-shadow(0 1px 1px rgb(0 0 0 / .55))' + (c.state.sel === h.id ? ';outline:2px solid #f0e6d2;outline-offset:2px' : '');
+// Light along the shape of the sticker itself while you have it selected. Otherwise only its small shadow
+const stickEdge = (col) => 'drop-shadow(0 1px 1px rgb(0 0 0 / .55))' + (col ? ' drop-shadow(0 0 1.5px ' + col + ') drop-shadow(0 0 1.5px ' + col + ')' : '');
+const stickCss = (c, h) => ';padding:0;border:0;background:none;touch-action:none;cursor:' + (c.state.far ? 'zoom-in' : c.state.sel === h.id ? 'grab' : 'pointer') + ';filter:' + stickEdge(c.state.sel === h.id ? '#f0e6d2' : '');
 // The stickers on one thing, in its own measures (used by face(), so also in the hand and in the box)
 const stickersOn = (c, i, o) => {
   const l = c.state.hang;
@@ -115,7 +117,7 @@ const stickMove = (c, d, w, box) => {
   d.spot = r.h || null; d.no = r.no; d.on = r.n; d.f = r.f;
   if (!d.copy) return;
   const p = (d.spot && stickNow(c, d.spot)) || { ...d.p0, x, y };
-  d.copy.style.cssText = 'position:absolute;display:block;pointer-events:none;padding:0;border:0;background:none;z-index:9;left:' + (p.x - p.w / 2) + 'px;top:' + (p.y - p.h / 2) + 'px;width:' + p.w + 'px;height:' + p.h + 'px;transform:rotate(' + p.ang + 'deg);outline:2px ' + (d.spot ? 'solid #f0e6d2' : 'dashed #c0564f') + ';opacity:' + (d.spot || box ? 1 : 0.7);
+  d.copy.style.cssText = 'position:absolute;display:block;pointer-events:none;padding:0;border:0;background:none;z-index:9;left:' + (p.x - p.w / 2) + 'px;top:' + (p.y - p.h / 2) + 'px;width:' + p.w + 'px;height:' + p.h + 'px;transform:rotate(' + p.ang + 'deg);filter:' + stickEdge(d.spot ? '#f0e6d2' : '#e0483c') + ';opacity:' + (d.spot || box ? 1 : 0.7);
 };
 const stickRest = (d) => { if (d.copy) d.copy.remove(); if (d.was) d.was.style.opacity = ''; d.copy = d.was = null; };
 const stickDrop = (c, d) => {

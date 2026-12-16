@@ -59,7 +59,7 @@ const walk = (c, o, then, to) => {
   if (c.going || to === c.state.room) return;
   if (c.d) c.quit();
   if (c.fly) c.fly();
-  const go = () => { if (to === 'hall') enterHall(c); else if (c.state.hall) { leaveHall(c, o, to); if (!then && c.state.q.trim()) c.travel(c.state.q, c.state.hs); } else enter(c, o); if (then) then(); }, fade = CALM || PHONE ? null : c.el('[data-fade]');
+  const go = () => { if (to === 'hall' || to === 'choir') enterHall(c, to); else if (c.state.hall) { leaveHall(c, o, to); if (!then && c.state.q.trim()) c.travel(c.state.q, c.state.hs); } else enter(c, o); if (then) then(); }, fade = CALM || PHONE ? null : c.el('[data-fade]');
   if (!fade || !fade.animate) { go(); return; }
   c.going = true;
   Haunt.say(c, 'creak');
@@ -77,21 +77,28 @@ const walk = (c, o, then, to) => {
 };
 // To one thing, in whichever room it is
 const goTo = (c, id) => {
+  if (c.state.disc.includes(id)) { const open = () => discOpen(c, id); if (c.state.room === 'choir') open(); else walk(c, {}, open, 'choir'); return; }
   const sel = () => c.setState({ sel: id, decor: false, pick: [], picking: false, tray: c.state.box.includes(id), say: '', ...c.aim(id) });
   if (c.state.hall) walk(c, {}, sel, homeOf(c, id)); else if (c.state.other.P[id]) walk(c, {}, sel); else sel();
 };
 // Enter in the search field: on to the next room that has hits
+const ROUND = ['lib', 'crypt', 'choir'];
+const hitsIn = (c, k) => { const s = c.state, r = realRooms(s), P = k === 'choir' ? null : (r.room === k ? r : r.other).P; return s.hs.filter((id) => (P ? P[id] : s.disc.includes(id))).length; };
 const hop = (c) => {
   const s = c.state, hs = s.hs;
-  if (s.hall) { summon(c); return; }
+  if (s.room === 'hall') { summon(c); return; }
   if (!s.q.trim() || !hs.length) return;
   clearTimeout(c.t);
-  if (hs.some((k) => s.other.P[k])) walk(c, {}, () => c.travel(c.state.q, hs)); else c.travel(s.q, hs);
+  if (s.room === 'choir' && wheelNext(c)) return;
+  const at = ROUND.indexOf(s.room), next = [1, 2].map((d) => ROUND[(at + d) % 3]).find((k) => hitsIn(c, k));
+  if (next) walk(c, {}, next === 'choir' ? null : () => c.travel(c.state.q, hs), next);
+  else if (s.room === 'choir') wheelFind(c, s.q);
+  else c.travel(s.q, hs);
 };
 // The button next to the search field, and Esc: everything looks normal again, and you stay where you are
 const wipe = (c) => {
   clearTimeout(c.t);
-  if (c.state.hall) call(c, ''); else c.setState({ q: '', hs: [], say: '' });
+  if (c.state.room === 'hall') call(c, ''); else c.setState({ q: '', hs: [], say: '' });
   const f = c.el('[data-find]');
   if (f) f.focus({ preventScroll: true });
 };
@@ -107,19 +114,21 @@ const isBook = (i) => i.k === 'book' && i.kind !== 'CD';
 const answerLine = (c) => {
   const s = c.state, hs = s.hs, O = ROOMS[s.other.room].n, box = s.box.length + s.kept.length, own = (f) => ALL.filter((k) => f(IT[k]) && c.stat(k) === 'own').length;
   if (!s.q.trim()) return (s.room === 'lib' ? own(isBook) + ' books' : own((i) => i.k === 'fig') + ' figures, ' + own((i) => i.k === 'pop') + ' Pops') + ', ' + box + ' in the box.';
-  if (!hs.length) return 'Nothing like that in either room.';
-  const has = (k) => c.stat(k) === 'own', here = hs.filter((k) => s.P[k]).length, far = hs.filter((k) => s.other.P[k]).length, inBox = hs.filter((k) => s.box.includes(k)).length, not = hs.filter((k) => !has(k)).length;
-  if (hs.length === 1) return (c.where(hs[0]) || IT[hs[0]].n + ': you do not have it yet.') + (far ? ' Press Enter to go there.' : '');
-  return [here ? here + ' here, glowing.' : '', far ? far + ' in the ' + O + (here ? '.' : ': press Enter.') : '', inBox ? inBox + ' in the box.' : '', not ? 'You still miss ' + not + '.' : ''].filter(Boolean).join(' ');
+  if (!hs.length) return 'Nothing like that in any room.';
+  const has = (k) => c.stat(k) === 'own', here = hs.filter((k) => s.P[k]).length, far = hs.filter((k) => s.other.P[k]).length, inBox = hs.filter((k) => s.box.includes(k)).length, not = hs.filter((k) => !has(k)).length, discs = hs.filter((k) => s.disc.includes(k)).length;
+  if (hs.length === 1) return (c.where(hs[0]) || IT[hs[0]].n + ': you do not have it yet.') + (far || discs ? ' Press Enter to go there.' : '');
+  return [here ? here + ' here, glowing.' : '', far ? far + ' in the ' + O + (here ? '.' : ': press Enter.') : '', discs ? discs + ' in the Choir' + (here || far ? '.' : ': press Enter.') : '', inBox ? inBox + ' in the box.' : '', not ? 'You still miss ' + not + '.' : ''].filter(Boolean).join(' ');
 };
+// How far the wall, the ceiling and the floor go on past the ends. Summoning and the Choir show the whole room at once, so a wide window sees further there.
+const WALLRUN = (s) => (s.hall ? 4000 : 900);
 const roomView = (c, far, v) => {
   const s = c.state, R = roomOf(c), O = ROOMS[s.other.room], bay = s.fu.bay, q = s.q.trim() ? s.hs : null, W = c.W(), x = doorX(c), up = s.room === 'crypt';
   const go = () => walk(c, {}, q && q.some((k) => s.other.P[k]) ? () => c.travel(c.state.q, q) : null), things = Object.keys(s.other.P).filter((k) => IT[k] && c.stat(k) === 'own').length;
   const hits = q ? q.filter((k) => s.other.P[k]).length : 0;
   return {
-    rooms: Object.keys(ROOMS).map((k) => {
-      const on = k === s.room, hall = k === 'hall', there = s.hall && !on ? (s.hall.mine.room === k ? s.hall.mine : s.hall.other).P : s.other.P, hits = q && !hall ? q.filter((p) => there[p]).length : 0, num = !on && !hall && !!q;
-      return { n: ROOMS[k].n, on: on ? 'page' : 'false', go: () => { if (on && hall) call(c, ''); else if (on) c.setState({ far: true, live: false }); else if (hall || s.hall) walk(c, {}, null, k); else go(); }, num: num ? String(hits) : '', hasNum: num, aria: ROOMS[k].n + (on ? ', you are here' : num ? ', ' + hits + ' found there' : hall ? ', an empty room to call things up in' : ', go there'),
+    rooms: ['lib', 'crypt', 'choir', 'hall'].map((k) => {
+      const on = k === s.room, hall = k === 'hall', there = s.hall && !on ? (s.hall.mine.room === k ? s.hall.mine : s.hall.other).P : s.other.P, hits = q && !hall ? (k === 'choir' ? q.filter((p) => s.disc.includes(p)) : q.filter((p) => there[p])).length : 0, num = !on && !hall && !!q;
+      return { n: ROOMS[k].n, on: on ? 'page' : 'false', go: () => { if (on && hall) call(c, ''); else if (on && k === 'choir') c.setState({ sel: '', apart: false }); else if (on) c.setState({ far: true, live: false }); else if (hall || k === 'choir' || s.hall) walk(c, {}, null, k); else go(); }, num: num ? String(hits) : '', hasNum: num, aria: ROOMS[k].n + (on ? ', you are here' : num ? ', ' + hits + ' found there' : hall ? ', an empty room to call things up in' : k === 'choir' ? ', the CDs' : ', go there'),
         style: 'padding:0;border:0;background:none;font-family:Grenze,Georgia,serif;font-weight:700;line-height:1;' + (on ? 'font-size:36px;color:#e4dac6' : 'font-size:24px;color:#b0a491;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px') };
     }),
     isLib: !up, isCrypt: up, bayRef: '#' + NS + R.art, bay: 'position:absolute;top:0;left:' + (R.svg + bay) + 'px', paperF: 'url(#' + NS + R.paper + ')', archF: 'url(#' + NS + R.arch + ')', floorF: R.floor === 'none' ? 'none' : 'url(#' + NS + R.floor + ')',
@@ -129,8 +138,8 @@ const roomView = (c, far, v) => {
     inRoom: true, inHall: false, burst: false, asking2: false, calls: [], answerS: 'margin:0;flex:1 1 150px;min-width:0;font-size:16px;line-height:1.2;font-weight:700',
     doorTag: 'position:absolute;pointer-events:none;display:flex;flex-direction:column;align-items:center;white-space:nowrap;color:#e4dac6;transform:translateX(-50%);left:' + ((x + DOOR / 2) * v.z + v.tx) + 'px;top:' + ((up ? 96 : 96) * v.z + v.ty - 58) + 'px',
     doorN: O.n, doorNote: q ? (hits ? hits + ' there' : 'none there') : things + ' things', doorNoteS: 'font-size:17px;font-weight:700;color:' + (hits ? '#f0c987' : '#c4b89f'),
-    ceil: 'position:absolute;left:-900px;top:-2600px;width:' + (W + 1800) + 'px;height:' + (2600 + CEIL) + 'px;box-sizing:border-box;pointer-events:none;' + R.ceil,
-    ground: 'position:absolute;left:-900px;top:790px;width:' + (W + 1800) + 'px;height:900px;box-sizing:border-box;overflow:hidden;background:' + R.ground,
+    ceil: 'position:absolute;left:' + -WALLRUN(s) + 'px;top:-2600px;width:' + (W + 2 * WALLRUN(s)) + 'px;height:' + (2600 + CEIL) + 'px;box-sizing:border-box;pointer-events:none;' + R.ceil,
+    ground: 'position:absolute;left:' + -WALLRUN(s) + 'px;top:790px;width:' + (W + 2 * WALLRUN(s)) + 'px;height:900px;box-sizing:border-box;overflow:hidden;background:' + R.ground,
     rug: up ? 'display:none' : 'position:absolute;left:260px;top:880px;width:' + (W - 520) + 'px;height:150px;box-sizing:border-box;background:#3a1719;border:7px solid #6b4a33;outline:5px solid #24100f;transform:perspective(900px) rotateX(38deg)',
     beam: 'position:absolute;pointer-events:none;left:' + (870 + bay) + 'px;top:292px;width:620px;height:560px;background:linear-gradient(158deg,rgb(150 176 206 / .17),rgb(150 176 206 / .03) 62%,transparent 78%);clip-path:polygon(2% 0,47% 0,100% 100%,36% 100%)',
     fogOn: up && s.fx.dust, fogs: [0, 1].map((k) => ({ style: 'position:absolute;pointer-events:none;z-index:5;left:-1500px;width:' + (W + 3000) + 'px;top:' + (k ? 742 : 716) + 'px;height:' + (k ? 190 : 170) + 'px;opacity:' + (k ? 0.5 : 0.36) + ';background:radial-gradient(closest-side,rgb(158 164 176 / .5),transparent) ' + (k ? '0 0/760px' : '300px 0/980px') + ' 100% repeat-x;--w:' + (k ? 760 : 980) + 'px;animation:fog ' + (k ? 46 : 71) + 's linear infinite' + (k ? ' reverse' : '') })),

@@ -60,20 +60,22 @@ The phone layouts were also looked at, and two problems were fixed: the bottom s
 
 ## Round 4: a gothic room of your own
 
-Round 3's shelf, taken further after feedback from Stefan: a dark gothic room where the books stand the way you put them. All text is in English. It has its own canvas: <https://claude.ai/artifact/Agwv13fuA9SuKDUdrnNr3y>. Sources are in [round-4/](round-4/); the 195 books, 26 figures and 31 Funko Pops are made-up sample data.
+Round 3's shelf, taken further after feedback from Stefan: a dark gothic room where the books stand the way you put them. All text is in English. It has its own canvas: <https://claude.ai/artifact/Agwv13fuA9SuKDUdrnNr3y>. Sources are in [round-4/](round-4/); the 195 books, 26 figures, 31 Funko Pops and 50 CDs are made-up sample data.
 
 | Direction | Files | What you can do |
 |---|---|---|
-| J. Gothic room | `Main.dc.html` (laptop, starts in the Library), `Crypt.dc.html` and `Summoning.dc.html` (the same page, starts in that room), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other. The iPhone is only a list and a search: "Do I have this?" |
+| J. Gothic room | `Main.dc.html` (laptop, starts in the Library), `Crypt.dc.html`, `Choir.dc.html` and `Summoning.dc.html` (the same page, starts in that room), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other. The iPhone is only a list and a search: "Do I have this?" |
 
-There are three rooms: the **Library** for books and CDs, the **Crypt** for action figures and Funko Pops, and **Summoning**, where you only search. A gate at the end of the wall leads from the Library to the Crypt and back; the names at the top lead everywhere.
+There are four rooms: the **Library** for books, the **Crypt** for action figures and Funko Pops, the **Choir** for CDs, and **Summoning**, where you only search. A gate at the end of the wall leads from the Library to the Crypt and back; the names at the top lead everywhere.
 
 The rules it follows:
 
 - **Only you decide the order.** Moving one thing never moves or sorts anything else, except what is lying on top of it. If there is no gap wide enough, it goes back and says so.
 - **Nothing floats and nothing covers anything.** Take a book from under a candle and the candle comes down. While you hold something it follows the mouse, and an outline shows exactly where it will land. With no outline there is no place for it, and it goes back.
 - **Piles can lie across the tops of several standing books**, as long as they balance there. Take one of those books away and the pile stays if the others still hold it; if it would fall, the app says so and nothing moves. The tops must be within 4 pixels of each other. In a bookcase there is normally no room above full-size manga.
-- **Bookcases can be any size.** Click a bookcase to change its width and height or to add a row (8 at most). Click a shelf to change its thickness, its length and the space above it. A shelf may stop short, so something tall fits beside it. When a bookcase gets wider, everything to its right moves along.
+- **The Choir.** Fifty CD cases stand on a wheel of spokes round a pole, seen from the front, with two facing you. Scroll, drag or use the arrow keys to turn it; the one under the mouse grows. A click takes the case apart into back, disc, booklet and lid, and puts it together again. Each disc has a photo of the real disc where one was found, otherwise its cover. You choose the order on the wheel, and it is saved.
+- **Bookcases can be any size.** Click a bookcase to change its width and height, or to add a row (8 at most) at the top, at the bottom or between two rows. A row can be taken out too.
+- **Bookcases move left and right**, with the buttons or by dragging the name plate from close up. At an obstacle it stops; a second press trades places with the neighbour. Taking a bookcase or a row away leaves its gap. Only the **Compact** button closes gaps, and the order stays. Click a shelf to change its thickness, its length and the space above it. A shelf may stop short, so something tall fits beside it. When a bookcase gets wider, everything to its right moves along.
 - **Dividers split a row, or several rows at once.** A divider has its own thickness and length, stands on any shelf, and can be dragged. If books are in the way, the app names one and nothing moves. Only the button "Slide the books aside for it" moves them: along their own row, in the same order.
 - **Move left and Move right go in small steps** of 4 pixels; hold the button to keep going. At a neighbour it stops, and a second press goes past it.
 - **The phone does not arrange anything.** In a shop you type what you hold and read "You have it" or "You don't have it". Below that are all series with their missing volumes.
@@ -81,8 +83,8 @@ The rules it follows:
 - **Your own sizes and colours.** For a book: thickness, height, colour, text colour, the words and the number. For an object: size, always in proportion. A size that would cover something, not fit under the shelf above, or tip over stops at the nearest one that works.
 - **Numbers are 1, 2, 3 by default.** A checkbox switches every volume of that series, and only that series, to I, II, III.
 - **Bookcases stop at the ceiling.** When there is no room above one for its name, the name goes beside it.
-- **The wall.** Posters hang where the wall is free. Cobwebs and the spider need something to hold on to: the side of a bookcase, the underside of a shelf or the sill, or the ceiling. They follow it when it moves. Dropped on bare wall, they go back.
-- **Stickers** go on a book, a jar, a poster, the chest, a shelf, a bookcase or the wall. They have a size in cm, shrink to fit, never hang over an edge, and lie down or turn with the thing they are on. On a book a sticker belongs to the spine or the cover, and you see it only when that side shows.
+- **The wall.** Posters hang where the wall is free. Only windows, bookcases, wall shelves and other posters stop a poster from growing; a figure may stand in front of it. Cobwebs and the spider need something to hold on to: the side of a bookcase, the underside of a shelf or the sill, or the ceiling. They follow it when it moves. Dropped on bare wall, they go back.
+- **Stickers** go on a book, a jar, a poster, the chest, a shelf, a bookcase or the wall. They take the shape of their picture with no border: see-through stays see-through, and a plain one-colour background is cut away. They have a size in cm, shrink to fit, never hang over an edge, and lie down or turn with the thing they are on. On a book a sticker belongs to the spine or the cover, and you see it only when that side shows.
 - **Your own pictures** can be a poster or a sticker. They are saved like everything else, as long as the browser has room (about 5 MB); if not, the app says so. The real app has far more room (decision 73).
 - **Everything is saved by itself**, in your browser, a moment after each change. The last 100 edits are saved too: Undo and Redo (the two arrows at the top, or Ctrl+Z and Ctrl+Y) still work after you close the page. "Start over" under Decorate puts both rooms back as they were at the beginning, and can be undone. Another browser or computer has its own copy.
 - **Summoning is empty every time you open it.** Type a name and everything of that name, from both rooms and the box, appears on one bookcase: books by volume, then figures and Pops. What you miss has a dim place. Click something to see where it really stands and to go there. Nothing in this room can be moved, and nothing is saved.
@@ -92,23 +94,23 @@ The rules it follows:
 - **Buttons show what you get.** Everything you can add has its picture on the button, with the name below.
 - **Two rooms, one collection.** The search, the unpacking box and undo work across both. While you search, the name of the other room shows how many matches are there; Enter takes you to them. Anything can be carried over.
 - **Figures change pose** by changing to another real photo, and only if it fits in the spot. A Pop can be in its box or out of it. Boxed Pops can be stacked; nothing stands on a loose figure.
-- **Places for what you still want.** A wanted figure can stand there as a dark silhouette. It is not counted as yours. "Found it" lights it up.
+- **Places for what you still want.** A wanted figure can stand there as a dark silhouette. It is not counted as yours. "Found it" lights it up, and Undo takes that back. "I don't have it, only keep its place" turns anything grey without moving it.
 - **Furniture** can be wood, glass (with a light inside), stone or a coffin. A coffin has shorter shelves at the top and the foot, so it is refused when something would stick out. A plinth holds one big piece.
 - **A photo of your own figure** loses a plain background by itself. A busy background stays.
-- **The box takes everything**: drag it in, press Delete, or use the button. It keeps its size and picture. Close the box with its Close button, with Esc, or by clicking the box again.
+- **The box holds only the collection**: books, CDs, figures and Pops, plus posters and stickers with your own picture. Decorations, webs, posters and wall shelves are put away instead; Decorate brings new ones. Put things in the box in your own order (drag, or select and use the arrows). Select one and press Delete (the button or the key) to delete it from the collection, after a question; Undo brings it back. Close the box with its Close button, with Esc, or by clicking the box again.
 - **Keys.** Delete puts the selected thing in the box (a book asks first), arrows move it (Shift for tiny steps), Ctrl+Z and Ctrl+Y undo and redo, Esc closes. They do nothing while you type. All of them: [keyboard shortcuts](../docs/reference/keyboard-shortcuts.md).
 - **The haunting**: bats, smoke, dust, someone at the window, and sounds. Each has a switch under Decorate, and the bat button turns all of it off. Browsers allow sound only after the first click or key.
 - **Covers and spines.** A book that shows its front shows its real cover. Spines are drawn from a template with the name and volume, because no public source of real spines was found; you can use your own photo of a spine instead.
 
 All pictures are in [round-4/pictures/](round-4/pictures/), packed into sheets. The canvas uses uploaded copies of them (`cover-urls.json` holds the links). To use them on another canvas, upload the sheets there and put the new links in that file; without links, drawn covers and plain shapes show. The pictures are only for this prototype and belong to their owners; no licence comes with them.
 
-The covers belong to their publishers. They came from MangaDex, Open Library, Penguin Random House and the Cover Art Archive. `sheets.py` packs a folder of covers into the sheets.
+The covers belong to their publishers. They came from MangaDex, Open Library, Penguin Random House and the Cover Art Archive (the CDs and the photos of the discs). `sheets.py` packs a folder of covers into the sheets.
 
 The two wall pictures are `poster` and `him`. `poster` is Stefan's own picture, used here with permission. The HIM poster was made from "HIM Brasil 2014 5.jpg" by Will Mumu Silva, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), recoloured and cropped ([source](https://commons.wikimedia.org/wiki/File:HIM_Brasil_2014_5.jpg)), with the public-domain logo "Heartagram HIM logo.svg" by Ville Valo. The app shows the credit next to the poster.
 
 The pictures of figures and Pops (`f1`, `f2`, `p1`, `b1`) belong to their makers: Max Factory, Good Smile Company and Funko. `sprites.json` says where each one lies on its sheet. They came from Good Smile's product pages, hobbyDB, Cardboard Connection and pops.today.
 
-**This is a sketch, not the start of the app.** The canvas needs a single script, so `gen-room.py` joins the `.js` files into one. Do not copy them into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs`, `unit-extras.mjs`, `unit-rooms.mjs` and `unit-save.mjs` become its tests.
+**This is a sketch, not the start of the app.** The canvas needs a single script, so `gen-room.py` joins the `.js` files into one. Do not copy them into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs`, `unit-extras.mjs`, `unit-rooms.mjs`, `unit-save.mjs` and `unit-cases.mjs` become its tests.
 
 | File | What is in it |
 |---|---|
@@ -117,18 +119,22 @@ The pictures of figures and Pops (`f1`, `f2`, `p1`, `b1`) belong to their makers
 | `box.js`, `keys.js`, `haunt.js` | The unpacking box, the keyboard, the haunting and its sounds |
 | `rooms.js`, `crypt.js` | The two rooms and the door; how the Crypt is furnished at the start |
 | `summon.js` | The third room: what appears, in which order, on which bookcase |
+| `choir.js` | The Choir: the 50 CDs, the wheel, taking a case apart |
+| `cases.js` | Moving bookcases, trading places, rows in and out, Compact |
 | `save.js` | Undo, redo and saving |
 | `buttons.js` | The pictures on the buttons |
 | `figures.js`, `sprites.json` | Figures and Pops, their poses, your own photos |
 | `furniture.js` | Wood, glass, stone, coffin, plinth |
-| `pictures/` | The sheets: one per series (`sp` holds the spines' artwork), `f1` and `f2` figures, `p1` Pops, `b1` their boxes, `him` and `poster` the two wall posters |
-| `room.py`, `gothic.py`, `crypt.py` | Drawings |
-| `gen-room.py` | Layout; builds the four boards |
+| `pictures/` | The sheets: one per series (`sp` holds the spines' artwork), `f1` and `f2` figures, `p1` Pops, `b1` their boxes, `him` and `poster` the two wall posters, `cda` CD covers, `cdd` photos of the discs |
+| `room.py`, `gothic.py`, `crypt.py` | Drawings (the organ of the Choir is in `crypt.py`) |
+| `cds.py` | Packs CD covers and disc photos into `cda` and `cdd` |
+| `gen-room.py` | Layout; builds the five boards |
 
 To change it: edit one of these, then run `python3 gen-room.py . cover-urls.json` in `round-4/`.
 
 How it was checked:
 
+- `node unit-cases.mjs`: moving bookcases and trading places, rows in and out, Compact, the order in the box and deleting from it, "I don't have it", a poster growing behind a figure (it fails on the old rule), and the Choir: all 50 CDs reachable, search by artist and album, the order saved and undone. Then 900 random steps. In Brave the wheel turned at 52 to 54 frames per second.
 - `node unit-save.mjs`: 95 random edits undone and redone one by one, before and after opening the page again, each compared with how the rooms really were; broken, full, forbidden and outdated saved data; own pictures. For the third room: 46 searches at three window sizes from both rooms. Exactly what was found is shown, books by volume, nothing floats, covers or sticks out, and afterwards both rooms, the box and the history are the same as before. In Brave: a book dragged, the page reloaded, undone and redone.
 - `node unit-rooms.mjs`: both rooms, poses, kept places, search, the door, furniture, own photos, then 5,000 random steps (1,500 by default). Nothing lost, doubled, floating, covered, tipped, or sticking out of the coffin, which is measured on the outline that is drawn. Four rules were broken on purpose: three were caught; the fourth, a wider overhang, changed nothing the test could see in 1,500 steps.
 - `node unit-extras.mjs`: cobwebs, stickers, the box and the keyboard, then 8,000 random steps (2,000 by default). Nothing lost or doubled, no web without hold, no sticker over an edge. Two rules were broken on purpose, and the test failed both times. It also found a bug: a wall shelf was checked at its old place, so a raven on it could end up in front of a poster. Fixed. `check.mjs` holds the measuring that both tests share.

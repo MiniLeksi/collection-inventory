@@ -34,7 +34,7 @@ const inside = (l, x, y) => { // the shape is convex: a point is inside when it 
   return true;
 };
 const room = () => {
-  const s = c.state, P = s.P, o = wall(c), T = c.things(P), F = c.fixed();
+  const s = c.state, P = s.P, o = wall(c), T = c.things(P), F = c.stands();
   T.forEach((r, i) => {
     for (let j = i + 1; j < T.length; j++) if (over(r, T[j])) o.push(r.k + ' covers ' + T[j].k);
     const at = P[r.k].s, on = c.surf(P, at), kids = c.kids(P, r.k).filter((k) => !c.br(P, k)), B = c.board(r.k);
@@ -59,7 +59,7 @@ const room = () => {
 const bad = () => {
   const s = c.state, o = [];
   for (const id of ALL) {
-    const n = (s.P[id] ? 1 : 0) + (s.other.P[id] ? 1 : 0) + (s.box.includes(id) ? 1 : 0);
+    const n = (s.P[id] ? 1 : 0) + (s.other.P[id] ? 1 : 0) + (s.box.includes(id) ? 1 : 0) + (s.disc.includes(id) ? 1 : 0);
     if (has(id) ? n !== 1 : n > 1 || s.box.includes(id)) o.push(id + ' is there ' + n + ' times');
   }
   if (s.room === s.other.room) o.push('the same room twice');

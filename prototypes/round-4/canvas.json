@@ -45,12 +45,22 @@
    "title": "Laptop, the Summoning room",
    "expand": "fill",
    "is_interactive": true
+  },
+  "Choir.dc.html": {
+   "x": 0,
+   "y": 2904,
+   "w": 1280,
+   "h": 848,
+   "title": "Laptop, the Choir (CDs)",
+   "expand": "fill",
+   "is_interactive": true
   }
  },
  "order": [
   "Main.dc.html",
   "Crypt.dc.html",
   "Summoning.dc.html",
+  "Choir.dc.html",
   "Phone.dc.html"
  ],
  "notes": {},

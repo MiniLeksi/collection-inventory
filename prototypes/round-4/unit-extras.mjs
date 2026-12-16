@@ -3,7 +3,7 @@
 import assert from 'assert';
 import { mk, wall } from './check.mjs';
 
-const { c, IT, ALL, HANG, item, stickPlace, hangNew, hangSize, hangStep, onKey, takeOut, SIDE } = mk(false);
+const { c, IT, ALL, HANG, item, stickPlace, hangNew, hangSize, hangStep, onKey, takeOut, keepHang, SIDE } = mk(false);
 let seed = 9;
 const R = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return (seed >> 8) % n; };
 const any = (l) => l[R(l.length)];
@@ -58,7 +58,7 @@ const loose = () => {
 const count = () => {
   const s = c.state, hang = s.hang.concat(s.kept.filter((q) => q.t === 'hang').map((q) => q.v)).map((h) => h.id), things = Object.keys(s.P).concat(s.box), sh = s.sh.concat(s.kept.filter((q) => q.t === 'shelf').map((q) => q.v)).map((b) => b.id);
   for (const l of [hang, things, sh]) assert.equal(new Set(l).size, l.length, 'twice');
-  return [hang.length, things.length, sh.length].join();
+  return [hang.length, things.filter((k) => IT[k]).length, sh.length, things.length];
 };
 const fine = (what) => { assert.deepEqual(wall(c), [], what); assert.deepEqual(loose(), [], what); };
 reset(); fine('start');
@@ -73,8 +73,8 @@ reset();
 reset();
 { c.save({ P: c.state.P, sh: c.state.sh.map((b) => (b.id === 'w1' ? { ...b, y: b.y - 30 } : b)) }); assert.equal(web().y, 552, 'it goes along with its shelf'); }
 reset();
-{ const s = c.state.sh.find((b) => b.id === 'w1'); for (const k of c.kids(c.state.P, 'w1').slice()) if (c.state.P[k]) c.pack([k]); for (const k of c.kids(c.state.P, 'w1').slice()) c.pack([k]); c.state.sel = 'w1'; V().gone(); assert(!c.state.sh.includes(s)); fine('shelf gone'); const w = web(); assert(w ? w.at.e !== 'w1' : c.state.kept.some((q) => q.v.id === 'h7')); assert(c.state.kept.some((q) => q.v.id === 'w1')); takeOut(c, 'w1'); assert(c.state.sh.some((b) => b.id === 'w1' && b.y === 560), 'the shelf goes back where it was'); fine('shelf back'); }
-reset(); c.state.cx = 2300; hangNew(c, 'spider'); fine('a new spider'); console.log('webs: hold on, go along, turn around, or go in the box');
+{ const s = c.state.sh.find((b) => b.id === 'w1'); for (const k of c.kids(c.state.P, 'w1').slice()) if (c.state.P[k]) c.pack([k]); for (const k of c.kids(c.state.P, 'w1').slice()) c.pack([k]); c.state.sel = 'w1'; V().gone(); assert(!c.state.sh.includes(s)); fine('shelf gone'); const w = web(); assert(!w || w.at.e !== 'w1'); assert(!c.state.kept.length, 'a shelf is no thing for the box'); c.back1(); assert(c.state.sh.includes(s)); fine('shelf back'); }
+reset(); c.state.cx = 2300; hangNew(c, 'spider'); fine('a new spider'); console.log('webs: hold on, go along, turn around, or are put away');
 
 // 2. Stickers
 reset();
@@ -96,19 +96,21 @@ reset();
   console.log('stickers: book, chest, bookcase, poster, shelf,', jar.join(', '));
 }
 
-// 3. The box takes everything, and gives it back as it was
+// 3. The box takes no decorations. Only what has a picture of your own on it is kept, and comes back as it was
 reset();
 for (const id of ['h1', 'h2', 'h5', 'h6', 'h8']) {
   const before = c.state.hang.find((h) => h.id === id); c.state.sel = id; c.state.far = false; dragTo(before, ...boxAt());
-  assert(!c.state.hang.some((h) => h.id === id), id + ' did not go in'); assert(c.state.kept.some((q) => q.v === before));
-  c.state.tray = true; assert(V().kept.length === 1 && V().boxN === S0.box.length + 1); V().kept[0].go(); const now = c.state.hang.find((h) => h.id === id);
-  assert.equal(now.z, before.z); if (!HANG[before.k].web) assert.deepEqual(now, before); fine('back from the box ' + id); reset();
+  assert(!c.state.hang.some((h) => h.id === id), id + ' did not go in'); assert(!c.state.kept.length && c.state.box === S0.box, 'a decoration does not go in'); reset();
+  if (HANG[before.k].web) continue;
+  const mine = { ...before, p: 'p1234567890123' }; c.state.hang = c.state.hang.map((h) => (h.id === id ? mine : h)); keepHang(c, mine); assert(c.state.kept.some((q) => q.v === mine));
+  c.state.tray = true; assert(V().kept.length === 1 && V().boxN === S0.box.length + 1); V().kept[0].go(); assert(V().trayUp && V().traySel); V().trayUpGo(); const now = c.state.hang.find((h) => h.id === id);
+  assert.deepEqual(now, mine); fine('back from the box ' + id); reset();
 }
-for (const id of ['candle-1', 'raven-1', 'bottle-1']) { const r = c.rect(c.state.P, id); look(r.x, r.y); c.grab(ev(r.x + 20, r.y + 20), id); c.drag(ev(r.x + 30, r.y + 12)); look(...boxAt()); c.drag(ev(...boxAt())); end(); assert(c.state.box.includes(id), id + ' is lost'); c.toBoard([id], 'c1s3'); reset(); }
-{ c.pack(['skull-2']); const n = Object.keys(c.state.P).length; c.bring('skull'); assert(c.state.P['skull-2'] && Object.keys(c.state.P).length === n + 1, 'the one in the box is used first'); }
+for (const id of ['candle-1', 'raven-1', 'bottle-1']) { const r = c.rect(c.state.P, id); look(r.x, r.y); c.grab(ev(r.x + 20, r.y + 20), id); c.drag(ev(r.x + 30, r.y + 12)); look(...boxAt()); c.drag(ev(...boxAt())); end(); assert(!c.state.P[id] && c.state.box.join() === S0.box.join(), id + ' is put away'); reset(); }
+{ c.pack(['skull-2']); const n = Object.keys(c.state.P).length; c.bring('skull'); assert(Object.keys(c.state.P).length === n + 1 && c.state.box.join() === S0.box.join(), 'Decorate brings another one'); }
 { reset(); const v = V(); v.crate.click(); assert(c.state.tray); V().crate.click(); assert(!c.state.tray, 'a second click closes it'); V().trayGo(); V().trayEnd(); assert(!c.state.tray, 'Close closes it'); V().trayGo(); assert(press('Escape') && !c.state.tray, 'Esc closes it'); }
 { reset(); c.state.sel = 'w2'; press('Delete'); assert(c.state.sh.length === 3 && /Take the things off/.test(c.state.say), 'a full shelf stays'); }
-console.log('the box: posters, webs, spider, stickers, decorations and shelves go in and come back; it closes three ways');
+console.log('the box: no posters, webs, decorations or shelves in it, only your own pictures, which come back as they were; it closes three ways');
 
 // 4. The keyboard
 reset();
@@ -118,8 +120,8 @@ reset();
   press('Delete'); press('ArrowLeft'); assert(c.state.P === P); V().askNo(); assert(c.state.P === P && !V().asking);
   press('Delete'); press('Escape'); assert(c.state.P === P && !V().asking, 'Esc means no'); press('Delete'); V().askYes(); assert(c.state.box.includes(book) && !c.state.P[book]);
   assert(press('z', { ctrlKey: true })); assert(c.state.P[book], 'Ctrl Z');
-  c.state.sel = 'candle-1'; press('Delete'); assert(c.state.box.includes('candle-1') && !c.state.ask, 'a candle goes without a question'); c.back1();
-  c.state.sel = 'h1'; press('Delete'); assert(c.state.kept.length === 1); c.back1(); assert(c.state.kept.length === 0 && c.state.hang.some((h) => h.id === 'h1'), 'undo');
+  c.state.sel = 'candle-1'; press('Delete'); assert(!c.state.P['candle-1'] && !c.state.box.includes('candle-1') && !c.state.ask, 'a candle goes without a question'); c.back1(); assert(c.state.P['candle-1']);
+  c.state.sel = 'h1'; press('Delete'); assert(!c.state.hang.some((h) => h.id === 'h1') && !c.state.kept.length); c.back1(); assert(c.state.hang.some((h) => h.id === 'h1'), 'undo');
   c.state.sel = book; const x = c.rect(c.state.P, book).x; for (const t of [{ tagName: 'INPUT', type: 'text' }, { tagName: 'TEXTAREA' }]) { for (const k of ['Delete', 'Backspace', 'ArrowLeft']) assert(!press(k, { target: t })); } assert(!press('ArrowLeft', { target: { tagName: 'INPUT', type: 'range' } })); assert(!c.state.ask && c.rect(c.state.P, book).x === x, 'never while you type');
   c.state.sel = 'h1'; const h = c.state.hang[0]; press('ArrowDown'); assert.equal(c.state.hang[0].y, h.y + 6); press('ArrowDown', { shiftKey: true }); assert.equal(c.state.hang[0].y, h.y + 7);
   c.state.sel = 'w3'; const y = c.state.sh[2].y; press('ArrowUp'); assert.equal(c.state.sh[2].y, y - 6); fine('shelf by key');
@@ -131,10 +133,11 @@ console.log('keyboard: asks for books, undo, arrows, Esc, quiet while typing');
 // 5. Everything at random
 const done = {}, N = +(process.argv[2] || 2000);
 reset();
-for (let t = 0, base = count(), n = 0; t < N; t++) {
-  if (t % 150 === 0) { reset(); base = count(); n = 0; }
+for (let t = 0; t < N; t++) {
+  if (t % 150 === 0) reset();
+  const was = count();
   const s = c.state, h = any(s.hang), w = R(13); const top = c.past[c.past.length - 1]; let what = ''; c.state.say = ''; c.state.ask = null; c.key = '';
-  if (w === 0 && s.hang.length < 16) { what = 'new'; look(R(3400), 300); const k = any(Object.keys(HANG)); const had = s.hang.length + s.kept.length; hangNew(c, k); n += c.state.hang.length + c.state.kept.length - had; }
+  if (w === 0 && s.hang.length < 16) { what = 'new'; look(R(3400), 300); const k = any(Object.keys(HANG)); hangNew(c, k); }
   else if (w < 5 && h && middle(h) && (c.state.sel = h.id) && (look(middle(h).x, 400), handle(h))) {
     what = 'drag'; let x = middle(h).x + R(900) - 450, y = R(1200) - 400; if (HANG[h.k].stick && R(3)) { const id = any(Object.keys(s.P)), r = c.rect(s.P, id); x = r.x + R(Math.ceil(r.w)); y = r.y + R(Math.ceil(r.h)); } if (R(9) === 0) [x, y] = boxAt(); dragTo(h, x, y);
   } else if (w === 5 && h) { what = 'size'; hangSize(c, h, 15 + R(300)); } else if (w === 6 && h) { what = 'step'; hangStep(c, h, R(13) - 6, R(13) - 6); }
@@ -144,7 +147,7 @@ for (let t = 0, base = count(), n = 0; t < N; t++) {
   else if (w === 11 && s.sh.length) { what = 'shelf'; const b = any(s.sh), x = b.x + 30, y = b.y + 8; look(x, y); c.state.sel = ''; const q = V().planks[s.sh.indexOf(b)]; q.down(ev(x, y)); c.drag(ev(x + 9, y)); if (R(5)) c.drag(ev(x + R(500) - 250, y + R(400) - 200)); else { look(...boxAt()); c.drag(ev(...boxAt())); } end(); }
   else if (w === 12 && h && HANG[h.k].stick) { what = 'tilt'; c.state.sel = h.id; V().hg.tilt({ target: { value: R(73) * 5 - 180 } }); }
   if (c.state.hang !== s.hang || c.state.kept !== s.kept || c.state.P !== s.P || c.state.sh !== s.sh) done[what] = (done[what] || 0) + 1;
-  try { fine(what); const [a, b, d] = base.split(',').map(Number); assert.equal(count(), [a + n, b, d].join(), 'something is lost'); } catch (e) { console.log('FAIL', t, what, JSON.stringify(h), c.state.say); throw e; }
-  if (R(4) === 0 && c.past.length && c.past[c.past.length - 1] !== top && what !== 'new') { c.back1(); fine('undo'); assert.equal(count(), [+base.split(',')[0] + n, ...base.split(',').slice(1)].join(), 'undo lost something'); }
+  try { fine(what); const now = count(); assert.equal(now[1], was[1], 'something of the collection is lost'); if (now.some((k, i) => k < was[i])) assert(/put away/.test(c.state.say), 'a decoration is gone without a word'); } catch (e) { console.log('FAIL', t, what, JSON.stringify(h), c.state.say); throw e; }
+  if (R(4) === 0 && c.past.length && c.past[c.past.length - 1] !== top && what !== 'new') { c.back1(); fine('undo'); assert.deepEqual(count(), was, 'undo lost something'); }
 }
 console.log('at random:', JSON.stringify(done), '- nothing lost, nothing floating, no sticker over an edge');

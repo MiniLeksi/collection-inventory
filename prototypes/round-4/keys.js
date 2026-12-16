@@ -3,24 +3,21 @@ const ask = (c, ids) => c.setState({ ask: ids, say: '', undo: false });
 // Take away what is selected. Only things from the collection ask first; everything can be taken back with Undo.
 const takeAway = (c) => {
   const s = c.state, id = s.sel;
+  if (!id && s.tray && s.kept.some((q) => q.v.id === s.kp)) { keptDelete(c, s.kp); return; }
+  if (!id && s.pick.length && s.pick.every((k) => s.box.includes(k))) { boxDelete(c, s.pick); return; }
   if (!id) { // several at once
     if (s.pick.some((k) => s.P[k])) ask(c, s.pick.filter((k) => s.P[k])); return; }
   const h = s.hang.find((q) => q.id === id), b = s.sh.find((q) => q.id === id);
   if (h) { keepHang(c, h); return; }
   if (b) { keepShelf(c, b); return; }
   if (s.P[id]) { c.tower(s.P, id).some((k) => IT[k] && c.stat(k) === 'own') ? ask(c, [id]) : c.pack([id]); return; }
-  if (s.box.includes(id)) { c.setState({ say: 'It is in the unpacking box already.', undo: false }); return; }
+  if (s.box.includes(id)) { boxDelete(c, [id]); return; }
   if (c.kase(id)) { caseDown(c, id); return; }
   const w = c.timber(id);
   if (w) w.gone();
 };
-const caseDown = (c, id) => {
-  const s = c.state, no = (say) => c.setState({ say, undo: false });
-  if (s.cases.length < 2) { no('One bookcase has to stay.'); return; }
-  if (c.boards().some((b) => b.c0 === id && c.kids(s.P, b.id).length)) { no('Take the things off it first.'); return; }
-  c.save({ cases: s.cases.filter((b) => b.id !== id), sel: '' }, 'It is gone.');
-};
 const askText = (c, ids) => {
+  if (!Array.isArray(ids)) return ids.t; // a question about wood
   const up = new Set(ids.flatMap((k) => c.tower(c.state.P, k))), more = up.size - ids.length;
   return 'Put ' + (ids.length > 1 ? 'these ' + ids.length + ' things' : item(ids[0]).n) + ' in the unpacking box?' + (more ? ' What lies on top goes along.' : '');
 };
@@ -34,11 +31,12 @@ const shelfStep = (c, b, dx, dy) => {
 };
 const arrow = (c, dx, dy, e) => {
   const s = c.state, id = s.sel, k = e.shiftKey ? 1 : 6, h = s.hang.find((q) => q.id === id), b = s.sh.find((q) => q.id === id);
-  if (!id) { if (dx && !s.far && !s.decor) c.step(dx); return; }
+  if (!id) { if (dx && s.tray && s.pick.some((q) => s.box.includes(q))) trayStep(c, dx); else if (dx && !s.far && !s.decor) c.step(dx); return; }
   if (h) hangStep(c, h, dx * k, dy * k);
   else if (b) shelfStep(c, b, dx * k, dy * k);
   else if (s.P[id]) { if (dx) c.nudge(dx, e.repeat); } else {
     for (const q of s.cases) {
+      if (q.id === id && dx) { caseStep(c, id, dx * k, e.repeat); return; }
       const d = (q.div || []).find((o) => o.id === id);
       if (d && dx) c.divSet(q.id, { ...d, x: d.x + dx * k }, 'step', 0.6, (w) => c.setState({ say: c.tell(w), undo: false }));
     }
@@ -49,7 +47,7 @@ const escape = (c) => {
   if (s.ask) c.setState({ ask: null });
   else if (c.d) c.quit();
   else if (s.lk) c.setState({ lk: '', say: '', undo: false });
-  else if (c.open()) c.setState({ sel: '', decor: false, pick: [], picking: false, say: '', undo: false });
+  else if (c.open()) c.setState({ apart: false, sel: '', decor: false, pick: [], picking: false, say: '', undo: false });
   else if (s.tray) c.setState({ tray: false });
   else if (s.q) wipe(c);
   else return false;
@@ -68,6 +66,10 @@ const onKey = (c, e) => {
     if (again || k === 'z') { done(); if (again) c.forth1(); else c.back1(); }
     return;
   }
+  if (c.state.room === 'choir') { // only the wheel, and the history
+    if (ctrl && e.key.toLowerCase() === 'z') { done(); if (e.shiftKey) c.forth1(); else c.back1(); } else if (ctrl && e.key.toLowerCase() === 'y') { done(); c.forth1(); } else if (!ctrl && /^Arrow(Left|Right)$/.test(e.key) && !/^(range|checkbox|color)$/.test(kind)) { done(); wheelStep(c, e.key === 'ArrowRight' ? 1 : -1); } else if (!ctrl && e.key === 'Delete' && onDisc(c) && c.stat(c.state.sel) === 'own') { done(); offWheel(c, c.state.sel); }
+    return;
+  }
   if (c.state.hall) return; // nothing to change in there
   if (e.key === 'Delete' || e.key === 'Backspace') { done(); takeAway(c); return; }
   const a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -83,6 +85,15 @@ const keepKeys = (c) => {
 };
 const keysView = (c) => ({
   key: (e) => onKey(c, e), keyed: () => { c.keyed = true; }, asking: !!c.state.ask, askT: c.state.ask ? askText(c, c.state.ask) : '',
-  askYes: () => { const ids = c.state.ask; c.setState({ ask: null }); c.pack(ids); },
+  askYes: () => { const q = c.state.ask; c.setState({ ask: null }); if (Array.isArray(q)) c.pack(q); else q.go(); },
+  askY: (c.state.ask && c.state.ask.y) || 'Put it in', askN: (c.state.ask && c.state.ask.n) || 'Keep it here',
   askNo: () => c.setState({ ask: null }),
 });
+// Tab reaches things out of view too. The room itself can not scroll (overflow: clip), so you walk there.
+const tabbed = (c, e) => {
+  const s = c.state, t = e.target;
+  if (s.far || s.room === 'choir' || c.d || !t.closest || !t.closest('[data-cam]') || !t.matches(':focus-visible')) return;
+  const R = e.currentTarget.getBoundingClientRect(), r = t.getBoundingClientRect(), v = c.view();
+  if (r.left >= R.left && r.right <= R.right && r.top >= R.top && r.bottom <= R.bottom) return;
+  c.setState({ cx: (r.left + r.width / 2 - R.left - v.tx) / v.z, cy: (r.top + r.height / 2 - R.top - v.ty) / v.z });
+};

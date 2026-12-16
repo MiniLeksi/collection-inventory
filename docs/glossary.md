@@ -35,7 +35,10 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Connect | Signing in to Dropbox once per device, on Dropbox's own page, so that device syncs by itself |
 | Sync status | The line under the app name: Synced, Syncing, Offline (changes are saved and will sync), or Sync problem |
 | Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
-| Room | Prototype only: a wall you arrange by hand. The Library holds books and CDs, the Crypt holds figures and Funko Pops, and Summoning is for searching |
+| Room | Prototype only: a place of its own for part of the collection. You arrange the Library (books) and the Crypt (figures and Funko Pops) by hand, the Choir holds the CDs, and Summoning is for searching |
+| Choir | Prototype only: the room for CDs. The cases stand on a wheel you turn; a click takes one apart |
+| Compact | Prototype only: the button that closes gaps between bookcases. Without it, gaps stay |
+| Put away | Prototype only: what happens to a decoration you take off. It is gone; Decorate brings a new one. Things from the collection go in the unpacking box instead |
 | Summoning | Prototype only: the third room. It is empty every time you open it. Type a name and everything of that name appears on one bookcase; nothing in it is saved or moved |
 | Edit | Prototype only: one change you can undo and redo. Dragging a slider counts as one |
 | Kept place | Prototype only: the dark silhouette of something you want, standing where it will go. Not counted as owned |

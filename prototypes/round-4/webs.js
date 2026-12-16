@@ -60,7 +60,7 @@ const webGoes = (h, E) => {
   return e.y != null ? { ...h, x: e.id === 'top' ? h.x : e.a + h.at.d, y: e.y } : { ...h, x: e.x - (e.left ? w : 0), y: Math.max(e.a, Math.min(e.b - H, h.y)) };
 };
 const websAlong = (c) => { const E = edgesOf(c); return c.state.hang.map((h) => (HANG[h.k].web ? webGoes(h, E) || h : h)); };
-// After a change of the wood: webs go along, and what has nothing to hold on to any more goes in the box
+// After a change of the wood: webs go along, and what has nothing to hold on to any more is put away
 const settleWall = (c, o) => c.as(o, () => {
   const E = edgesOf(c), B = webBlocks(c), gone = [], s0 = c.state;
   let list = websAlong(c);
@@ -71,6 +71,7 @@ const settleWall = (c, o) => c.as(o, () => {
     if (!n) gone.push(h);
     list = n ? list.map((q) => (q === h ? n : q)) : list.filter((q) => q !== h);
   }
-  return { o: { hang: list, ...(gone.length ? { kept: c.state.kept.concat(gone.map((v) => ({ t: 'hang', v }))) } : {}) },
-    say: gone.length ? ' ' + (gone.length === 1 ? 'The ' + HANG[gone[0].k].n.toLowerCase() + ' came loose and is' : gone.length + ' things came loose and are') + ' in the unpacking box.' : '' };
+  const mine = gone.filter((h) => h.p);
+  return { o: { hang: list, ...(mine.length ? { kept: c.state.kept.concat(mine.map((v) => ({ t: 'hang', v }))) } : {}) },
+    say: gone.length ? ' ' + (gone.length === 1 ? 'The ' + HANG[gone[0].k].n.toLowerCase() + ' came loose and is' : gone.length + ' things came loose and are') + (mine.length ? ' in the unpacking box.' : ' put away.') : '' };
 });

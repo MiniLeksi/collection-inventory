@@ -23,12 +23,23 @@ Click in the room once, so it gets the keyboard. While you type in a field, only
 |---|---|
 | `Ctrl` `Z` | Undo: takes back the last change. The last 100 are kept, also after you close the page |
 | `Ctrl` `Y` or `Ctrl` `Shift` `Z` | Redo: brings back what you took back, until you change something new |
-| `Delete` or `Backspace` | Puts the selected thing in the unpacking box. Things from the collection ask first. A bookcase has to be empty |
-| `←` `→` | Moves the selected book or object one small step; hold to keep going. With nothing selected: walks along the wall |
+| `Delete` or `Backspace` | Puts the selected book, CD or figure in the unpacking box, after asking. Decorations are put away. With something selected in the box: deletes it from the collection, after asking |
+| `←` `→` | Moves the selected book or object one small step; hold to keep going. With something selected in the box: moves it one place along. With nothing selected: walks along the wall |
 | `←` `→` `↑` `↓` | Moves the selected poster, sticker or wall shelf. A divider moves left and right |
 | `Shift` with an arrow | Tiny steps, for posters, stickers, wall shelves and dividers |
+| `Tab`, `Shift` `Tab` | To the next or the previous thing. If it is out of view, you walk there |
 | `Enter` in the search field | Library and Crypt: goes to the next room with a match. Summoning: shows the result at once |
 | `Esc` | Closes one thing at a time: a question, what you are holding, the open panel, the box, the search (like the Clear button) |
+
+In the Choir (CDs):
+
+| Key | What it does |
+|---|---|
+| `←` `→` | Turns the wheel by one CD. With a case open: opens the next one |
+| `Enter` on a case | Opens it and takes it apart |
+| `Enter` in the search field | Turns to the next CD that was found |
+| `Esc` | Back to the wheel, then ends the search |
+| `Ctrl` `Z`, `Ctrl` `Y` | Undo and redo, as everywhere |
 
 In the Summoning room nothing can be changed, so only `Esc`, `Enter` and `Tab` do something there.
 

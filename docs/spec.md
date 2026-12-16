@@ -58,6 +58,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 - Sync goes through the owner's Dropbox App Folder: per-device change files, per-field latest-wins merge, photos stored by hash.
 - Pictures for the room (posters, stickers) are of two kinds, and both stay saved: the built-in ones ship with the app, the uploaded ones are kept in IndexedDB and synced by hash like item photos. Putting a poster or sticker in the box never deletes its picture. Uploads are part of the export.
 - If the rooms of prototype round 4 are built: one search covers every room and every type, and a wanted item with a kept place is never counted as owned (decision 74).
+- If the rooms are built: CDs get a room of their own (decision 81); nothing on the wall moves unless the owner asks, and gaps close only with Compact (decision 82); the unpacking box holds only the collection (decision 83).
 - If the rooms are built, every change in them is saved by itself, and the last 100 edits can be undone and redone (`Ctrl+Z`, `Ctrl+Y`), also after closing the app (decision 76).
 - If the rooms are built, the search room starts empty at every visit and only shows: it never moves, changes or saves anything (decision 77).
 - If the rooms are built, search looks only at names: manga by name (and volume number), books by title and author, CDs by album and artist, figures and Pops by character and series (decision 80).

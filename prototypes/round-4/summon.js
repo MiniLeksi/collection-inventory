@@ -11,31 +11,37 @@ const CANDLES = [[-330, 884], [-196, 922], [196, 922], [330, 884]]; // on the ci
 const hallW = (s) => Math.max(HALLW, ...s.cases.map((q) => geo(q).W + 600));
 
 // ---- coming and going
-const hallState = (s) => {
+const hallState = (s, kind = 'hall') => {
   const mine = Object.fromEntries(OWN.map((k) => [k, s[k]])), none = { cases: [], sh: [], hang: [], fu: { bay: 0, box: 1e5 }, wall: 'Slate' };
   return {
-    ...none, hall: { mine, other: s.other, eye: { far: s.far, cx: s.cx, cy: s.cy }, n: 0 }, room: 'hall', P: {}, other: { ...none, room: s.room, P: { ...s.other.P, ...s.P } },
+    ...none, hall: { mine, other: s.other, eye: { far: s.far, cx: s.cx, cy: s.cy }, n: 0 }, room: kind, P: {}, other: { ...none, room: s.room, P: { ...s.other.P, ...s.P } },
     hang: s.hang.concat(s.other.hang).filter((h) => h.on && IT[h.on.id]), // a sticker on a book belongs to how it looks
     q: '', hs: [], far: false, cx: HALLW / 2, cy: 300,
   };
 };
 const CLEAN = { sel: '', decor: false, pick: [], picking: false, tray: false, lk: '', wish: null, drag: null, live: false, ask: null, say: '', undo: false };
-const enterHall = (c) => {
+// kind: the Summoning room, or the Choir (choir.js), where the search goes on
+const enterHall = (c, kind = 'hall') => {
+  const was = c.state, s = was.hall ? { ...realRooms(was), ...was.hall.eye, hall: null } : was, go = kind === 'choir' && was.q.trim() ? { q: was.q, hs: was.hs } : {};
+  wheelStop(c);
   clearTimeout(c.t); Haunt.clear(c, 'guest'); Haunt.clear(c, 'bats');
   c.trail = []; c.glide = null; c.key = '';
-  c.setState({ ...CLEAN, ...hallState(c.state) });
+  c.setState({ ...CLEAN, apart: false, ...hallState(s, kind), ...go });
+  const hit = (go.hs || []).find((k) => c.state.disc.includes(k));
+  if (hit) wheelTo(c, hit);
+  if (kind === 'choir') return;
   const f = c.el('[data-find]');
   if (f) f.focus({ preventScroll: true });
 };
 // What you called stays in the search field, so it glows in the room you go to. Clear ends that.
 const leaveHall = (c, o, to) => {
   const s = c.state, r = seenFrom(realRooms(s), to);
-  clearTimeout(c.t); c.trail = []; c.key = '';
-  c.setState({ ...CLEAN, ...Object.fromEntries(OWN.map((k) => [k, r[k]])), other: r.other, hall: null, ...(to === s.hall.mine.room ? s.hall.eye : { far: true }), ...o });
+  clearTimeout(c.t); c.trail = []; c.key = ''; wheelStop(c);
+  c.setState({ ...CLEAN, apart: false, ...Object.fromEntries(OWN.map((k) => [k, r[k]])), other: r.other, hall: null, ...(to === s.hall.mine.room ? s.hall.eye : { far: true }), ...o });
 };
 // In which real room something is
-const homeOf = (c, id) => { const h = c.state.hall; return h.mine.P[id] ? h.mine.room : h.other.P[id] ? h.other.room : c.state.box.includes(id) ? h.mine.room : ''; };
-const placeOf = (c, id) => { const r = realRooms(c.state), n = homeOf(c, id); return !n ? '' : c.as({ ...seenFrom(r, n), hall: null }, () => (r.box.includes(id) ? '' : 'In the ' + ROOMS[n].n + ': ') + c.where(id)); };
+const homeOf = (c, id) => { const h = c.state.hall; return c.state.disc.includes(id) ? 'choir' : h.mine.P[id] ? h.mine.room : h.other.P[id] ? h.other.room : c.state.box.includes(id) ? h.mine.room : ''; };
+const placeOf = (c, id) => { const r = realRooms(c.state), n = homeOf(c, id); return !n ? '' : n === 'choir' ? (c.stat(id) === 'own' ? '' : 'A place is kept for it. ') + 'On the wheel in the Choir.' : c.as({ ...seenFrom(r, n), hall: null }, () => (r.box.includes(id) ? '' : 'In the ' + ROOMS[n].n + ': ') + c.where(id)); };
 
 // ---- what appears
 const ORDER = { book: 0, fig: 1, pop: 2 };
@@ -90,7 +96,7 @@ const summon = (c) => {
   if (o.cases.length) Haunt.say(c, 'whisper');
 };
 const call = (c, q) => {
-  const hs = search(q);
+  const hs = seek(c, q);
   clearTimeout(c.t);
   c.setState({ q, hs, sel: '', say: '' });
   if (!q.trim() || !hs.length) summon(c); else c.t = setTimeout(() => summon(c), 320);

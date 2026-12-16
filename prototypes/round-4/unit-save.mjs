@@ -60,7 +60,7 @@ const n = +(process.argv[2] || 400);
   m2.c.save({ wall: 'Moss' }, 'x'); assert.equal(m2.c.next.length, 0, 'a new edit ends the redo');
   for (let i = 0; i < 130; i++) { m2.c.key = ''; m2.c.save({ wall: 'W' + i }, 'x'); } assert.equal(m2.c.past.length, 100, 'never more than the last 100');
   m2.startOver(m2.c); same(real(m2), pics[0], 'start over'); m2.c.back1(); assert.equal(m2.c.state.wall, m2.c.state.room === 'crypt' ? 'W129' : m2.c.state.wall, 'and back');
-  const ids = ALL.filter((k) => m2.c.stat(k) === 'own' && !m2.c.state.P[k] && !m2.c.state.other.P[k] && !m2.c.state.box.includes(k)); assert.deepEqual(ids, []);
+  const ids = ALL.filter((k) => m2.c.stat(k) === 'own' && !m2.c.state.P[k] && !m2.c.state.other.P[k] && !m2.c.state.box.includes(k) && !m2.c.state.disc.includes(k)); assert.deepEqual(ids, []);
   console.log('undo and redo: ' + end + ' edits back and forth, before and after opening the page again; ' + (size / 1024).toFixed(0) + ' KB on the disk');
 }
 function localSize() { const d = window.localStorage; return Object.keys(d).reduce((t, k) => t + d.getItem(k).length, 0); }
@@ -91,7 +91,7 @@ function localSize() { const d = window.localStorage; return Object.keys(d).redu
   window.localStorage = disk(); const m = mk(false); m.writeRoom(m.c); const o = JSON.parse(window.localStorage.getItem('shelf-room')), gone = o.now.cases[0].id, on = Object.keys(o.now.P).filter((k) => m.IT[k] && m.c.board(k).c0 === gone && m.c.stat(k) === 'own');
   o.now.cases.shift(); o.now.P.ghostbook = { s: 'floor', x: 5 }; window.localStorage.setItem('shelf-room', JSON.stringify(o));
   const m2 = mk(false); assert(on.length > 5 && on.every((k) => m2.c.state.box.includes(k)), 'they are in the box'); assert(!m2.c.state.P.ghostbook); m2.c.renderVals();
-  for (const k of m.ALL) if (m2.c.stat(k) === 'own') assert.equal((m2.c.state.P[k] ? 1 : 0) + (m2.c.state.other.P[k] ? 1 : 0) + (m2.c.state.box.includes(k) ? 1 : 0), 1, k);
+  for (const k of m.ALL) if (m2.c.stat(k) === 'own') assert.equal((m2.c.state.P[k] ? 1 : 0) + (m2.c.state.other.P[k] ? 1 : 0) + (m2.c.state.box.includes(k) ? 1 : 0) + (m2.c.state.disc.includes(k) ? 1 : 0), 1, k);
   console.log('saving: own pictures, a full or forbidden disk, broken and old data ok');
 }
 

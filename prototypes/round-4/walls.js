@@ -1,5 +1,6 @@
 // What hangs on the wall: posters, a picture of your own, spider webs.
-// A poster never covers anything and nothing covers a poster. A web may touch wood, but it stays off posters.
+// A poster never covers anything flat: the window, wood against the wall, another poster. Things stand in front of the wall, so a figure on a
+// shelf or a plinth may have a poster behind it. A web may touch wood, but it stays off posters.
 // {id, k: kind, x, y, z: size (1 = normal), f: turned around, p: key of a picture of your own, w and h: the shape of that picture,
 //  a: tilt (stickers), at: what a web holds on to (webs.js), on: what a sticker is stuck on (stickers.js)}
 const CEIL = -480; // underside of the ceiling
@@ -40,11 +41,7 @@ const posters = (c) => onWall(c).filter((h) => !HANG[h.k].web).map(hangBox);
 
 // Everything a poster has to stay clear of. Worked out once, then used for many places.
 const wallBlocks = (c) => {
-  const P = c.state.P, skip = new Set(c.state.hang.map((h) => h.id));
-  const solid = c.fixed().filter((o) => !skip.has(o.id));
-  const all = solid.concat(shift([roomOf(c).hole], c.state.fu.bay),
-    c.things(P).filter((r) => !c.board(r.k).c0));
-  return { all };
+  return { all: c.stands().concat(shift([roomOf(c).hole], c.state.fu.bay)) };
 };
 // What is in the way of h, or '' if it can hang there
 const hangHit = (c, h, blocks, list = c.state.hang) => {
@@ -205,15 +202,22 @@ const readPicture = (c, label, max, then) => {
   n.click();
 };
 // The frame takes the shape of the picture when there is room for that, and cuts the edges off when there is not
-const hangPicture = (c, h) => readPicture(c, 'Picture for the wall', 640, (p, ratio) => {
+const hangPicture = (c, h) => readPicture(c, 'Picture for the wall', 640, (p, ratio0, pic) => {
+  const ratio = HANG[h.k].stick ? stickerCut(c, p, pic) : ratio0;
   const now = c.state.hang.find((q) => q.id === h.id) || h, k = HANG[now.k], r = Math.max(0.3, Math.min(3.4, ratio)), old = hangSizeOf({ ...now, z: 1 });
   const area = Math.sqrt(k.w * k.h), n = { ...now, p, w: Math.round(area * Math.sqrt(r)), h: Math.round(area / Math.sqrt(r)) };
   if (!now.on) n.x = now.x + (old.w - n.w) * now.z / 2;
   const fits = now.on || k.stick ? n : hangNear(c, n, 60);
   hangSave(c, now.on ? n : fits && !hangHit(c, fits, wallBlocks(c)) ? fits : { ...now, p }, 'Your picture is up.');
 });
-const ownSticker = (c) => readPicture(c, 'Picture for a sticker', 360, (p, ratio) => {
-  const r = Math.max(0.15, Math.min(7, ratio));
+// A sticker has the shape of what is in the picture: see-through stays see-through, and a plain background is cut away. Gives the new shape.
+const stickerCut = (c, p, pic) => {
+  const q = shaped(pic);
+  c.setState({ hp: { ...c.state.hp, [p]: q.url } });
+  return q.w / q.h;
+};
+const ownSticker = (c) => readPicture(c, 'Picture for a sticker', 480, (p, _, pic) => {
+  const r = Math.max(0.15, Math.min(7, stickerCut(c, p, pic)));
   hangNew(c, 'mine', { p, w: Math.round(r > 1 ? 56 : 56 * r), h: Math.round(r > 1 ? 56 / r : 56) });
 });
 
@@ -236,7 +240,7 @@ const hangView = (c, far) => {
     return {
       ...hangArt(c, h), id: h.id, aria: k.n + '. Drag it, or select it to change it',
       style: 'position:absolute;padding:0;border:0;background:none;touch-action:none;left:' + h.x + 'px;top:' + h.y + 'px;width:' + z.w + 'px;height:' + z.h + 'px;cursor:' + (far ? 'zoom-in' : 'grab') + ';' + (h.a ? 'transform:rotate(' + h.a + 'deg);' : '') +
-        (k.web ? '' : k.stick ? 'filter:drop-shadow(0 1px 1px rgb(0 0 0 / .55));' : 'box-shadow:0 5px 12px rgb(0 0 0 / .5);') + (s.sel === h.id ? 'outline:2px solid #d8cdb8;outline-offset:3px;' : ''),
+        (k.web ? '' : k.stick ? 'filter:' + stickEdge(s.sel === h.id ? '#f0e6d2' : '') + ';' : 'box-shadow:0 5px 12px rgb(0 0 0 / .5);') + (s.sel === h.id && !k.stick ? 'outline:2px solid #d8cdb8;outline-offset:3px;' : ''),
       down: (e) => { if (!far) { e.stopPropagation(); c.hold(e, { hang: h.id }); } },
       click: () => { if (c.skip || c.moved) { c.skip = false; return; } c.setState(far ? { far: false, cx: h.x + z.w / 2, cy: h.y + z.h / 2, live: false } : { sel: h.id, decor: false, pick: [], say: '', undo: false }); },
     };
@@ -250,7 +254,7 @@ const hangView = (c, far) => {
         : k.stick ? (host ? 'It is on ' + host + ', on the side you do not see now.' : q ? 'On: ' + q.n + '.' : 'On the wall.') + ' Drag it onto a book, a jar, a poster, the chest or the frame of a bookcase.' : 'Drag it anywhere the wall is free.',
       pic: !k.web, web: sel.k === 'web', stick: !!k.stick, by: k.by || '', hasBy: !!k.by && !sel.p && hasPic(k), choose: () => hangPicture(c, sel), turn: () => hangTurn(c, sel),
       a: sel.a || 0, aT: (sel.a || 0) + ' degrees', tilt: (e) => stickTilt(c, sel, +e.target.value),
-      l: step(-6, 0), r: step(6, 0), u: step(0, -6), d: step(0, 6), gone: () => keepHang(c, sel),
+      l: step(-6, 0), r: step(6, 0), u: step(0, -6), d: step(0, 6), gone: () => keepHang(c, sel), goneT: sel.p ? 'Put it in the box' : 'Put it away',
     };
   }
   const btn = (k) => ({ n: HANG[k].n, ...hangPic(c, k), go: () => hangNew(c, k) }), all = Object.keys(HANG).filter((k) => k !== 'mine');

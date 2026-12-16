@@ -54,7 +54,7 @@ POPSHAPE='<path d="M12 18H48Q57 18 57 28V52Q57 62 48 62H12Q3 62 3 52V28Q3 18 12 
 STONES=''.join(f'<path d="{d}" fill="{c}" opacity="{o}"/>' for d,c,o in (('M0 0H88V50H0Z','#ffffff','.022'),('M180 52H270V102H180Z','#ffffff','.02'),('M92 104H210V154H92Z','#000000','.16'),('M214 156H300V206H214Z','#ffffff','.018'),('M0 156H60V206H0Z','#000000','.14')))+'<path d="M0 51H320M0 103H320M0 155H320M0 207H320M90 0V51M212 0V51M300 0V51M40 51V103M176 51V103M272 51V103M90 103V155M212 103V155M62 155V207M152 155V207M302 155V207" stroke="#000" stroke-width="3" opacity=".34" fill="none"/><path d="M0 54H320M0 106H320M0 158H320" stroke="#fff" stroke-width="1" opacity=".05"/>'
 FLAGS='<path d="M0 30H420M0 72H420M0 128H420M0 204H420M0 306H420M0 440H420M0 610H420M60 0L54 30M200 0L198 30M340 0L344 30M130 30L122 72M290 30L294 72M30 72L16 128M210 72V128M380 72L392 128M110 128L92 204M310 128L324 204M200 204V306M20 204L0 250M400 204L420 250" stroke="#0e0c10" stroke-width="4" fill="none"/><path d="M0 33H420M0 75H420M0 131H420M0 207H420" stroke="#4b444a" stroke-width="1.500" opacity=".5"/>'
 def cryptdefs(ns):
-    return close(f'<g id="{ns}rose">{ROSE}</g><g id="{ns}tomb"><use href="#{ns}rose"/>{TOMB}</g>{altar(ns)}<clipPath id="{ns}hole"><path d="{HOLE}"/></clipPath><clipPath id="{ns}open"><path d="{OPEN}"/></clipPath>{door(tunnel(),ns,"stairdown")}{door(stairs(),ns,"stairup")}<g id="{ns}figshape">{FIGSHAPE}</g><g id="{ns}popshape">{POPSHAPE}</g>'
+    return close(f'<g id="{ns}rose">{ROSE}</g><g id="{ns}tomb"><use href="#{ns}rose"/>{TOMB}</g>{altar(ns)}{organ(ns)}<clipPath id="{ns}hole"><path d="{HOLE}"/></clipPath><clipPath id="{ns}open"><path d="{OPEN}"/></clipPath>{door(tunnel(),ns,"stairdown")}{door(stairs(),ns,"stairup")}<g id="{ns}figshape">{FIGSHAPE}</g><g id="{ns}popshape">{POPSHAPE}</g>'
       f'<pattern id="{ns}stones" width="320" height="208" patternUnits="userSpaceOnUse">{STONES}</pattern><pattern id="{ns}flags" width="420" height="900" patternUnits="userSpaceOnUse">{FLAGS}</pattern>'
       f'<pattern id="{ns}ribs" width="460" height="460" patternUnits="userSpaceOnUse"><path d="M0 460Q20 160 230 24Q440 160 460 460" fill="none" stroke="#0e0c10" stroke-width="22"/><path d="M0 460Q34 176 230 46Q426 176 460 460" fill="none" stroke="#3a343a" stroke-width="5"/><path d="M230 24L206 60L230 96L254 60Z" fill="#3a343a"/><path d="M230 38L216 60L230 82L244 60Z" fill="#5d555b"/></pattern>')
 def cryptguests(ns):
@@ -62,6 +62,21 @@ def cryptguests(ns):
     return close(f'<svg data-glass="1" aria-hidden="true" width="968" height="848" viewBox="0 0 968 848" style="{{{{bay}}}}"><g clip-path="url(#{ns}hole)">{g}</g></svg>')
 # ---- the third room: the rose window high up, its light on the wall, and a chalk circle with candles on the floor.
 # Drawn 968 wide; the middle is at 484. The same four candles are in summon.js, for their glow.
+# the Choir: organ pipes in a dark wooden case, the tallest at the sides. The wheel of CDs turns in front of it
+def organ(ns):
+    def pipe(x,w,top,foot):
+        r=w/2;m=foot-w*1.5
+        return (f'<path d="M{x} {top}Q{x+r} {top-w*.22:.0f} {x+w} {top}V{m:.0f}L{x+r+3} {foot}H{x+r-3}L{x} {m:.0f}Z" fill="#4c4750"/><path d="M{x+w*.16:.1f} {top}V{m:.0f}" stroke="#837b88" stroke-width="{max(2,w*.1):.1f}"/><path d="M{x+w*.6:.1f} {top}H{x+w}V{m:.0f}L{x+r+3} {foot}Z" fill="#2c2830"/>'
+            f'<path d="M{x+w*.18:.1f} {m-w*.35:.0f}Q{x+r} {m-w*1.2:.0f} {x+w*.82:.1f} {m-w*.35:.0f}Z" fill="#0c0a0d"/><path d="M{x} {top+3}H{x+w}" stroke="#8a7758" stroke-width="3"/>')
+    o='';x=55
+    for n,w,h,k in ((3,56,880,-60),(7,27,364,34),(1,70,760,0),(7,27,568,-34),(3,56,760,60)):
+        for i in range(n): o+=pipe(round(x),w,round(560-h-(k*i if n!=1 else 0)),560);x+=w+2
+        x+=9
+    tower=lambda x,w,y: f'<path d="M{x} {y}L{x+w/2} {y-76}L{x+w} {y}V{y+16}H{x}Z" fill="#2b1d1f"/><path d="M{x+10} {y+2}L{x+w/2} {y-62}L{x+w-10} {y+2}" fill="none" stroke="#6b5a3a" stroke-width="3"/><path d="M{x+w/2} {y-76}V{y-112}M{x+w/2-11} {y-98}H{x+w/2+11}" stroke="#8a7758" stroke-width="5"/>'
+    panel=''.join(f'<path d="M{48+i*109} 800V668Q{48+i*109+43} 606 {48+i*109+86} 668V800Z" fill="#1c1214" stroke="#4a3436" stroke-width="3"/>' for i in range(8))
+    return (f'<linearGradient id="{ns}organlight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060507" stop-opacity=".72"/><stop offset=".6" stop-color="#060507" stop-opacity=".36"/><stop offset="1" stop-color="#060507" stop-opacity=".5"/></linearGradient>'
+      f'<g id="{ns}organ"><path d="M30 590V-190H938V590Z" fill="#141015"/>{o}<path d="M20 560H948V592H20Z" fill="#3a2729"/><path d="M20 560H948V567H20Z" fill="#5f4345"/><path d="M28 592H940V838H28Z" fill="#241719"/>{panel}<path d="M12 818H956V838H12Z" fill="#33211f"/>'
+      f'<path d="M20 590V-330H52V590ZM916 590V-330H948V590Z" fill="#2b1d1f"/><path d="M46 590V-330H52V590ZM916 590V-330H922V590Z" fill="#150d0f"/>{tower(14,240,-330)}{tower(714,240,-330)}<path d="M20 -334H948V592H940V838H28V592H20Z" fill="url(#{ns}organlight)"/></g>')
 def altar(ns):
     import math
     P=[(484+300*math.cos(math.pi*(2*i/7-.5)),898+42*math.sin(math.pi*(2*i/7-.5))) for i in range(7)]

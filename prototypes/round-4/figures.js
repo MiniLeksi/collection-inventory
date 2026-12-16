@@ -155,15 +155,20 @@ const cutOut = (px) => {
   for (let p = 0; p < N; p++) if (d[p * 4 + 3] > 40) { const x = p % W, y = (p - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
   return x1 - x0 < 8 || y1 - y0 < 8 ? { x: 0, y: 0, w: W, h: H, cut: false, gone: true } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, cut };
 };
-// The picture becomes one more view of the thing, as tall as the thing is
-const ownView = (c, id) => readPicture(c, 'Photo of it', 700, (p, ratio, k) => {
-  const i = base(id), g = k.getContext('2d'), px = g.getImageData(0, 0, k.width, k.height), keep = new Uint8ClampedArray(px.data), r = cutOut(px);
+// Cuts a picture along its shape: see-through and plain backgrounds go, and so does the empty room around it
+const shaped = (k) => {
+  const g = k.getContext('2d'), px = g.getImageData(0, 0, k.width, k.height), keep = new Uint8ClampedArray(px.data), r = cutOut(px);
   if (r.gone) px.data.set(keep);
   g.putImageData(px, 0, 0);
   const t = document.createElement('canvas');
   t.width = r.w; t.height = r.h;
   t.getContext('2d').drawImage(k, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
-  c.setState({ hp: { ...c.state.hp, [p]: t.toDataURL('image/webp', 0.9) } });
+  return { url: t.toDataURL('image/webp', 0.9), w: r.w, h: r.h, cut: r.cut };
+};
+// The picture becomes one more view of the thing, as tall as the thing is
+const ownView = (c, id) => readPicture(c, 'Photo of it', 700, (p, ratio, k) => {
+  const i = base(id), r = shaped(k);
+  c.setState({ hp: { ...c.state.hp, [p]: r.url } });
   ownPut(c, id, { p, h: bareOf(i).h, w: +(bareOf(i).h * Math.max(0.2, Math.min(2.4, r.w / r.h))).toFixed(1), frame: !r.cut });
 });
 const ownPut = (c, id, q) => {

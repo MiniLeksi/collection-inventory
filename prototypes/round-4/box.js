@@ -1,10 +1,11 @@
-// The unpacking box takes everything: books and decorations (state.box) and what hung on the wall (state.kept).
+// The unpacking box is for the collection (state.box), in the order you give it. Decorations do not go in: a skull, a web, a poster or a
+// shelf you take away is put away, and Decorate brings another one. Only what has a picture of your own on it is kept (state.kept).
 // kept: [{t: 'hang', v: a poster, web, spider or sticker} or {t: 'shelf', v: a wall shelf}], each with its size and picture
-const keepHang = (c, h, say) => c.save({ hang: c.state.hang.filter((q) => q.id !== h.id), kept: c.state.kept.concat([{ t: 'hang', v: h }]), sel: '' },
-  say || 'It is in the unpacking box. Open the box to put it up again.');
+const keepHang = (c, h) => c.save({ hang: c.state.hang.filter((q) => q.id !== h.id), ...(h.p ? { kept: c.state.kept.concat([{ t: 'hang', v: h }]) } : {}), sel: '' },
+  h.p ? 'Your picture is in the unpacking box. Open the box to put it up again.' : 'It is put away. Decorate brings another one.');
 const keepShelf = (c, b) => {
   if (c.kids(c.state.P, b.id).length) { c.setState({ say: 'Take the things off it first.', undo: false }); return false; }
-  c.save({ sh: c.state.sh.filter((q) => q.id !== b.id), kept: c.state.kept.concat([{ t: 'shelf', v: b }]), sel: '' }, (b.k ? 'The plinth' : 'The shelf') + ' is in the unpacking box.');
+  c.save({ sh: c.state.sh.filter((q) => q.id !== b.id), sel: '' }, (b.k ? 'The plinth' : 'The shelf') + ' is put away. Decorate brings another one.');
   return true;
 };
 const overBox = (c, w, e) => {
@@ -53,20 +54,102 @@ const takeOut = (c, id) => {
   if (e.t === 'shelf') {
     const b = freeShelf(c, e.v);
     if (!b) { c.setState({ say: 'No free wall for that shelf now.', undo: false }); return; }
-    c.save({ sh: s.sh.concat([b]), kept, sel: id, tray, far: false, cx: b.x + b.w / 2, cy: b.y }, 'The shelf is up again.');
+    c.save({ sh: s.sh.concat([b]), kept, kp: '', sel: id, tray, far: false, cx: b.x + b.w / 2, cy: b.y }, 'The shelf is up again.');
     return;
   }
   const h = hangAgain(c, e.v);
   if (!h) { c.setState({ say: 'No free place for it. Take something down first.', undo: false }); return; }
   const f = h.on && stickPlace(c, h), r = f ? { x: f.x, y: f.y, w: 0 } : hangBox(h);
-  c.save({ hang: s.hang.concat([h]), kept, sel: id, tray, far: false, cx: r.x + r.w / 2, cy: r.y + 120 }, 'It is up again.');
+  c.save({ hang: s.hang.concat([h]), kept, kp: '', sel: id, tray, far: false, cx: r.x + r.w / 2, cy: r.y + 120 }, 'It is up again.');
 };
 
 const keptView = (c) => c.state.kept.map(({ t, v }) => {
   const shelf = t === 'shelf', r = shelf ? { w: Math.min(190, v.w * 0.5), h: 22 } : hangSizeOf(v), k = Math.min(1, 104 / r.h, 190 / r.w);
   return {
     ...(shelf ? { vb: '0 0 1 1', href: '', cv: '', img: false, own: false, src: '' } : hangArt(c, v)), art: 'position:absolute;inset:0;width:100%;height:100%;overflow:visible',
-    n: shelf ? (v.k ? 'Plinth' : 'Wall shelf') : HANG[v.k].n, aria: 'Put it up again: ' + (shelf ? (v.k ? 'plinth' : 'wall shelf') : HANG[v.k].n), go: () => { if (c.skip) { c.skip = false; return; } takeOut(c, v.id); },
+    n: shelf ? (v.k ? 'Plinth' : 'Wall shelf') : HANG[v.k].n, aria: (shelf ? (v.k ? 'Plinth' : 'Wall shelf') : HANG[v.k].n) + '. Select it, or drag it up into the room', id: v.id, on: c.state.kp === v.id ? 'true' : 'false',
+    go: () => { if (c.skip) { c.skip = false; return; } c.setState({ kp: c.state.kp === v.id ? '' : v.id, pick: [], say: '', undo: false }); },
+    down: (e) => { if (!((e.button || 0) > 0)) c.hold(e, { kept: v.id }); },
+    css: 'position:relative;flex:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:64px;margin-right:12px;padding:0;border:0;background:none;font-size:16px;line-height:1.1;cursor:grab;touch-action:pan-x;user-select:none' + (c.state.kp === v.id ? ';outline:2px solid #e8c48a;outline-offset:3px' : ''),
     pic: 'position:relative;display:block;width:' + (r.w * k).toFixed(1) + 'px;height:' + (r.h * k).toFixed(1) + 'px' + (shelf ? ';box-sizing:border-box;background:#50393b;border-bottom:7px solid #1c1416' : ''),
   };
 });
+
+// ---- your own order in the box
+// Before which thing would it land at x? '' is the end. null: not over the things at all
+const slotIn = (c, x, kind, ids) => {
+  const tray = c.el('[data-tray]');
+  if (!tray) return null;
+  for (const el of tray.querySelectorAll('[data-' + kind + ']')) {
+    const id = el.dataset[kind], r = el.getBoundingClientRect();
+    if (!ids.includes(id) && x < r.left + r.width / 2) return id;
+  }
+  return '';
+};
+const traySlot = (c, x, ids) => slotIn(c, x, 'box', ids);
+const trayMark = (D, id, last) => (!D || D.slot == null ? '' : D.slot === id ? ';box-shadow:-6px 0 0 #f0c987' : D.slot === '' && last ? ';box-shadow:6px 0 0 #f0c987' : '');
+const reordered = (l, ids, before) => {
+  const mine = l.filter((k) => ids.includes(k)), rest = l.filter((k) => !ids.includes(k)), j = before ? rest.indexOf(before) : rest.length;
+  return rest.slice(0, j).concat(mine, rest.slice(j));
+};
+const trayPut = (c, ids, before) => {
+  const s = c.state, box = reordered(s.box, ids, before);
+  if (box.every((k, j) => k === s.box[j])) c.setState({ drag: null, live: false });
+  else c.save({ box, drag: null, live: false }, 'Moved in the box.');
+};
+// Arrow keys: what you selected in the box goes one place along
+const trayStep = (c, d) => {
+  const l = c.state.box, ids = c.state.pick.filter((k) => l.includes(k)), rest = l.filter((k) => !ids.includes(k)), first = l.findIndex((k) => ids.includes(k)), j = Math.max(0, Math.min(rest.length, first + d));
+  trayPut(c, ids, rest[j] || '');
+};
+// Near the edge of the box the row of things moves along. Says whether you are over the box.
+const trayRoll = (c, q) => {
+  const d = c.d, el = c.el('[data-tray]');
+  if (!el || q.clientY <= d.B) return false;
+  const r = el.getBoundingClientRect(), m = q.clientX < r.left + 60 ? -1 : q.clientX > r.right - 60 ? 1 : 0;
+  if (!m) return false;
+  el.scrollLeft += m * 14;
+  return true;
+};
+// What hung on the wall has its own row of places, before the books
+const keptEl = (c, id) => c.el('[data-kept="' + id + '"]');
+const keptDrag = (c, e) => {
+  const d = c.d, el = keptEl(c, d.kept), tray = c.el('[data-tray]');
+  d.slot = e.clientY > d.B ? slotIn(c, e.clientX, 'kept', [d.kept]) : null;
+  if (!el) return;
+  Object.assign(el.style, { transform: 'translate(' + (e.clientX - d.px) / d.k + 'px,' + (e.clientY - d.py) / d.k + 'px)', zIndex: 3 });
+  if (tray) for (const q of tray.querySelectorAll('[data-kept]')) q.style.boxShadow = q.dataset.kept === d.slot ? '-6px 0 0 #f0c987' : '';
+};
+const keptRest = (c, d) => {
+  const el = keptEl(c, d.kept), tray = c.el('[data-tray]');
+  if (el) Object.assign(el.style, { transform: '', zIndex: '' });
+  if (tray) for (const q of tray.querySelectorAll('[data-kept]')) q.style.boxShadow = '';
+};
+const keptDrop = (c, d) => {
+  keptRest(c, d);
+  if (d.slot == null) { takeOut(c, d.kept); return; }
+  const l = c.state.kept, ids = l.map((q) => q.v.id), to = reordered(ids, [d.kept], d.slot);
+  if (to.some((k, j) => k !== ids[j])) c.save({ kept: to.map((k) => l.find((q) => q.v.id === k)) }, 'Moved in the box.');
+};
+
+// ---- deleting: it leaves the collection and the list. Only Undo brings it back.
+const boxDelete = (c, ids, yes) => {
+  const s = c.state, l = ids.filter((k) => s.box.includes(k));
+  if (!l.length) return;
+  const n = l.length === 1 ? item(l[0]).n : 'these ' + l.length + ' things';
+  if (!yes) { c.setState({ ask: { t: 'Delete ' + n + '? ' + (l.length === 1 ? 'It leaves' : 'They leave') + ' your collection.', y: 'Delete', n: 'Keep ' + (l.length === 1 ? 'it' : 'them'), go: () => boxDelete(c, l, true) }, say: '', undo: false }); return; }
+  const st = { ...s.st };
+  l.forEach((k) => { if (IT[k]) st[k] = 'gone'; });
+  c.save({ box: s.box.filter((k) => !l.includes(k)), st, pick: [], sel: '', hang: s.hang.filter((h) => !(h.on && l.includes(h.on.id))) }, (l.length === 1 ? n + ' is' : l.length + ' things are') + ' deleted.');
+};
+const keptDelete = (c, id) => {
+  const q = c.state.kept.find((o) => o.v.id === id);
+  if (q) c.save({ kept: c.state.kept.filter((o) => o !== q), kp: '' }, (q.t === 'shelf' ? (q.v.k ? 'The plinth' : 'The wall shelf') : 'The ' + HANG[q.v.k].n.toLowerCase()) + ' is deleted.');
+};
+const trayView = (c) => {
+  const s = c.state, n = s.pick.filter((k) => s.box.includes(k)).length, kp = s.kept.some((q) => q.v.id === s.kp) ? s.kp : '';
+  return {
+    traySel: !!(n || kp), trayPlain: !n && !kp, trayUp: !!kp, trayDelT: kp || n === 1 ? 'Delete it' : 'Delete these ' + n,
+    trayDel: () => (kp ? keptDelete(c, kp) : boxDelete(c, s.pick)), trayUpGo: () => takeOut(c, kp),
+  };
+};

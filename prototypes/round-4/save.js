@@ -4,7 +4,7 @@
 // What goes to the disk is today, and for every edit only what is different from the one next to it.
 const EDITS = 100; // how many edits you can take back
 const SAVED = 'shelf-room', SAVEDPIC = 'shelf-room-pic:';
-const TOLD = ['room', 'other', 'P', 'box', 'kept', 'st', 'cases', 'sh', 'fu', 'hang', 'look', 'roman', 'ph', 'wall'];
+const TOLD = ['room', 'other', 'P', 'box', 'kept', 'st', 'cases', 'sh', 'fu', 'hang', 'look', 'roman', 'ph', 'wall', 'disc'];
 const snap = (s) => Object.fromEntries(TOLD.map((k) => [k, s[k]]));
 // The same two rooms, seen from the room called n
 const seenFrom = (s, n) => (s.room === n ? s : { ...s, ...around(s) });
@@ -12,8 +12,14 @@ const seenFrom = (s, n) => (s.room === n ? s : { ...s, ...around(s) });
 // Takes the last edit from one pile and puts what is there now on the other
 const turnBack = (c, from, to, word) => {
   const s = c.state, o = from[from.length - 1];
-  if (s.hall || !o) return false;
-  from.pop(); to.push(snap(seenFrom(s, o.room)));
+  if (!o || (s.hall && s.room !== 'choir')) return false;
+  from.pop(); to.push(snap(seenFrom(realRooms(s), o.room)));
+  if (s.hall) { // in the Choir the real rooms change behind it
+    const { room, other, P, cases, sh, fu, hang, wall, ...both } = seenFrom(o, s.hall.mine.room);
+    c.glide = null; c.key = ''; LOOK = o.look;
+    c.setState({ ...both, hall: { ...s.hall, mine: { room, P, cases, sh, hang, fu, wall }, other }, other: { ...s.other, P: { ...other.P, ...P } }, say: word + (o.disc === s.disc && o.st === s.st ? ', in the ' + ROOMS[o.room].n : '') + '.', undo: true, sel: s.sel && o.disc.includes(s.sel) ? s.sel : '' });
+    return true;
+  }
   c.glide = null; c.key = ''; LOOK = o.look;
   const away = o.room !== s.room;
   c.setState({ ...o, ...(away ? { far: true, live: false, drag: null } : {}), wish: null, say: word + (away ? ', in the ' + ROOMS[o.room].n : '') + '.', undo: true, pick: [], sel: c.known(o, s.sel) ? s.sel : '' });
@@ -67,7 +73,7 @@ const writeRoom = (c) => {
   clearTimeout(c.st0); c.st0 = 0;
   const D = disk(), s = realRooms(c.state), now = snap(s);
   if (!D || PHONE || c.d) return false;
-  const text = JSON.stringify({ v: 2, now, dark: s.dark, fx: s.fx, past: chain(now, c.past), next: chain(now, c.next) }), pics = new Set(text.match(/p\d{13}/g) || []);
+  const text = JSON.stringify({ v: 3, now, dark: s.dark, fx: s.fx, past: chain(now, c.past), next: chain(now, c.next) }), pics = new Set(text.match(/p\d{13}/g) || []);
   try {
     for (const p of pics) if (s.hp[p] && !c.onDisk.has(p)) { D.setItem(SAVEDPIC + p, s.hp[p]); c.onDisk.add(p); }
     D.setItem(SAVED, text);
@@ -88,22 +94,23 @@ const remember = (c) => {
 };
 // Something saved by an older version can name things that are no longer there. What stood on them goes in the box.
 const mended = (o) => {
-  const real = (k) => !!IT[k] || !!DEC[k.split('-')[0]], rooms = [o, o.other], box = o.box.filter(real);
+  const real = (k) => !!IT[k] || !!DEC[k.split('-')[0]], rooms = [o, o.other], box = o.box.filter(real), disc = o.disc.filter((k) => IT[k] && !o.P[k] && !o.other.P[k] && !box.includes(k) && o.st[k] !== 'gone');
   for (const r of rooms) {
     const on = new Set(boardsOf(r.cases, r.sh, r.fu, r.room).map((b) => b.id));
     r.P = { ...r.P };
-    for (let again = true; again;) { again = false; for (const k in r.P) if (!real(k) || !(on.has(r.P[k].s) || r.P[r.P[k].s])) { delete r.P[k]; again = true; if (real(k) && (!IT[k] || (o.st[k] || IT[k].st) === 'own')) box.push(k); } }
+    for (let again = true; again;) { again = false; for (const k in r.P) if (!real(k) || !(on.has(r.P[k].s) || r.P[r.P[k].s])) { delete r.P[k]; again = true; if (IT[k] && (o.st[k] || IT[k].st) === 'own') box.push(k); } }
     r.hang = r.hang.filter((h) => HANG[h.k]);
   }
-  for (const k of ALL) if ((o.st[k] || IT[k].st) === 'own' && !o.P[k] && !o.other.P[k] && !box.includes(k)) box.push(k);
-  return { ...o, box: [...new Set(box)] };
+  for (const k of ALL) if ((o.st[k] || IT[k].st) === 'own' && !o.P[k] && !o.other.P[k] && !box.includes(k) && !disc.includes(k)) (CDS[k] ? disc : box).push(k);
+  return { ...o, box: [...new Set(box)], disc: [...new Set(disc)] };
 };
 // What was saved, or null when there is nothing (or nothing that makes sense)
 const readRoom = () => {
   const D = disk();
   try {
     const o = D && JSON.parse(D.getItem(SAVED));
-    if (!o || !(o.v === 1 || o.v === 2)) return null;
+    if (!o || ![1, 2, 3].includes(o.v)) return null;
+    if (o.v < 3) o.now.disc = DISCS.slice(); // saved before there was a room for CDs
     const was = JSON.stringify(o.now), fit = mended(o.now), same = JSON.stringify(fit) === was, hp = {}, onDisk = new Set();
     for (const p of new Set(JSON.stringify(o).match(/p\d{13}/g) || [])) { const q = D.getItem(SAVEDPIC + p); if (q) { hp[p] = q; onDisk.add(p); } }
     for (const k of Object.keys(D)) if (k.startsWith(SAVEDPIC) && !onDisk.has(k.slice(SAVEDPIC.length))) D.removeItem(k); // nobody uses it any more
@@ -133,7 +140,7 @@ const savingEnd = (c) => { if (!c.bye) return; c.bye(); window.removeEventListen
 const saveView = (c) => {
   const s = c.state, n = c.past.length, m = c.next.length, look = (on) => 'width:44px;height:46px;padding:0;border:1px solid #5f555a;background:transparent;display:flex;align-items:center;justify-content:center' + (on ? '' : ';opacity:.35');
   return {
-    back: () => c.back1(), forth: () => c.forth1(), backS: look(n), forthS: look(m), redo: m > 0 && !s.hall,
+    back: () => c.back1(), forth: () => c.forth1(), backS: look(n), forthS: look(m), redo: m > 0 && !s.hall, canUndo: !s.hall,
     backT: n ? 'Undo, Ctrl Z. ' + n + (n === 1 ? ' edit' : ' edits') + ' to take back' : 'Nothing to undo', forthT: m ? 'Redo, Ctrl Y. ' + m + (m === 1 ? ' edit' : ' edits') + ' to bring back' : 'Nothing to redo',
     startOver: () => startOver(c), savedT: !disk() ? 'This browser does not let the page save, so changes last until you close it.' : 'Every change is saved by itself, in this browser. The last ' + EDITS + ' edits can be taken back, also tomorrow.',
   };

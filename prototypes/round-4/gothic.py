@@ -40,7 +40,7 @@ def web(n=6,rings=5,s=118):
 SPIDER='<g fill="none" stroke="#0b090c" stroke-width="2" stroke-linecap="round"><path d="M-4 -2Q-14 -12 -17 0M-5 1Q-16 -4 -18 8M-5 4Q-14 4 -15 15M-3 6Q-10 10 -9 20M4 -2Q14 -12 17 0M5 1Q16 -4 18 8M5 4Q14 4 15 15M3 6Q10 10 9 20"/></g><ellipse cx="0" cy="6" rx="7" ry="9" fill="#0b090c"/><circle cx="0" cy="-4" r="5" fill="#1a161b"/><path d="M-2.500 4L2.500 4L0 8L2.500 12H-2.500L0 8Z" fill="#8c2227"/>'
 T=lambda x,y,s,t,f='#d8cdb8',e='': f'<text x="{x}" y="{y}" text-anchor="middle" font-size="{s}" fill="{f}" style="{D}"{e}>{t}</text>'
 def sheet(w,h,bg,body): return f'<rect width="{w}" height="{h}" fill="#0b090b"/><rect x="4" y="4" width="{w-8}" height="{h-8}" fill="{bg}"/>{body}<rect x="4" y="4" width="{w-8}" height="{h-8}" fill="none" stroke="#6b5a43" stroke-width="1.500"/>'
-seal=lambda body: '<circle cx="28" cy="28" r="28" fill="#cfc4ae"/><circle cx="28" cy="28" r="25" fill="#2a1214"/>'+body
+seal=lambda body: body # a sticker has the shape of what is on it: no round paper, no border
 BAT='<g data-wing="1"><path d="M38 18Q30 4 14 4L2 14Q10 13 13 22Q20 17 24 26Q30 20 38 28Z" fill="#07060a" stroke="#6b6270" stroke-width="1"/></g><g data-wing="1"><path d="M42 18Q50 4 66 4L78 14Q70 13 67 22Q60 17 56 26Q50 20 42 28Z" fill="#07060a" stroke="#6b6270" stroke-width="1"/></g><path d="M34 14L35 6L38 11H42L45 6L46 14Q48 28 40 34Q32 28 34 14Z" fill="#0d0b10" stroke="#6b6270" stroke-width="1"/><circle cx="37.500" cy="15" r="1.500" fill="#c9392f"/><circle cx="42.500" cy="15" r="1.500" fill="#c9392f"/>'
 thorn=''.join(f'<path d="M{x} {y}l{dx} {dy}l{ex} {ey}Z" fill="#1b1013"/>' for x,y,dx,dy,ex,ey in ((32,76,-9,-3,7,8),(46,92,-3,-10,9,6),(66,97,2,10,6,-9),(86,86,9,5,-2,-10),(40,60,-7,-7,10,2),(80,58,8,-7,-1,11)))
 HANGART={
