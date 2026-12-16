@@ -64,7 +64,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 ## 5. Restrictions and non-goals
 
 - Fewer than 1000 items, so no premature optimization.
-- The collection's data and photos never go into the public repo.
+- The collection's data and the owner's photos never go into the public repo. The sample pictures of prototype round 4 are not part of the collection; they are there on Stefan's decision (decision 75).
 - Not in v1: barcode scanning, totals and statistics, a currency setting or multiple currencies, sharing with other people, a Windows installer (.exe).
 - The owner creates the Dropbox account and does every sign-in; Claude never handles passwords.
 

@@ -1,7 +1,7 @@
 # raw covers -> one sheet per series, one sheet of spine pictures, and art.json (positions and colours)
 #   python3 sheets.py RAW_FOLDER OUT_FOLDER art.json     (needs Pillow)
 # RAW_FOLDER holds one picture per book, named by its id in logic.js without an extension (ber13, n4).
-# The covers belong to their publishers, so they are not in this repo.
+# The covers belong to their publishers, the packed sheets are in pictures/ (decision 75).
 import sys,os,json,re,colorsys,io
 from PIL import Image,ImageOps,ImageEnhance
 raw,out,art=sys.argv[1:4];os.makedirs(out,exist_ok=True)

@@ -34,7 +34,7 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 - Unclear and important: ask the owner. Minor: choose, and mark it `ASSUMPTION` in `docs/decisions.md`.
 - Log every owner question or wish in `docs/requests.md`.
 - Write documentation as you go, without being asked.
-- The collection's data and photos never go into this public repo (see `.gitignore`).
+- The collection's data and the owner's photos never go into this public repo (see `.gitignore`). The only exception is the sample pictures in `prototypes/round-4/pictures/` (decision 75).
 
 ## Commits (mandatory, copied from the brief)
 

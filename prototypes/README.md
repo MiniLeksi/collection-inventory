@@ -94,11 +94,13 @@ The rules it follows:
 - **The haunting**: bats, smoke, dust, someone at the window, and sounds. Each has a switch under Decorate, and the bat button turns all of it off. Browsers allow sound only after the first click or key.
 - **Covers and spines.** A book that shows its front shows its real cover. Spines are drawn from a template with the name and volume, because no public source of real spines was found; you can use your own photo of a spine instead.
 
-The cover pictures belong to their publishers, so they are **not** in this repo. On the canvas they are uploaded files (`cover-urls.json`); without them the drawn covers show. They came from MangaDex, Open Library, Penguin Random House and the Cover Art Archive. `sheets.py` packs a folder of covers into the sheets.
+All pictures are in [round-4/pictures/](round-4/pictures/), packed into sheets, except Stefan's own `poster`. The canvas uses uploaded copies of them (`cover-urls.json` holds the links). To use them on another canvas, upload the sheets there and put the new links in that file; without links, drawn covers and plain shapes show. The pictures are only for this prototype and belong to their owners; no licence comes with them.
 
-The two wall pictures, `poster` and `him`, are not in this repo either; they are uploaded files on the canvas. Without them the frames show drawings. Anyone with the canvas link can see what is uploaded there. The HIM poster was made from "HIM Brasil 2014 5.jpg" by Will Mumu Silva, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), recoloured and cropped ([source](https://commons.wikimedia.org/wiki/File:HIM_Brasil_2014_5.jpg)), with the public-domain logo "Heartagram HIM logo.svg" by Ville Valo. The app shows the credit next to the poster.
+The covers belong to their publishers. They came from MangaDex, Open Library, Penguin Random House and the Cover Art Archive. `sheets.py` packs a folder of covers into the sheets.
 
-The pictures of figures and Pops (`f1`, `f2`, `p1`, `b1`) belong to their makers: Max Factory, Good Smile Company and Funko. They are not in this repo. `sprites.json` only says where each one lies on its sheet; without the sheets you see plain shapes and drawn boxes. They came from Good Smile's product pages, hobbyDB, Cardboard Connection and pops.today.
+The two wall pictures are `poster` and `him`. `poster` is only on the canvas, not in this repo. The HIM poster was made from "HIM Brasil 2014 5.jpg" by Will Mumu Silva, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), recoloured and cropped ([source](https://commons.wikimedia.org/wiki/File:HIM_Brasil_2014_5.jpg)), with the public-domain logo "Heartagram HIM logo.svg" by Ville Valo. The app shows the credit next to the poster.
+
+The pictures of figures and Pops (`f1`, `f2`, `p1`, `b1`) belong to their makers: Max Factory, Good Smile Company and Funko. `sprites.json` says where each one lies on its sheet. They came from Good Smile's product pages, hobbyDB, Cardboard Connection and pops.today.
 
 **This is a sketch, not the start of the app.** The canvas needs a single script, so `gen-room.py` joins the `.js` files into one. Do not copy them into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs`, `unit-extras.mjs` and `unit-rooms.mjs` become its tests.
 
@@ -110,6 +112,7 @@ The pictures of figures and Pops (`f1`, `f2`, `p1`, `b1`) belong to their makers
 | `rooms.js`, `crypt.js` | The two rooms and the door; how the Crypt is furnished at the start |
 | `figures.js`, `sprites.json` | Figures and Pops, their poses, your own photos |
 | `furniture.js` | Wood, glass, stone, coffin, plinth |
+| `pictures/` | The sheets: one per series (`sp` holds the spines' artwork), `f1` and `f2` figures, `p1` Pops, `b1` their boxes, `him` the HIM poster |
 | `room.py`, `gothic.py`, `crypt.py` | Drawings |
 | `gen-room.py` | Layout; builds the three boards |
 

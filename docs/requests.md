@@ -49,8 +49,9 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 45 | 2026-12-16 | From Stefan: The unpacking box needs a Close button | done | Round 4, fourth version |
 | 46 | 2026-12-16 | From Stefan: Everything can be dragged into the box, also posters, cobwebs, stickers and decorations | done | Round 4, fourth version |
 | 47 | 2026-12-16 | From Stefan: A real HIM poster, picture to be provided by Stefan in Downloads | done: made from a free photo (credit in prototypes/README.md); Stefan allowed poster.png on the public canvas too | Round 4, fourth version |
-| 48 | 2026-12-16 | From Stefan: Coworkers need the cover pictures without them being public | open question: a private repo? (base64 hides nothing) | Round 4, fourth version |
+| 48 | 2026-12-16 | From Stefan: Coworkers need the cover pictures without them being public | done: in the public repo after all, on Stefan's decision (request 51) | Round 4, fourth version |
 | 49 | 2026-12-16 | From Stefan: people can upload their own pictures (posters, stickers), and in the real app both the built-in and the uploaded pictures stay saved | done in the prototype (kept until the page closes); decision 73 and the spec hold the rule for the real app | Round 4, fourth version |
 | 50 | 2026-12-16 | From Stefan: a second room, next to the Library, for action figures and Funko Pops. They have pictures too | done: built, tested and on the canvas with the pictures | Round 4, second room; decision 74 |
+| 51 | 2026-12-16 | From Stefan: no private repo for now; keep the prototype's pictures in the public repo, in the prototypes folder | done: `prototypes/round-4/pictures/`, as normal image files. `poster.png` is left out until Stefan says yes to that one | Decision 75 |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |
