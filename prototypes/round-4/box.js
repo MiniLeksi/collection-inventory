@@ -132,6 +132,44 @@ const keptDrop = (c, d) => {
   if (to.some((k, j) => k !== ids[j])) c.save({ kept: to.map((k) => l.find((q) => q.v.id === k)) }, 'Moved in the box.');
 };
 
+// In the Choir, in Summoning and in the whole-wall view nothing can be put in the room by hand, so a thing in the box only moves
+// along the box. In the Choir a CD let go above the box goes onto the wheel.
+const boxEl = (c, id) => c.el('[data-box="' + id + '"]');
+const trayHold = (c, e, id) => c.hold(e, { tr: id });
+const trayRest = (c, d) => {
+  const el = boxEl(c, d.tr), tray = c.el('[data-tray]');
+  if (el) Object.assign(el.style, { transform: '', zIndex: '' });
+  if (tray) for (const q of tray.querySelectorAll('[data-box]')) q.style.boxShadow = '';
+};
+const trayDrag = (c, e) => {
+  const d = c.d, el = boxEl(c, d.tr), tray = c.el('[data-tray]'), l = c.state.box;
+  trayRoll(c, e); // near an end the box scrolls along, and the place is still worked out
+  d.slot = e.clientY > d.B ? traySlot(c, e.clientX, [d.tr]) : null;
+  if (el) Object.assign(el.style, { transform: 'translate(' + (e.clientX - d.px) / d.k + 'px,' + (e.clientY - d.py) / d.k + 'px)', zIndex: 3 });
+  if (tray) for (const q of tray.querySelectorAll('[data-box]')) q.style.boxShadow = q.dataset.box === d.slot ? '-6px 0 0 #f0c987' : d.slot === '' && q.dataset.box === l[l.length - 1] && q.dataset.box !== d.tr ? '6px 0 0 #f0c987' : '';
+};
+const trayDrop = (c, d) => {
+  trayRest(c, d);
+  if (d.slot != null) { trayPut(c, [d.tr], d.slot); return; }
+  const s = c.state, cd = item(d.tr).kind === 'CD';
+  if (s.room === 'choir' && cd && c.stat(d.tr) === 'own') onWheel(c, d.tr);
+  else c.setState({ say: s.room === 'choir' ? (cd ? 'A place is only kept for it. Press Found it first.' : 'Only CDs go on the wheel. Take it to its own room.') : s.hall ? 'Nothing can be put down here. Go to its room.' : 'Come closer to put it in the room.', undo: false });
+};
+// What one thing in the box is, when you click it
+const boxPreview = (c) => {
+  const s = c.state, l = s.pick.filter((k) => s.box.includes(k)), id = l.length === 1 ? l[0] : '';
+  if (!id || !s.tray) return { prev: false, prevStyle: '' };
+  const i = item(id), j = s.box.indexOf(id), own = c.stat(id) === 'own', w = i.vs ? 120 : 132, t = c.thumb(id, w);
+  return {
+    prev: true, prevN: i.n, prevBy: i.by || '', prevNum: 'Number ' + (j + 1) + ' of ' + s.box.length + ' in the box', prevOwn: !own, prevNot: 'You do not have it yet. Its place is kept.',
+    prevT: { ...t, n: i.n, pcBox: t.pcBox + (t.pc || t.pcI ? '' : ';display:none') },
+    prevFirst: j === 0, prevLast: j === s.box.length - 1,
+    prevEarlier: () => trayStep(c, -1), prevLater: () => trayStep(c, 1),
+    prevWheel: s.room === 'choir' && i.kind === 'CD' && own, prevWheelGo: () => onWheel(c, id),
+    prevStyle: 'position:absolute;z-index:31;left:16px;bottom:' + (TRAY + 12) + 'px;width:430px;max-width:calc(100% - 32px);box-sizing:border-box;padding:14px 16px;display:flex;gap:16px;align-items:flex-start;background:#2c2022;border-top:8px solid #50393b;box-shadow:0 10px 30px rgb(0 0 0 / .55)',
+  };
+};
+
 // ---- deleting: it leaves the collection and the list. Only Undo brings it back.
 const boxDelete = (c, ids, yes) => {
   const s = c.state, l = ids.filter((k) => s.box.includes(k));
@@ -150,6 +188,6 @@ const trayView = (c) => {
   const s = c.state, n = s.pick.filter((k) => s.box.includes(k)).length, kp = s.kept.some((q) => q.v.id === s.kp) ? s.kp : '';
   return {
     traySel: !!(n || kp), trayPlain: !n && !kp, trayUp: !!kp, trayDelT: kp || n === 1 ? 'Delete it' : 'Delete these ' + n,
-    trayDel: () => (kp ? keptDelete(c, kp) : boxDelete(c, s.pick)), trayUpGo: () => takeOut(c, kp),
+    trayDel: () => (kp ? keptDelete(c, kp) : boxDelete(c, s.pick)), trayUpGo: () => takeOut(c, kp), ...boxPreview(c),
   };
 };

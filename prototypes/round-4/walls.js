@@ -280,7 +280,7 @@ const nameTag = (c, kase, v) => {
       if (!bad) break;
     }
   }
-  const pad = 'position:absolute;box-sizing:border-box;display:flex;padding:4px 6px;background:rgb(15 13 16 / .82);';
+  const pad = 'position:absolute;box-sizing:border-box;display:flex;padding:4px 6px;text-shadow:0 0 6px #0b0a0c,0 1px 3px #0b0a0c;'; // a shadow, no box: it reads like the names above the bookcases
   if (!best) return { above: false, tag: pad + 'flex-direction:column;align-items:center;left:50%;top:' + 110 * z + 'px;transform:translateX(-50%)' };
   return {
     above: false, side: best.side, y: best.y,

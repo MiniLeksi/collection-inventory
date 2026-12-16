@@ -136,14 +136,14 @@ const discSave = (c, o, say, key) => {
 };
 // From the box or a shelf onto the wheel, next to the two in front
 const onWheel = (c, id) => {
-  const s = c.state, P = { ...s.P }, disc = s.disc.slice();
+  const s = c.state, disc = s.disc.slice(), o = {};
   disc.splice(Math.min(disc.length, Math.max(0, ((Math.floor(wheelNow(c).to) % (disc.length || 1)) + 1))), 0, id);
-  if (P[id]) {
-    const up = onTop(P, id).length;
-    if (up) { c.setState({ say: 'Something lies on it. Move that first.', undo: false }); return; }
-    delete P[id];
+  if (s.P[id]) { // only then does the room change. In the Choir a change of the room would not be saved at all.
+    if (onTop(s.P, id).length) { c.setState({ say: 'Something lies on it. Move that first.', undo: false }); return; }
+    o.P = { ...s.P }; delete o.P[id];
   }
-  c.save({ P, box: s.box.filter((k) => k !== id), disc, hang: s.hang.filter((h) => !(h.on && h.on.id === id)), sel: '' }, item(id).n + ' is on the wheel in the Choir.');
+  c.save({ ...o, box: s.box.filter((k) => k !== id), disc, hang: s.hang.filter((h) => !(h.on && h.on.id === id)), sel: '', pick: s.pick.filter((k) => k !== id) }, item(id).n + ' is on the wheel in the Choir.');
+  if (s.room === 'choir') wheelTo(c, id);
 };
 const offWheel = (c, id) => c.save({ disc: c.state.disc.filter((k) => k !== id), box: c.state.box.concat([id]), sel: '', apart: false }, item(id).n + ' is in the unpacking box.');
 const discShift = (c, id, d) => {
@@ -169,9 +169,72 @@ const wheelNext = (c) => {
   return !round;
 };
 
+// ---- your own photos: of the case (pc) and of the disc (pd). Saved with the rest, and Undo takes them back.
+const cdPhoto = (c, id, k, read = readPicture) => { // read: only the tests give another one
+  const s = c.state, l = { ...(s.look[id] || {}) };
+  if (l[k]) {
+    delete l[k];
+    const look = { ...s.look };
+    if (Object.keys(l).length) look[id] = l; else delete look[id];
+    c.save({ look }, k === 'pc' ? 'The first cover is back.' : 'The first disc is back.');
+    return;
+  }
+  read(c, k === 'pc' ? 'Photo of the case' : 'Photo of the disc', 700, (p) => {
+    const now = c.state;
+    c.save({ look: { ...now.look, [id]: { ...(now.look[id] || {}), [k]: p } } }, k === 'pc' ? 'That is the cover now, on the wheel and on the shelf.' : 'That is the disc now.');
+  });
+};
+
+// ---- the order as a list: quicker than the wheel for moving one far. Drag a row, or select it and use the arrow keys.
+const listOpen = (c) => c.setState({ cdl: !c.state.cdl, cdk: '', sel: '', apart: false, tray: false, pick: [], say: '', undo: false });
+const listMove = (c, id, to) => { // to: the place it gets in the order
+  const l = c.state.disc.filter((k) => k !== id);
+  to = Math.max(0, Math.min(l.length, to));
+  l.splice(to, 0, id);
+  if (l.every((k, j) => k === c.state.disc[j])) return;
+  c.save({ disc: l, cdk: id }, item(id).n + ' is number ' + (to + 1) + ' now.', 'list' + id);
+  wheelTo(c, id);
+  const el = c.el('[data-cdrow="' + id + '"]');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+};
+const listStep = (c, d) => { const id = c.state.cdk; if (id) listMove(c, id, c.state.disc.indexOf(id) + d); };
+const listEls = (c) => [...((c.el('[data-cdlist]') || { querySelectorAll: () => [] }).querySelectorAll('[data-cdrow]'))];
+const listRest = (c, d) => { for (const el of listEls(c)) Object.assign(el.style, { transform: '', zIndex: '', boxShadow: '' }); };
+const listDrag = (c, e) => {
+  const d = c.d, box = c.el('[data-cdlist]');
+  if (!box) return;
+  const r = box.getBoundingClientRect(), edge = e.clientY < r.top + 50 ? -1 : e.clientY > r.bottom - 50 ? 1 : 0;
+  if (edge) box.scrollTop += edge * 14; // near the top or the bottom, the list moves along
+  const els = listEls(c), me = els.find((q) => q.dataset.cdrow === d.ls);
+  d.to = els.filter((q) => q !== me && e.clientY > q.getBoundingClientRect().top + q.offsetHeight / 2).length;
+  const rest = els.filter((q) => q !== me);
+  rest.forEach((q, j) => { q.style.boxShadow = j === d.to ? 'inset 0 4px 0 #f0c987' : d.to === rest.length && j === rest.length - 1 ? 'inset 0 -4px 0 #f0c987' : ''; });
+  if (me) Object.assign(me.style, { transform: 'translateY(' + ((e.clientY - d.py) / d.k + box.scrollTop - d.top) + 'px)', zIndex: 3 });
+};
+const listDrop = (c, d) => { listRest(c, d); if (d.to != null) listMove(c, d.ls, d.to); };
+const listView = (c, v) => {
+  const s = c.state, on = !!s.cdl, own = (k) => c.stat(k) === 'own', q = s.q.trim() ? new Set(s.hs) : null;
+  return {
+    cdList: on, cdListT: on ? 'Close the list' : 'Order as a list', cdListGo: () => listOpen(c), cdListOn: on ? 'true' : 'false',
+    cdSel: on && !!s.cdk, cdUp: () => listStep(c, -1), cdDown: () => listStep(c, 1), cdShow: () => { const id = s.cdk; c.setState({ cdl: false, cdk: '' }); discOpen(c, id); },
+    cdListS: 'position:absolute;z-index:16;right:0;top:' + c.head() + 'px;width:' + (v.vw >= 900 ? 380 : v.vw) + 'px;bottom:' + (s.tray ? TRAY : 0) + 'px;box-sizing:border-box;display:flex;flex-direction:column;background:#171316;border-left:1px solid #3a3036',
+    cdRows: on ? s.disc.map((k, i) => {
+      const t = c.thumb(k, 44), sel = s.cdk === k, lit = q && q.has(k);
+      return {
+        id: k, num: String(i + 1), n: item(k).n, by: item(k).by + (own(k) ? '' : ', not yours yet'), t, on: sel ? 'true' : 'false', aria: (i + 1) + '. ' + item(k).n + ', ' + item(k).by + '. Drag it, or select it and use the arrow keys',
+        go: () => { if (c.skip) { c.skip = false; return; } c.setState({ cdk: sel ? '' : k, say: '', undo: false }); if (!sel) wheelTo(c, k); },
+        down: (e) => { if ((e.button || 0) > 0) return; const box = c.el('[data-cdlist]'); c.hold(e, { ls: k, top: box ? box.scrollTop : 0 }); },
+        style: 'display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:6px 14px;border:0;border-bottom:1px solid #2a2327;text-align:left;font-size:16px;line-height:1.15;color:#e4dac6;cursor:grab;touch-action:none;user-select:none;position:relative;background:' + (sel ? '#3a2a2d' : lit ? '#2a2216' : 'transparent'),
+      };
+    }) : [],
+  };
+};
+
 // ---- what the page needs
 const SPOKES = 'position:absolute;display:block;padding:0;border:0;background:none;';
 const discArt = (id, size) => {
+  const L = LOOK[id], my = L && L.pd && MYPIC[L.pd];
+  if (my) return { cdC: '', cdS: 'position:absolute;inset:0;border-radius:50%;background:url("' + my + '") center/cover no-repeat;', ring: RING(true) };
   const n = ART.disc && ART.disc[id], own = n != null, g = own ? ART.cov.cdd : null, cv = own ? null : coverOf(base(id), size, size);
   return { cdC: own ? 'cv-cdd' : cv ? cv.cvC : '', cdS: 'position:absolute;inset:0;border-radius:50%;' + (own ? cut(n, g[0], g[1], size, size) : cv ? cv.cvS.replace('position:absolute;inset:0;', '') : 'background:#3a343a;'), ring: RING(own) };
 };
@@ -228,6 +291,8 @@ const choirView = (c, v, V) => {
       part(2, 'Booklet', { ...no, ...whole, frame: 'position:absolute;inset:0;background:#171316;box-shadow:0 4px 12px rgb(0 0 0 / .6)', hub: 'position:absolute;left:0;top:0;bottom:0;width:8%;background:linear-gradient(90deg,rgb(0 0 0 / .5),transparent)' }),
       part(3, 'Lid', { ...no, frame: 'position:absolute;inset:0 0 0 -11%;background:linear-gradient(115deg,rgb(200 210 226 / .07) 30%,rgb(230 236 246 / .24) 42%,rgb(200 210 226 / .06) 56%);box-shadow:inset 0 0 0 2px rgb(206 212 226 / .55)', hub: 'position:absolute;left:-11%;top:0;bottom:0;width:11%;background:repeating-linear-gradient(0deg,rgb(206 212 226 / .2) 0 4px,transparent 4px 9px)' }),
     ].map((p) => ({ ...p, tag: 'position:absolute;left:0;right:0;top:calc(100% + 10px);text-align:center;font-size:17px;font-weight:700;transition:opacity .4s;opacity:' + (s.apart ? 1 : 0) })),
-    discGo: { early: () => discShift(c, id, -1), late: () => discShift(c, id, 1), box: () => offWheel(c, id), lib: () => { offWheel(c, id); walk(c, { tray: true }, () => c.setState({ say: 'It is in the unpacking box. Drag it to a place here.' }), 'lib'); } },
+    discGo: { early: () => discShift(c, id, -1), late: () => discShift(c, id, 1), box: () => offWheel(c, id) },
+    pics: up ? ['pc', 'pd'].map((k) => { const mine = !!(s.look[id] && s.look[id][k]); return { t: k === 'pc' ? (mine ? 'Back to the first cover' : 'Your own photo of the case') : (mine ? 'Back to the first disc' : 'Your own photo of the disc'), go: () => cdPhoto(c, id, k) }; }) : [],
+    ...listView(c, v),
   };
 };

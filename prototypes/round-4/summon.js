@@ -104,7 +104,7 @@ const call = (c, q) => {
 
 // ---- where you look from: all of it, as large as it fits. Only when that gets too small to read you have to walk along.
 const hallEye = (c, s) => {
-  const side = c.open.call({ state: s }) && s.vw >= 900 ? 312 : 0, sw = s.vw - side, sh = Math.max(260, s.vh - c.head()), W = hallW(s), k = s.cases[0], g = k && geo(k);
+  const side = s.room === 'choir' && s.cdl && s.vw >= 900 ? 380 : c.open.call({ state: s }) && s.vw >= 900 ? 312 : 0, sw = s.vw - side, sh = Math.max(260, s.vh - c.head() - (s.room === 'choir' && s.tray ? TRAY : 0)), W = hallW(s), k = s.cases[0], g = k && geo(k);
   const a = k ? k.x - 30 : -DOOR, b = k ? k.x + g.W + 30 : W + DOOR, top = k ? g.up + 8 : -348, low = k ? 900 : LOWEST, fit = Math.min(1.1, sw / (b - a), sh / (low - top)), z = k ? Math.max(0.6, fit) : fit;
   const hold = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wide = (b - a) * z > sw + 1, tall = (low - top) * z > sh + 1;
   const tx = wide ? hold(sw / 2 - s.cx * z, sw - b * z, -a * z) : sw / 2 - (a + b) / 2 * z, ty = tall ? hold(sh / 2 - s.cy * z, sh - low * z, -top * z) : sh - low * z;

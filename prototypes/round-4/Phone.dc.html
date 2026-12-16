@@ -623,7 +623,7 @@ const nameTag = (c, kase, v) => {
       if (!bad) break;
     }
   }
-  const pad = 'position:absolute;box-sizing:border-box;display:flex;padding:4px 6px;background:rgb(15 13 16 / .82);';
+  const pad = 'position:absolute;box-sizing:border-box;display:flex;padding:4px 6px;text-shadow:0 0 6px #0b0a0c,0 1px 3px #0b0a0c;'; // a shadow, no box: it reads like the names above the bookcases
   if (!best) return { above: false, tag: pad + 'flex-direction:column;align-items:center;left:50%;top:' + 110 * z + 'px;transform:translateX(-50%)' };
   return {
     above: false, side: best.side, y: best.y,
@@ -1147,6 +1147,44 @@ const keptDrop = (c, d) => {
   if (to.some((k, j) => k !== ids[j])) c.save({ kept: to.map((k) => l.find((q) => q.v.id === k)) }, 'Moved in the box.');
 };
 
+// In the Choir, in Summoning and in the whole-wall view nothing can be put in the room by hand, so a thing in the box only moves
+// along the box. In the Choir a CD let go above the box goes onto the wheel.
+const boxEl = (c, id) => c.el('[data-box="' + id + '"]');
+const trayHold = (c, e, id) => c.hold(e, { tr: id });
+const trayRest = (c, d) => {
+  const el = boxEl(c, d.tr), tray = c.el('[data-tray]');
+  if (el) Object.assign(el.style, { transform: '', zIndex: '' });
+  if (tray) for (const q of tray.querySelectorAll('[data-box]')) q.style.boxShadow = '';
+};
+const trayDrag = (c, e) => {
+  const d = c.d, el = boxEl(c, d.tr), tray = c.el('[data-tray]'), l = c.state.box;
+  trayRoll(c, e); // near an end the box scrolls along, and the place is still worked out
+  d.slot = e.clientY > d.B ? traySlot(c, e.clientX, [d.tr]) : null;
+  if (el) Object.assign(el.style, { transform: 'translate(' + (e.clientX - d.px) / d.k + 'px,' + (e.clientY - d.py) / d.k + 'px)', zIndex: 3 });
+  if (tray) for (const q of tray.querySelectorAll('[data-box]')) q.style.boxShadow = q.dataset.box === d.slot ? '-6px 0 0 #f0c987' : d.slot === '' && q.dataset.box === l[l.length - 1] && q.dataset.box !== d.tr ? '6px 0 0 #f0c987' : '';
+};
+const trayDrop = (c, d) => {
+  trayRest(c, d);
+  if (d.slot != null) { trayPut(c, [d.tr], d.slot); return; }
+  const s = c.state, cd = item(d.tr).kind === 'CD';
+  if (s.room === 'choir' && cd && c.stat(d.tr) === 'own') onWheel(c, d.tr);
+  else c.setState({ say: s.room === 'choir' ? (cd ? 'A place is only kept for it. Press Found it first.' : 'Only CDs go on the wheel. Take it to its own room.') : s.hall ? 'Nothing can be put down here. Go to its room.' : 'Come closer to put it in the room.', undo: false });
+};
+// What one thing in the box is, when you click it
+const boxPreview = (c) => {
+  const s = c.state, l = s.pick.filter((k) => s.box.includes(k)), id = l.length === 1 ? l[0] : '';
+  if (!id || !s.tray) return { prev: false, prevStyle: '' };
+  const i = item(id), j = s.box.indexOf(id), own = c.stat(id) === 'own', w = i.vs ? 120 : 132, t = c.thumb(id, w);
+  return {
+    prev: true, prevN: i.n, prevBy: i.by || '', prevNum: 'Number ' + (j + 1) + ' of ' + s.box.length + ' in the box', prevOwn: !own, prevNot: 'You do not have it yet. Its place is kept.',
+    prevT: { ...t, n: i.n, pcBox: t.pcBox + (t.pc || t.pcI ? '' : ';display:none') },
+    prevFirst: j === 0, prevLast: j === s.box.length - 1,
+    prevEarlier: () => trayStep(c, -1), prevLater: () => trayStep(c, 1),
+    prevWheel: s.room === 'choir' && i.kind === 'CD' && own, prevWheelGo: () => onWheel(c, id),
+    prevStyle: 'position:absolute;z-index:31;left:16px;bottom:' + (TRAY + 12) + 'px;width:430px;max-width:calc(100% - 32px);box-sizing:border-box;padding:14px 16px;display:flex;gap:16px;align-items:flex-start;background:#2c2022;border-top:8px solid #50393b;box-shadow:0 10px 30px rgb(0 0 0 / .55)',
+  };
+};
+
 // ---- deleting: it leaves the collection and the list. Only Undo brings it back.
 const boxDelete = (c, ids, yes) => {
   const s = c.state, l = ids.filter((k) => s.box.includes(k));
@@ -1165,7 +1203,7 @@ const trayView = (c) => {
   const s = c.state, n = s.pick.filter((k) => s.box.includes(k)).length, kp = s.kept.some((q) => q.v.id === s.kp) ? s.kp : '';
   return {
     traySel: !!(n || kp), trayPlain: !n && !kp, trayUp: !!kp, trayDelT: kp || n === 1 ? 'Delete it' : 'Delete these ' + n,
-    trayDel: () => (kp ? keptDelete(c, kp) : boxDelete(c, s.pick)), trayUpGo: () => takeOut(c, kp),
+    trayDel: () => (kp ? keptDelete(c, kp) : boxDelete(c, s.pick)), trayUpGo: () => takeOut(c, kp), ...boxPreview(c),
   };
 };
 // The keyboard. It listens on the room itself, so it only works after you clicked in the room, and never while you type.
@@ -1217,6 +1255,7 @@ const escape = (c) => {
   if (s.ask) c.setState({ ask: null });
   else if (c.d) c.quit();
   else if (s.lk) c.setState({ lk: '', say: '', undo: false });
+  else if (s.cdl) c.setState({ cdl: false, cdk: '' });
   else if (c.open()) c.setState({ apart: false, sel: '', decor: false, pick: [], picking: false, say: '', undo: false });
   else if (s.tray) c.setState({ tray: false });
   else if (s.q) wipe(c);
@@ -1237,6 +1276,7 @@ const onKey = (c, e) => {
     return;
   }
   if (c.state.room === 'choir') { // only the wheel, and the history
+    if (c.state.cdl && c.state.cdk && /^Arrow(Up|Down)$/.test(e.key)) { done(); listStep(c, e.key === 'ArrowDown' ? 1 : -1); return; }
     if (ctrl && e.key.toLowerCase() === 'z') { done(); if (e.shiftKey) c.forth1(); else c.back1(); } else if (ctrl && e.key.toLowerCase() === 'y') { done(); c.forth1(); } else if (!ctrl && /^Arrow(Left|Right)$/.test(e.key) && !/^(range|checkbox|color)$/.test(kind)) { done(); wheelStep(c, e.key === 'ArrowRight' ? 1 : -1); } else if (!ctrl && e.key === 'Delete' && onDisc(c) && c.stat(c.state.sel) === 'own') { done(); offWheel(c, c.state.sel); }
     return;
   }
@@ -2111,7 +2151,7 @@ const call = (c, q) => {
 
 // ---- where you look from: all of it, as large as it fits. Only when that gets too small to read you have to walk along.
 const hallEye = (c, s) => {
-  const side = c.open.call({ state: s }) && s.vw >= 900 ? 312 : 0, sw = s.vw - side, sh = Math.max(260, s.vh - c.head()), W = hallW(s), k = s.cases[0], g = k && geo(k);
+  const side = s.room === 'choir' && s.cdl && s.vw >= 900 ? 380 : c.open.call({ state: s }) && s.vw >= 900 ? 312 : 0, sw = s.vw - side, sh = Math.max(260, s.vh - c.head() - (s.room === 'choir' && s.tray ? TRAY : 0)), W = hallW(s), k = s.cases[0], g = k && geo(k);
   const a = k ? k.x - 30 : -DOOR, b = k ? k.x + g.W + 30 : W + DOOR, top = k ? g.up + 8 : -348, low = k ? 900 : LOWEST, fit = Math.min(1.1, sw / (b - a), sh / (low - top)), z = k ? Math.max(0.6, fit) : fit;
   const hold = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wide = (b - a) * z > sw + 1, tall = (low - top) * z > sh + 1;
   const tx = wide ? hold(sw / 2 - s.cx * z, sw - b * z, -a * z) : sw / 2 - (a + b) / 2 * z, ty = tall ? hold(sh / 2 - s.cy * z, sh - low * z, -top * z) : sh - low * z;
@@ -2296,14 +2336,14 @@ const discSave = (c, o, say, key) => {
 };
 // From the box or a shelf onto the wheel, next to the two in front
 const onWheel = (c, id) => {
-  const s = c.state, P = { ...s.P }, disc = s.disc.slice();
+  const s = c.state, disc = s.disc.slice(), o = {};
   disc.splice(Math.min(disc.length, Math.max(0, ((Math.floor(wheelNow(c).to) % (disc.length || 1)) + 1))), 0, id);
-  if (P[id]) {
-    const up = onTop(P, id).length;
-    if (up) { c.setState({ say: 'Something lies on it. Move that first.', undo: false }); return; }
-    delete P[id];
+  if (s.P[id]) { // only then does the room change. In the Choir a change of the room would not be saved at all.
+    if (onTop(s.P, id).length) { c.setState({ say: 'Something lies on it. Move that first.', undo: false }); return; }
+    o.P = { ...s.P }; delete o.P[id];
   }
-  c.save({ P, box: s.box.filter((k) => k !== id), disc, hang: s.hang.filter((h) => !(h.on && h.on.id === id)), sel: '' }, item(id).n + ' is on the wheel in the Choir.');
+  c.save({ ...o, box: s.box.filter((k) => k !== id), disc, hang: s.hang.filter((h) => !(h.on && h.on.id === id)), sel: '', pick: s.pick.filter((k) => k !== id) }, item(id).n + ' is on the wheel in the Choir.');
+  if (s.room === 'choir') wheelTo(c, id);
 };
 const offWheel = (c, id) => c.save({ disc: c.state.disc.filter((k) => k !== id), box: c.state.box.concat([id]), sel: '', apart: false }, item(id).n + ' is in the unpacking box.');
 const discShift = (c, id, d) => {
@@ -2329,9 +2369,72 @@ const wheelNext = (c) => {
   return !round;
 };
 
+// ---- your own photos: of the case (pc) and of the disc (pd). Saved with the rest, and Undo takes them back.
+const cdPhoto = (c, id, k, read = readPicture) => { // read: only the tests give another one
+  const s = c.state, l = { ...(s.look[id] || {}) };
+  if (l[k]) {
+    delete l[k];
+    const look = { ...s.look };
+    if (Object.keys(l).length) look[id] = l; else delete look[id];
+    c.save({ look }, k === 'pc' ? 'The first cover is back.' : 'The first disc is back.');
+    return;
+  }
+  read(c, k === 'pc' ? 'Photo of the case' : 'Photo of the disc', 700, (p) => {
+    const now = c.state;
+    c.save({ look: { ...now.look, [id]: { ...(now.look[id] || {}), [k]: p } } }, k === 'pc' ? 'That is the cover now, on the wheel and on the shelf.' : 'That is the disc now.');
+  });
+};
+
+// ---- the order as a list: quicker than the wheel for moving one far. Drag a row, or select it and use the arrow keys.
+const listOpen = (c) => c.setState({ cdl: !c.state.cdl, cdk: '', sel: '', apart: false, tray: false, pick: [], say: '', undo: false });
+const listMove = (c, id, to) => { // to: the place it gets in the order
+  const l = c.state.disc.filter((k) => k !== id);
+  to = Math.max(0, Math.min(l.length, to));
+  l.splice(to, 0, id);
+  if (l.every((k, j) => k === c.state.disc[j])) return;
+  c.save({ disc: l, cdk: id }, item(id).n + ' is number ' + (to + 1) + ' now.', 'list' + id);
+  wheelTo(c, id);
+  const el = c.el('[data-cdrow="' + id + '"]');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+};
+const listStep = (c, d) => { const id = c.state.cdk; if (id) listMove(c, id, c.state.disc.indexOf(id) + d); };
+const listEls = (c) => [...((c.el('[data-cdlist]') || { querySelectorAll: () => [] }).querySelectorAll('[data-cdrow]'))];
+const listRest = (c, d) => { for (const el of listEls(c)) Object.assign(el.style, { transform: '', zIndex: '', boxShadow: '' }); };
+const listDrag = (c, e) => {
+  const d = c.d, box = c.el('[data-cdlist]');
+  if (!box) return;
+  const r = box.getBoundingClientRect(), edge = e.clientY < r.top + 50 ? -1 : e.clientY > r.bottom - 50 ? 1 : 0;
+  if (edge) box.scrollTop += edge * 14; // near the top or the bottom, the list moves along
+  const els = listEls(c), me = els.find((q) => q.dataset.cdrow === d.ls);
+  d.to = els.filter((q) => q !== me && e.clientY > q.getBoundingClientRect().top + q.offsetHeight / 2).length;
+  const rest = els.filter((q) => q !== me);
+  rest.forEach((q, j) => { q.style.boxShadow = j === d.to ? 'inset 0 4px 0 #f0c987' : d.to === rest.length && j === rest.length - 1 ? 'inset 0 -4px 0 #f0c987' : ''; });
+  if (me) Object.assign(me.style, { transform: 'translateY(' + ((e.clientY - d.py) / d.k + box.scrollTop - d.top) + 'px)', zIndex: 3 });
+};
+const listDrop = (c, d) => { listRest(c, d); if (d.to != null) listMove(c, d.ls, d.to); };
+const listView = (c, v) => {
+  const s = c.state, on = !!s.cdl, own = (k) => c.stat(k) === 'own', q = s.q.trim() ? new Set(s.hs) : null;
+  return {
+    cdList: on, cdListT: on ? 'Close the list' : 'Order as a list', cdListGo: () => listOpen(c), cdListOn: on ? 'true' : 'false',
+    cdSel: on && !!s.cdk, cdUp: () => listStep(c, -1), cdDown: () => listStep(c, 1), cdShow: () => { const id = s.cdk; c.setState({ cdl: false, cdk: '' }); discOpen(c, id); },
+    cdListS: 'position:absolute;z-index:16;right:0;top:' + c.head() + 'px;width:' + (v.vw >= 900 ? 380 : v.vw) + 'px;bottom:' + (s.tray ? TRAY : 0) + 'px;box-sizing:border-box;display:flex;flex-direction:column;background:#171316;border-left:1px solid #3a3036',
+    cdRows: on ? s.disc.map((k, i) => {
+      const t = c.thumb(k, 44), sel = s.cdk === k, lit = q && q.has(k);
+      return {
+        id: k, num: String(i + 1), n: item(k).n, by: item(k).by + (own(k) ? '' : ', not yours yet'), t, on: sel ? 'true' : 'false', aria: (i + 1) + '. ' + item(k).n + ', ' + item(k).by + '. Drag it, or select it and use the arrow keys',
+        go: () => { if (c.skip) { c.skip = false; return; } c.setState({ cdk: sel ? '' : k, say: '', undo: false }); if (!sel) wheelTo(c, k); },
+        down: (e) => { if ((e.button || 0) > 0) return; const box = c.el('[data-cdlist]'); c.hold(e, { ls: k, top: box ? box.scrollTop : 0 }); },
+        style: 'display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:6px 14px;border:0;border-bottom:1px solid #2a2327;text-align:left;font-size:16px;line-height:1.15;color:#e4dac6;cursor:grab;touch-action:none;user-select:none;position:relative;background:' + (sel ? '#3a2a2d' : lit ? '#2a2216' : 'transparent'),
+      };
+    }) : [],
+  };
+};
+
 // ---- what the page needs
 const SPOKES = 'position:absolute;display:block;padding:0;border:0;background:none;';
 const discArt = (id, size) => {
+  const L = LOOK[id], my = L && L.pd && MYPIC[L.pd];
+  if (my) return { cdC: '', cdS: 'position:absolute;inset:0;border-radius:50%;background:url("' + my + '") center/cover no-repeat;', ring: RING(true) };
   const n = ART.disc && ART.disc[id], own = n != null, g = own ? ART.cov.cdd : null, cv = own ? null : coverOf(base(id), size, size);
   return { cdC: own ? 'cv-cdd' : cv ? cv.cvC : '', cdS: 'position:absolute;inset:0;border-radius:50%;' + (own ? cut(n, g[0], g[1], size, size) : cv ? cv.cvS.replace('position:absolute;inset:0;', '') : 'background:#3a343a;'), ring: RING(own) };
 };
@@ -2388,7 +2491,9 @@ const choirView = (c, v, V) => {
       part(2, 'Booklet', { ...no, ...whole, frame: 'position:absolute;inset:0;background:#171316;box-shadow:0 4px 12px rgb(0 0 0 / .6)', hub: 'position:absolute;left:0;top:0;bottom:0;width:8%;background:linear-gradient(90deg,rgb(0 0 0 / .5),transparent)' }),
       part(3, 'Lid', { ...no, frame: 'position:absolute;inset:0 0 0 -11%;background:linear-gradient(115deg,rgb(200 210 226 / .07) 30%,rgb(230 236 246 / .24) 42%,rgb(200 210 226 / .06) 56%);box-shadow:inset 0 0 0 2px rgb(206 212 226 / .55)', hub: 'position:absolute;left:-11%;top:0;bottom:0;width:11%;background:repeating-linear-gradient(0deg,rgb(206 212 226 / .2) 0 4px,transparent 4px 9px)' }),
     ].map((p) => ({ ...p, tag: 'position:absolute;left:0;right:0;top:calc(100% + 10px);text-align:center;font-size:17px;font-weight:700;transition:opacity .4s;opacity:' + (s.apart ? 1 : 0) })),
-    discGo: { early: () => discShift(c, id, -1), late: () => discShift(c, id, 1), box: () => offWheel(c, id), lib: () => { offWheel(c, id); walk(c, { tray: true }, () => c.setState({ say: 'It is in the unpacking box. Drag it to a place here.' }), 'lib'); } },
+    discGo: { early: () => discShift(c, id, -1), late: () => discShift(c, id, 1), box: () => offWheel(c, id) },
+    pics: up ? ['pc', 'pd'].map((k) => { const mine = !!(s.look[id] && s.look[id][k]); return { t: k === 'pc' ? (mine ? 'Back to the first cover' : 'Your own photo of the case') : (mine ? 'Back to the first disc' : 'Your own photo of the disc'), go: () => cdPhoto(c, id, k) }; }) : [],
+    ...listView(c, v),
   };
 };
 // The pictures on the buttons that add something. They use the same drawings as the room, so you see what you will get.
@@ -2439,7 +2544,7 @@ const NC=['#7c5734','#33462f','#3b3f58','#5b1f22','#4a3550','#2c4046','#6a5a34',
 [['hol','Hounds of Love','Kate Bush','#4b3a56'],['rain','In Rainbows','Radiohead','#22242a'],['dis','Disintegration','The Cure','#3a2530'],['blue','Blue','Joni Mitchell','#2c4058']].forEach(([id,n,by,c])=>{IT[id]={id,k:'book',n,t:n,by,kind:'CD',w:20,h:124,c,e:'',st:OUT[id]||'own'}});
 Object.assign(IT,figureItems(),discItems());
 const ALL=Object.keys(IT),DEC={candle:[46,104,'Candle'],skull:[64,58,'Skull'],raven:[86,88,'Raven'],hourglass:[46,78,'Hourglass'],ivy:[84,100,'Ivy'],trio:[96,124,'Candelabra'],lantern:[56,98,'Lantern'],bottle:[40,72,'Potion'],roses:[74,116,'Dead roses'],orb:[62,76,'Crystal ball'],eyejar:[54,80,'Jar of eyes'],headjar:[78,104,'Head in a jar'],brainjar:[72,84,'Brain in a jar'],hand:[56,96,'Skeleton hand'],cauldron:[88,72,'Cauldron']},dc={};
-let LOOK={};const LC={},base=(id)=>{if(IT[id])return IT[id];if(dc[id])return dc[id];const k=id.split('-')[0];return dc[id]={id,k,deco:true,n:DEC[k][2],by:'Yours to put anywhere',kind:'Decoration',w:DEC[k][0],h:DEC[k][1],st:'own'}};
+let LOOK={},MYPIC={};const LC={},base=(id)=>{if(IT[id])return IT[id];if(dc[id])return dc[id];const k=id.split('-')[0];return dc[id]={id,k,deco:true,n:DEC[k][2],by:'Yours to put anywhere',kind:'Decoration',w:DEC[k][0],h:DEC[k][1],st:'own'}};
 const item=(id)=>{const l=LOOK[id];if(!l)return base(id);const c=LC[id];if(c&&c.l===l)return c.i;const b=base(id),i=b.k==='book'?{...b,w:l.w||b.w,h:l.h||b.h,t:l.x!=null?l.x:b.t,cc:l.c,tc:l.t,nv:l.n}:{...b,w:b.w*(l.k||1),h:b.h*(l.k||1),z:l.k||1,bw:b.w,bh:b.h,...(b.vs&&l.own?{vs:b.vs.concat([{...l.own,k:'',t:'Your photo'}])}:{})};LC[id]={l,i};return i};
 const LIM={w:[14,64],h:[90,150],k:[60,170]},INK='#e4dac6';
 const worth=(k)=>(IT[k].max||12)+' €';
@@ -2452,7 +2557,7 @@ const WALL={Soot:'#1d1b20',Slate:'#1c242b',Oxblood:'#291518',Moss:'#1c231d'};
 const ST={p:'stand'},FL={p:'flat'},posed=(o)=>({p:o.p,...(o.a?{a:o.a}:{}),...(o.f?{f:true}:{}),...(o.v?{v:o.v}:{})});
 const fw=(i)=>i.kind==='CD'?i.h:Math.round(i.h*.68);
 const cut=(n,c,r,w,h)=>'background-size:'+(c*w).toFixed(1)+'px '+(r*h).toFixed(1)+'px;background-position:-'+((n%c)*w).toFixed(1)+'px -'+(Math.floor(n/c)*h).toFixed(1)+'px;background-repeat:no-repeat;';
-const coverOf=(i,w,h)=>{const A=ART.ids[i.id];if(!A)return null;const g=ART.cov[A[0]];return {cvC:'cv-'+A[0],cvS:'position:absolute;inset:0;'+cut(A[1],g[0],g[1],w,h)}};
+const coverOf=(i,w,h)=>{const L=LOOK[i.id],my=L&&L.pc&&MYPIC[L.pc];if(my)return {cvC:'',cvS:'position:absolute;inset:0;background:url("'+my+'") center/cover no-repeat;'};const A=ART.ids[i.id];if(!A)return null;const g=ART.cov[A[0]];return {cvC:'cv-'+A[0],cvS:'position:absolute;inset:0;'+cut(A[1],g[0],g[1],w,h)}};
 const size=(i,o)=>{if(i.vs){const q=viewOf(i,o),z=i.z||1;return [q.w*z,q.h*z]}if(o.p==='flat')return [i.h,i.w];const w=o.p==='face'?fw(i):i.w;if(!o.a)return [w,i.h];const t=Math.abs(o.a)*Math.PI/180,c=Math.cos(t),n=Math.sin(t);return [w*c+i.h*n,i.h*c+w*n]};
 const FLAME={candle:[23,16],trio:[48,22],lantern:[28,52]};
 const CW=820,CASES=[{id:'c0',x:0,n:'By the window'},{id:'c1',x:1100,n:'Late nights'},{id:'c2',x:2420,n:'By the door'}];
@@ -2662,7 +2767,7 @@ if(s.hall){this.setState({sel:id,say:''});return}
 if(!i.deco&&(s.picking||e.shiftKey||e.ctrlKey||e.metaKey)){this.setState({tray:false});this.toggle(id);return}if(FLAME[i.k]&&s.sel===id){this.setState({dark:{...s.dark,[id]:!s.dark[id]}});return}if(i.k==='raven')Haunt.say(this,'caw');if(i.k==='headjar')Haunt.say(this,'whisper');this.setState({...this.show(id),say:''})}
 at(e){const d=this.d,v=this.view();return {x:((e.clientX-d.L)/d.k-v.tx)/v.z,y:((e.clientY-d.T)/d.k-v.ty)/v.z}}
 hold(e,o){if(this.fly)this.fly();const pg=e.currentTarget.closest('[data-page]'),st=pg.querySelector('[data-stage]'),R=st.getBoundingClientRect(),G=pg.getBoundingClientRect();this.skip=false;this.moved=false;this.d={...o,L:R.left,T:R.top,B:R.bottom,gl:G.left,gt:G.top,k:R.width/(st.offsetWidth||R.width),px:e.clientX,py:e.clientY};const w=this.at(e);this.d.wx=w.x;this.d.wy=w.y}
-grab(e,id){const s=this.state;if(s.hall||s.far||(e.button||0)>0)return;const ids=s.pick.includes(id)?[id].concat(s.pick.filter((k)=>k!==id)):[id],box=s.box.includes(id);if(e.pointerType==='touch'&&!box){this.hold(e,{pan:true,cx:s.cx,cy:s.cy});const d=this.d;this.last={clientX:e.clientX,clientY:e.clientY};clearTimeout(this.lp);this.lp=setTimeout(()=>{if(this.d!==d||d.live)return;d.pan=false;Object.assign(d,{id,ids,box});this.grip(d);this.begin(d);if(this.d)this.track(this.last)},300);return}
+grab(e,id){const s=this.state;if((e.button||0)>0)return;if(s.hall||s.far){if(s.box.includes(id))trayHold(this,e,id);return}const ids=s.pick.includes(id)?[id].concat(s.pick.filter((k)=>k!==id)):[id],box=s.box.includes(id);if(e.pointerType==='touch'&&!box){this.hold(e,{pan:true,cx:s.cx,cy:s.cy});const d=this.d;this.last={clientX:e.clientX,clientY:e.clientY};clearTimeout(this.lp);this.lp=setTimeout(()=>{if(this.d!==d||d.live)return;d.pan=false;Object.assign(d,{id,ids,box});this.grip(d);this.begin(d);if(this.d)this.track(this.last)},300);return}
 this.hold(e,{id,ids,box});this.grip(this.d)}
 grip(d){if(d.box){d.ox=item(d.id).w/2;d.oy=70}else{const r=this.rect(this.state.P,d.id);d.ox=d.wx-r.x;d.oy=d.wy-r.y}}
 begin(d){const P=this.state.P;d.live=true;this.moved=true;d.q=(k)=>P[k]&&(d.ids.length===1||base(k).vs)?posed(P[k]):ST;d.p=d.q(d.id);d.R=this.take(P,d.ids);d.up=this.up;if(!d.R){this.d=null;return}this.edges(d)}
@@ -2674,18 +2779,18 @@ if(d.hang||d.kase||d.kept){const v=this.view();this.state={...this.state,cx:(v.s
 if(d.ids){this.begin(d);if(!this.d)return}}
 this.last={clientX:e.clientX,clientY:e.clientY};
 if(d.pan){const z=this.view().z*d.k;this.slide({cx:d.cx-(e.clientX-d.px)/z,cy:d.cy-(e.clientY-d.py)/z});return}
-if(d.wood){this.saw(e);return}if(d.hang){hangMove(this,e);return}if(d.kase){caseDrag(this,e);return}if(d.kept){keptDrag(this,e);return}if(d.spin){spinDrag(this,e);return}
+if(d.wood){this.saw(e);return}if(d.hang){hangMove(this,e);return}if(d.kase){caseDrag(this,e);return}if(d.kept){keptDrag(this,e);return}if(d.tr){trayDrag(this,e);return}if(d.ls){listDrag(this,e);return}if(d.spin){spinDrag(this,e);return}
 if(d.shelf){if(!d.s0)d.s0={sh:this.state.sh,hang:this.state.hang};const w=this.at(e),b=this.state.sh.find((x)=>x.id===d.shelf);const x=Math.max(10,Math.min(this.W()-b.w-10,d.r.x+w.x-d.wx)),y=b.k==='plinth'?b.y:Math.max(Math.min(130,this.roof()+74),Math.min(700,d.r.y+w.y-d.wy));const sh=this.state.sh.map((s)=>s.id===d.shelf?{...s,x,y}:s),box=overBox(this,w,e);if(box!==!!d.toBox){d.toBox=box;litBox(this,box)}this.setState({sh,hang:this.as({sh},()=>websAlong(this))});return}
 this.track(this.last)}
 track(e){const d=this.d,CR=this.crate(),w=this.at(e),x=w.x-d.ox,y=w.y-d.oy,[iw,h]=size(item(d.id),d.p),cx=x+iw/2,by=y+h;let spot=null;d.N=null;this.why='';d.toBox=e.clientY>d.B||(cx>CR.x&&cx<CR.x+CR.w&&by>CR.y+20);
 if(!d.toBox){const all=this.spots(d.R,d.id,d.p,d.ids.length>1,x).filter((b)=>cx>b.x-14&&cx<b.x+b.w+14&&by<b.y+50).map((b)=>({b,k:Math.abs(b.y-by)+(b.y<by?14:0)})).sort((a,b)=>a.k-b.k),close=all.filter((c)=>c.k<100).slice(0,3),c=close.length?close:all.slice(0,1);if(!c.length)this.why='air';for(const {b} of c){const r=this.putAll(d.R,d.ids,d.q,b.id,x-(b.sx==null?b.x:b.sx),d.up);if(r.done.length){const a=this.rect(r.N,r.done[0]);if(Math.abs(a.x+a.w/2-cx)>iw/2+130){this.why='far';continue}d.N=r;spot=this.settle(r.N)[0];break}}}
 d.why=this.why;d.slot=d.box&&e.clientY>d.B?traySlot(this,e.clientX,d.ids):null;const D={slot:d.slot,ids:d.ids,up:d.up,p:d.p,q:d.q,x:(e.clientX-d.gl)/d.k,y:(e.clientY-d.gt)/d.k,ox:d.ox,oy:d.oy,spot,toBox:d.toBox},key=(spot?d.ids.concat(Object.keys(d.up||{})).filter((k)=>spot[k]).slice(0,16).map((k)=>[k,spot[k].p,spot[k].a||0,spot[k].v||0].join()).join(';'):'')+'|'+d.toBox+'|'+d.slot,g=key===d.key&&this.state.drag&&this.el('[data-ghost]');if(g){this.state={...this.state,drag:D};g.style.transform=this.ghostT(this.view(),D);const mk=spot&&this.el('[data-mark]');if(mk)d.ids.concat(Object.keys(d.up||{})).filter((k)=>spot[k]).slice(0,16).forEach((k,j)=>{const b=mk.children[j],r=this.rect(spot,k);if(b){b.style.left=r.x+'px';b.style.top=r.y+'px'}});return}d.key=key;this.setState({drag:D})}
-drop(){this.halt();const d=this.d;this.d=null;this.last=null;clearTimeout(this.lp);clearInterval(this.edge);if(!d||!d.live)return;this.skip=!d.pan;setTimeout(()=>{this.skip=this.moved=false},60);const s=this.state;this.rest();if(d.pan){this.setState({live:false});return}if(d.wood){this.sawn(d);return}if(d.hang){hangDrop(this,d);return}if(d.kase){caseDrop(this,d);return}if(d.kept){keptDrop(this,d);return}if(d.spin){settleWheel(this);return}if(d.shelf){if(!d.s0)return;const sh=s.sh;this.state={...s,...d.s0};litBox(this,false);this.setState(d.s0);if(d.toBox){keepShelf(this,d.s0.sh.find((b)=>b.id===d.shelf));return}const h=this.bump(sh,d.shelf);if(h){this.setState({say:'There the shelf would cover '+h+', so it went back.',undo:false});return}this.save({sh,sel:d.shelf,decor:false});return}
+drop(){this.halt();const d=this.d;this.d=null;this.last=null;clearTimeout(this.lp);clearInterval(this.edge);if(!d||!d.live)return;this.skip=!d.pan;setTimeout(()=>{this.skip=this.moved=false},60);const s=this.state;this.rest();if(d.pan){this.setState({live:false});return}if(d.wood){this.sawn(d);return}if(d.hang){hangDrop(this,d);return}if(d.kase){caseDrop(this,d);return}if(d.kept){keptDrop(this,d);return}if(d.tr){trayDrop(this,d);return}if(d.ls){listDrop(this,d);return}if(d.spin){settleWheel(this);return}if(d.shelf){if(!d.s0)return;const sh=s.sh;this.state={...s,...d.s0};litBox(this,false);this.setState(d.s0);if(d.toBox){keepShelf(this,d.s0.sh.find((b)=>b.id===d.shelf));return}const h=this.bump(sh,d.shelf);if(h){this.setState({say:'There the shelf would cover '+h+', so it went back.',undo:false});return}this.save({sh,sel:d.shelf,decor:false});return}
 const P0=s.P,end=()=>{if(this.fly!==end)return;this.fly=null;clearTimeout(this.ft);if(this.state.P!==P0){this.setState({drag:null,live:false});return}this.land(d)},g=this.el('[data-ghost]'),to=d.N&&!d.toBox?this.rect(d.N.N,d.id):d.toBox||!P0[d.id]?null:this.rect(P0,d.id);this.fly=end;if(!g||!to||d.ids.length>1||CALM){end();return}const v=this.view();g.style.transition='transform .16s ease-out,opacity .16s';g.style.opacity='1';g.style.transform='translate('+(v.tx+to.x*v.z)+'px,'+(v.ty+this.head()+to.y*v.z)+'px) scale('+v.z+')';this.ft=setTimeout(end,170)}
 land(d){const s=this.state;if(d.toBox){if(d.box){if(d.slot==null)this.setState({drag:null,live:false});else trayPut(this,d.ids,d.slot);return}this.pack(d.ids);return}
 if(!d.N){this.setState({drag:null,live:false,say:d.why==='far'?'The nearest gap is too far from there, so it went back.':d.why==='air'?'There is nothing under it there, so it went back.':d.why==='tall'?'It is too tall for that spot, so nothing moved.':d.why==='wide'?'It is too wide to stand on that, so nothing moved.':d.why?'There it would cover '+d.why+', so nothing moved.':'No gap wide enough there, so nothing moved.'});return}
 const {N,done,rest}=d.N;const box=s.box.filter((k)=>!done.includes(k)).concat(rest.filter((k)=>!s.box.includes(k)));this.save({P:N,box,drag:null,live:false,pick:[],picking:false,tray:s.tray&&box.length>0,sel:s.sel&&!PHONE&&done.length===1&&!s.tray?done[0]:''},rest.length?done.length+' fit. '+rest.length+' went in the box.':'')}
-quit(){this.halt();if(!this.d)return;if(this.d.shelf){this.drop();return}if(this.d.hang)hangRest(this,this.d);if(this.d.wood||this.d.kase){const m=this.el('[data-wood]');if(m)m.style.display='none'}if(this.d.kept)keptRest(this,this.d);if(this.d.spin)settleWheel(this);this.d=null;this.last=null;clearTimeout(this.lp);this.moved=false;clearInterval(this.edge);this.rest();this.setState({drag:null,live:false})}
+quit(){this.halt();if(!this.d)return;if(this.d.shelf){this.drop();return}if(this.d.hang)hangRest(this,this.d);if(this.d.wood||this.d.kase){const m=this.el('[data-wood]');if(m)m.style.display='none'}if(this.d.kept)keptRest(this,this.d);if(this.d.tr)trayRest(this,this.d);if(this.d.ls)listRest(this,this.d);if(this.d.spin)settleWheel(this);this.d=null;this.last=null;clearTimeout(this.lp);this.moved=false;clearInterval(this.edge);this.rest();this.setState({drag:null,live:false})}
 spine(id){const s=this.state;if(s.ph[id]){const ph={...s.ph};delete ph[id];this.save({ph},'Back to the drawn spine.');return}const n=document.createElement('input');n.type='file';n.accept='image/*';n.tabIndex=-1;n.setAttribute('aria-label','Photo of the spine');n.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none';document.body.append(n);n.oncancel=()=>n.remove();n.onchange=()=>{const f=n.files&&n.files[0];n.remove();if(!f)return;const r=new FileReader();r.onload=()=>this.cutSpine(id,r.result);r.onerror=()=>this.setState({say:'That picture could not be read. Try another copy of it.',undo:false});r.readAsDataURL(f)};n.click()}
 cutSpine(id,url){const i=item(id),m=new Image();m.onerror=()=>this.setState({say:'That picture would not open. Try a JPEG or PNG.',undo:false});m.onload=()=>{const lie=m.width>m.height,w=i.w*4,h=i.h*4,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),mw=lie?m.height:m.width,mh=lie?m.width:m.height,k=Math.max(w/mw,h/mh);x.translate(w/2,h/2);if(lie)x.rotate(Math.PI/2);x.scale(k,k);x.drawImage(m,-m.width/2,-m.height/2);this.save({ph:{...this.state.ph,[id]:c.toDataURL('image/jpeg',.85)}},'That is its real spine now.')};m.src=url}
 bump(sh,id){return this.as({sh},()=>{const P=this.state.P,b=sh.find((q)=>q.id===id),all=this.things(P),on=new Set(Object.keys(P).filter((k)=>this.root(P,P[k].s)[0]===id)),me=[{x:b.x-8,y:b.y,w:b.w+16,h:(b.k==='plinth'?0:26)+deep(b)}].concat(all.filter((r)=>on.has(r.k))),h=all.filter((r)=>!on.has(r.k)).concat(this.stands().filter((f)=>f.id!==id),shift([roomOf(this).hole],this.state.fu.bay)).find((o)=>me.some((r)=>over(r,o)))||posters(this).find((o)=>over(me[0],o));return h?h.n:''})}
@@ -2724,7 +2829,7 @@ sizes(c){const g=geo(c),id=c.id,n=g.rows.length;return {wv:g.w,wT:cm(g.W),wGo:(e
 sized2(b){const id=b.id,set=(now,v,key,k,f=(x)=>x)=>{const q=this.reach(now,v,1,(x)=>{const sh=this.state.sh.map((w)=>w.id===id?{...w,[k]:f(x)}:w),h=this.bump(sh,id);this.why=h&&h[0].toUpperCase()+h.slice(1);return h?null:{sh}});if(!q)return;if(q.o)this.save(q.o,this.tell(q.why),key+id);else this.setState({say:this.tell(q.why),undo:false})};return {lv:Math.round(b.w),lT:cm(b.w),pl:b.k==='plinth',slab:b.k!=='plinth',n:b.k==='plinth'?'Plinth':'Wall shelf',tip:b.k==='plinth'?'A stone column for one big piece. Drag it along the wall. What stands on it comes along.':'Drag it by its edge. What stands on it comes along.',uv:Math.round(838-b.y),uT:cm(838-b.y),uGo:(e)=>set(838-b.y,+e.target.value,'up','y',(x)=>838-x),lGo:(e)=>set(b.w,Math.max(Math.ceil(this.end(this.state.P,b)),Math.min(this.W()-b.x-10,+e.target.value)),'shelfw','w'),tv:b.t||22,tT:cm(b.t||22),tGo:(e)=>set(b.t||22,+e.target.value,'shelft','t')}}
 timber(q){for(const c of this.state.cases){const g=geo(c),j=g.rows.findIndex((w)=>c.id+w.id===q),n=g.rows.length,toCase=()=>this.setState({sel:c.id,say:'',undo:false});if(j>=0){const w=g.rows[j],len=g.w-w.l-w.r,e=w.side==='l'?'l':'r';return {row:true,n:rowN(j,n),at:'In '+c.n+'.',toCase,tv:w.t,tT:cm(w.t),tGo:(v)=>this.rowT(c.id,j,+v.target.value),can:j<n-1&&c.k!=='coffin',last:j===n-1&&c.k!=='coffin',curved:c.k==='coffin',lv:Math.round(len),lT:cm(len),lMax:Math.round(g.w-(e==='l'?w.r:w.l)),lGo:(v)=>this.rowL(c.id,j,+v.target.value),ends:[['r','Right end'],['l','Left end']].map(([k,t])=>({t,on:e===k?'true':'false',go:()=>this.free(c.id,j,k),style:SEG+(e===k?'#d8cdb8;color:#141113':'#2b2529;color:#d8cdb8')})),sv:w.h,sT:cm(w.h),sGo:(v)=>this.rowH(c.id,j,+v.target.value),add:()=>this.addRow(c.id,j),under:()=>this.addRow(c.id,j+1),tight:()=>rowTight(this,c.id,j),div:()=>this.newDiv(c.id,j,j),gone:()=>this.dropRow(c.id,j)}}
 const d=g.div.find((w)=>w.id===q);if(d)return {row:false,n:'Divider',at:'In '+c.n+'.',toCase,tv:d.t,tT:cm(d.t),tGo:(v)=>this.divT(c.id,q,+v.target.value),lv:Math.round(d.box.h),lT:cm(d.box.h)+(d.ib>d.ia?', '+(d.ib-d.ia+1)+' rows':', 1 row'),lMax:Math.round(g.rows[d.ib].y-g.rows[0].top),lGo:(v)=>this.divL(c.id,q,+v.target.value),pv:Math.round(d.x),pT:cm(d.x)+' from the left',pMax:Math.round(g.w-d.t),pGo:(v)=>this.divSet(c.id,{...c.div.find((w)=>w.id===q),x:+v.target.value},'place'),feet:g.rows.map((w,i)=>({id:String(i),n:rowN(i,n)})),foot:String(d.ib),footGo:(v)=>this.divOn(c.id,q,+v.target.value),gone:()=>this.dropDiv(c.id,q)}}return null}
-renderVals(){if(PHONE)return this.list();const s=this.state,P=s.P;LOOK=s.look;const q=s.q.trim(),D=s.drag,v=this.view(),W=this.W(),far=s.far,[na,nb]=this.near(v,far);const lit=new Set(q&&!s.hall?s.hs:[]);const seek=q&&lit.size>0,held=new Set(D?D.ids.concat(Object.keys(D.up||{})):[]),pick=new Set(s.pick);
+renderVals(){if(PHONE)return this.list();const s=this.state,P=s.P;LOOK=s.look;MYPIC=s.hp;const q=s.q.trim(),D=s.drag,v=this.view(),W=this.W(),far=s.far,[na,nb]=this.near(v,far);const lit=new Set(q&&!s.hall?s.hs:[]);const seek=q&&lit.size>0,held=new Set(D?D.ids.concat(Object.keys(D.up||{})):[]),pick=new Set(s.pick);
 const ids=Object.keys(P),slots=ALL.concat(ids.filter((k)=>!IT[k]).sort());
 const things=slots.map((id)=>{const i=item(id),p=P[id];if(!p)return OFF;const r=this.rect(P,id),on=s.sel===id||pick.has(id);if(!on&&!held.has(id)&&(r.x>nb||r.x+r.w<na))return OFF;const m=lit.has(id),g=on||(seek&&m),full=!far;return {show:true,...this.face(i,p,full,g&&i.k==='book'),aria:i.n+'. '+this.where(id),on:on?'true':'false',
 style:'position:absolute;padding:0;border:0;background:none;user-select:none;left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px;-webkit-touch-callout:none;cursor:'+(far?'zoom-in':'grab')+';touch-action:none;'+(this.glide&&this.glide.has(id)&&!CALM?'transition:left '+(this.run?'.08s linear':'.18s ease-out')+',top .18s ease-out;':'')+(i.k==='book'&&!i.deco&&this.stat(id)!=='own'?'filter:grayscale(1) brightness(.8);opacity:.5;'+(on?'':'outline:2px dashed #d8cdb8;outline-offset:-2px;'):'')+(held.has(id)?(D.spot||D.toBox?'opacity:0;':'opacity:.3;'):seek&&!m&&!on?'opacity:.26;':'')+(g?'z-index:6;':this.root(P,p.s)[0]==='floor'?'z-index:3;':'')+(g&&i.k!=='book'?'filter:brightness(1.2) drop-shadow(0 0 2px #f0e6d2) drop-shadow(0 0 9px rgb(226 180 110 / .8));':''),click:(e)=>this.tap(e,id),down:(e)=>this.grab(e,id)}});
@@ -2752,7 +2857,7 @@ paper:'position:absolute;left:'+-WALLRUN(s)+'px;top:-900px;width:'+(W+2*WALLRUN(
 cam:'position:absolute;left:0;top:0;width:'+W+'px;height:848px;transform-origin:0 0;transform:'+this.camT(v)+';transition:'+(s.live||D?'none':GLIDE),
 panStart:(e)=>this.panStart(e),tabbed:(e)=>tabbed(this,e),noMenu:(e)=>e.preventDefault(),bgClick:(e)=>{if(far&&e.target.closest&&!e.target.closest('button')){const R=e.currentTarget.getBoundingClientRect();this.setState({far:false,cx:(e.clientX-R.left-v.tx)/v.z,cy:(e.clientY-R.top-v.ty)/v.z})}},wheel:(e)=>this.wheel(e),move:(e)=>this.drag(e),up:()=>this.drop(),cancel:()=>this.quit(),
 stepL:()=>this.step(-1),stepR:()=>this.step(1),phone:false,desk:true,gapGo:()=>this.widen(),arrowR:'position:absolute;z-index:22;top:42%;width:46px;height:92px;border:0;background:#0f0d10d9;display:flex;align-items:center;justify-content:center;right:'+(far?0:v.side)+'px',zoomT:far?'Come closer':'Whole wall',zoom:()=>this.setState({far:!s.far,live:false,...(far?{}:{cx:(v.x0+v.x1)/2})}),decorate:()=>this.setState({say:'',undo:false,decor:!s.decor,sel:'',tray:false,pick:[],picking:false}),decorOn:s.decor?'true':'false',trayOn:s.tray?'true':'false',trayGo:()=>this.setState({say:'',undo:false,tray:!s.tray,far:false,sel:'',decor:false,pick:[],picking:false}),boxN:s.box.length+s.kept.length,trayEnd:()=>this.setState({tray:false,pick:[],say:'',undo:false}),
-tray:s.tray,trayEmpty:!s.box.length&&!s.kept.length,boxItems:s.tray?s.box.map((id,bj)=>{const i=item(id),on=pick.has(id);const f=i.vs?Math.min(1,150/i.h):1,I2=f<1?{...i,z:(i.z||1)*f}:i;return {...this.face(I2,ST,true,on),id,aria:i.n+'. Number '+(bj+1)+' in the box',on:on?'true':'false',style:'position:relative;flex:none;align-self:flex-end;padding:0;border:0;background:none;touch-action:pan-x;-webkit-touch-callout:none;user-select:none;cursor:grab;width:'+i.w*f+'px;height:'+i.h*f+'px;margin-right:'+(i.vs?14:4)+'px;transition:transform .2s;transform:translateY('+(on?-8:0)+'px);opacity:'+(held.has(id)?.2:1)+trayMark(D,id,bj===s.box.length-1),click:()=>{if(this.skip){this.skip=false;return}this.toggle(id)},down:(e)=>this.grab(e,id)}}):[],trayT:np?'Put these '+np+' on':'Put all '+s.box.length+' on',places:s.tray||hand?places(''):[],trayPut:(e)=>{if(e.target.value)this.toBoard(np?s.pick:s.box,e.target.value)},
+tray:s.tray,trayEmpty:!s.box.length&&!s.kept.length,boxItems:s.tray?s.box.map((id,bj)=>{const i=item(id),on=pick.has(id);const f=i.vs?Math.min(1,150/i.h):1,I2=f<1?{...i,z:(i.z||1)*f}:i,cd=i.kind==='CD';return {...this.face(I2,cd?{p:'face'}:ST,true,on),id,aria:i.n+'. Number '+(bj+1)+' in the box',on:on?'true':'false',style:'position:relative;flex:none;align-self:flex-end;padding:0;border:0;background:none;touch-action:pan-x;-webkit-touch-callout:none;user-select:none;cursor:grab;width:'+(cd?fw(i):i.w*f)+'px;height:'+i.h*f+'px;margin-right:'+(i.vs||cd?14:4)+'px;transition:transform .2s;transform:translateY('+(on?-8:0)+'px);opacity:'+(held.has(id)?.2:1)+trayMark(D,id,bj===s.box.length-1),click:()=>{if(this.skip){this.skip=false;return}this.toggle(id)},down:(e)=>this.grab(e,id)}}):[],trayT:np?'Put these '+np+' on':'Put all '+s.box.length+' on',places:s.tray||hand?places(''):[],trayPut:(e)=>{if(e.target.value)this.toBoard(np?s.pick:s.box,e.target.value)},
 handT:np+' '+(s.pick.every((k)=>base(k).k==='book')?'book':'thing')+(np===1?'':'s')+' in your hand',hands:s.pick.map((k)=>({n:item(k).n})),letGo:()=>this.setState({pick:[],picking:false}),handBox:()=>this.pack(s.pick),several:()=>this.setState({picking:true,pick:I&&!I.deco?[sid]:[],sel:'',decor:false}),
 walls:Object.keys(WALL).map((n)=>({n,on:s.wall===n?'true':'false',go:()=>this.save({wall:n},'The wall is '+n.toLowerCase()+'.'),style:'min-height:48px;font-size:16px;font-weight:700;color:#e4dac6;background:'+WALL[n]+';border:'+(s.wall===n?'2px solid #d8cdb8':'1px solid #5f555a')})),...buttonsView(this),wants:!s.decor?[]:listed(this).filter((k)=>this.stat(k)!=='own').map((k)=>({...this.thumb(k,44),n:IT[k].n,p:(this.stat(k)==='want'?'up to '+worth(k):'missing')+(P[k]||s.other.P[k]?', place kept':''),go:()=>this.got(k)})),
 addShelf:()=>shelfNew(this),
@@ -2764,7 +2869,7 @@ if(D){let gx=0,gy=0,go=0;const one=D.ids.length===1;V.ghosts=one?[[D.ids[0],D.p]
 V.ghostStyle='position:absolute;z-index:60;pointer-events:none;left:0;top:0;transform-origin:0 0;will-change:transform;transform:'+this.ghostT(v,D)+';opacity:'+(D.spot||D.toBox?1:.55)+';filter:drop-shadow(0 12px 9px rgb(0 0 0 / .6))';
 if(D.spot)V.marks=D.ids.concat(Object.keys(D.up||{})).filter((k)=>D.spot[k]).slice(0,16).map((k)=>{const r=this.rect(D.spot,k);return {inner:this.face(item(k),D.spot[k],false).inner+';box-sizing:border-box;border:2px solid #f0e6d2;background:rgb(226 180 110 / .2)',style:'position:absolute;left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px'+(CALM?'':';transition:left .1s ease-out,top .1s ease-out')}})}
 Object.assign(V,keysView(this),{kept:s.tray?keptView(this):[]});V.page="position:relative;outline:none;width:100%;height:"+Math.max(440,s.vh)+"px;overflow:clip;background:#0f0d10;color:#e4dac6;font-family:'Alegreya Sans','Segoe UI',sans-serif;font-weight:500;font-size:17px;font-variant-numeric:lining-nums"+(s.fx.guest?"":";--calm:paused");V.headStyle='position:absolute;z-index:20;left:0;right:0;top:0;height:'+this.head()+'px;box-sizing:border-box;padding:'+(12+this.bar())+'px 20px 12px;display:flex;flex-wrap:'+(s.vw<1240?'wrap':'nowrap')+';align-items:center;gap:8px 14px;background:#0f0d10';V.stage='position:absolute;z-index:0;left:0;top:'+this.head()+'px;width:'+v.sw+'px;height:'+v.sh+'px;overflow:clip;touch-action:none;cursor:'+(far?'zoom-in':'default');
-V.sideStyle='position:absolute;z-index:'+(wide?15:40)+';right:0;'+(wide?'top:'+this.head()+'px;width:312px;bottom:'+(s.tray?TRAY:0)+'px':'left:0;bottom:0;max-height:60%')+';box-sizing:border-box;padding:20px 26px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;background:#171316';V.trayStyle='position:absolute;z-index:30;left:0;right:0;bottom:0;height:'+TRAY+'px;box-sizing:border-box;display:flex;background:#2c2022;border-top:8px solid #50393b';V.toast='position:absolute;z-index:25;left:20px;bottom:'+((s.tray?TRAY:0)+18)+'px;'+'max-width:520px'+';display:flex;align-items:center;gap:14px;padding:6px 8px 6px 16px;background:#0f0d10;font-weight:700';
+V.sideStyle='position:absolute;z-index:'+(wide?15:40)+';right:0;'+(wide?'top:'+this.head()+'px;width:312px;bottom:'+(s.tray?TRAY:0)+'px':'left:0;bottom:0;max-height:60%')+';box-sizing:border-box;padding:20px 26px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;background:#171316';V.trayStyle='position:absolute;z-index:30;left:0;right:0;bottom:0;height:'+TRAY+'px;box-sizing:border-box;display:flex;background:#2c2022;border-top:8px solid #50393b';V.toast='position:absolute;z-index:25;left:'+(V.prev?462:20)+'px;bottom:'+((s.tray?TRAY:0)+18)+'px;'+'max-width:520px'+';display:flex;align-items:center;gap:14px;padding:6px 8px 6px 16px;background:#0f0d10;font-weight:700';
 V.canUndo=V.inRoom;if(s.hall)Object.assign(V,hallView(this,v,V));if(s.room==='choir')Object.assign(V,choirView(this,v,V));else Object.assign(V,NOWHEEL);
 return V}
 }

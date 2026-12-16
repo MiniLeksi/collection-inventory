@@ -39,6 +39,8 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Choir | Prototype only: the room for CDs. The cases stand on a wheel you turn; a click takes one apart |
 | Compact | Prototype only: the button that closes gaps between bookcases. Without it, gaps stay |
 | Put away | Prototype only: what happens to a decoration you take off. It is gone; Decorate brings a new one. Things from the collection go in the unpacking box instead |
+| Order list | Prototype only: in the Choir, all CDs in wheel order in one column, to drag up or down. The wheel follows |
+| Preview card | Prototype only: the card above the unpacking box that shows the one thing you clicked in it, with buttons to move it one place |
 | Summoning | Prototype only: the third room. It is empty every time you open it. Type a name and everything of that name appears on one bookcase; nothing in it is saved or moved |
 | Edit | Prototype only: one change you can undo and redo. Dragging a slider counts as one |
 | Kept place | Prototype only: the dark silhouette of something you want, standing where it will go. Not counted as owned |

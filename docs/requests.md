@@ -74,3 +74,10 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 70 | 2026-12-16 | From Stefan (bug): making a painting or a sticker larger is stopped by figures in front of it. It hangs on the wall, so only what is on or close to the wall (windows, shelves and so on) may stop it | fixed in the prototype, with a test that fails on the old rule | Decision 86 |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |
+| 71 | 2026-12-16 | From Stefan: CDs put in the unpacking box cannot be seen there | done in the prototype: the box opens in the Choir too, and a CD in it shows its cover | Decision 87 |
+| 72 | 2026-12-16 | From Stefan: clicking something in the unpacking box shows a preview of it | done in the prototype: a card above the box with the picture, name, maker and place in the box | Decision 88 |
+| 73 | 2026-12-16 | From Stefan: reorder the things in the unpacking box (asked again: it was not easy to find) | done in the prototype: "One place earlier" and "One place later" on that card, besides dragging along the box | Decision 88 |
+| 74 | 2026-12-16 | From Stefan: the CD panel has two buttons that do the same thing (In the box, and Take it to the Library) | done in the prototype: "Take it to the Library" is gone; "In the unpacking box" stays | Decision 89 |
+| 75 | 2026-12-16 | From Stefan: change the photos of a CD, both the disc and the case, to your own | done in the prototype: "Your own photo of the case" and "Your own photo of the disc", each with a way back | Decision 90 |
+| 76 | 2026-12-16 | From Stefan: reorder the CDs in a list with drag and drop as well, because turning the wheel for it is too slow | done in the prototype: "Order as a list" beside the box button | Decision 91 |
+| 77 | 2026-12-16 | From Stefan: why the name of a bookcase written beside it in the Crypt (The gallery) has a dark background | done in the prototype: the dark box is gone; it was there so the name stayed readable over posters, and a shadow does that too | Decision 92 |

@@ -128,6 +128,42 @@ console.log('“I don’t have it” keeps the place, and can be taken back');
   console.log('the Choir: found by artist and album, turned, taken apart, reordered, saved, undone, and reached by Enter');
 }
 
+// ---- the box seen from the Choir, the order as a list, and your own photos of a CD (requests 71 to 76)
+{
+  const D = {}; window.localStorage = { getItem: (k) => D[k] ?? null, setItem: (k, v) => { D[k] = v; }, removeItem: (k) => { delete D[k]; } };
+  m = mk(false); c = m.c; S0 = { ...c.state, far: false }; reset(); m.walk(c, {}, null, 'choir');
+  let v = c.renderVals(); assert(v.choir && v.boxN === c.state.box.length + c.state.kept.length && !v.cdList, 'the box button is in the Choir');
+  // a CD in the box shows its cover, square, as big as the box allows
+  c.state.sel = 'h24'; m.offWheel(c, 'h24'); c.setState({ tray: true }); v = c.renderVals();
+  const cd = v.boxItems.find((q) => q.id === 'h24'); assert(cd && cd.out && /width:124px;height:124px/.test(cd.style), 'a CD in the box is a square cover, not a thin spine: ' + (cd && cd.style.slice(0, 260)));
+  // clicking it shows what it is, and it can move along the box or onto the wheel
+  c.toggle('h24'); v = c.renderVals(); assert(v.prev && v.prevN === item('h24').n && v.prevWheel && /Number \d+ of \d+/.test(v.prevNum) && v.prevT.pc, 'the preview');
+  const j0 = c.state.box.indexOf('h24'); v.prevEarlier(); assert.equal(c.state.box.indexOf('h24'), j0 - 1, 'one place earlier'); v = c.renderVals(); v.prevLater(); assert.equal(c.state.box.indexOf('h24'), j0);
+  c.toggle('h24'); const bk = c.state.box.find((k) => IT[k] && IT[k].kind !== 'CD'); if (bk) { c.toggle(bk); v = c.renderVals(); assert(v.prev && !v.prevWheel, 'a book has no wheel'); c.toggle(bk); }
+  // dragged along the box, or let go above it
+  m.trayDrop(c, { tr: 'h24', slot: c.state.box[0] }); assert.equal(c.state.box[0], 'h24', 'dragged to the front of the box');
+  m.trayDrop(c, { tr: 'h24', slot: null }); assert(c.state.disc.includes('h24') && !c.state.box.includes('h24'), 'let go above the box: on the wheel'); assert(m.frontTwo(c).includes('h24'), 'the wheel turns to it');
+  c.back1(); assert(c.state.box.includes('h24')); c.toggle('h24'); v = c.renderVals(); v.prevWheelGo(); assert(c.state.disc.includes('h24') && !c.state.pick.includes('h24'), 'from the preview onto the wheel');
+  // the CD panel has one button to the box, and none to the Library
+  m.discOpen(c, 'h24'); v = c.renderVals(); assert(v.discGo.box && !v.discGo.lib && v.pics.length === 2, 'no second button that does the same');
+  // the order as a list
+  m.listOpen(c); v = c.renderVals(); assert(v.cdList && v.cdRows.length === c.state.disc.length && !c.state.sel, 'the list');
+  const l0 = c.state.disc.slice(), last = l0[l0.length - 1]; m.listMove(c, last, 0); assert.equal(c.state.disc[0], last, 'from the end to the front in one move'); assert.deepEqual(c.state.disc.slice(1), l0.slice(0, -1), 'nothing else changed its order');
+  assert(m.frontTwo(c).includes(last), 'the wheel follows'); c.back1(); assert.deepEqual(c.state.disc, l0, 'one undo');
+  v = c.renderVals(); v.cdRows[3].go(); assert.equal(c.state.cdk, l0[3]); m.listStep(c, 1); m.listStep(c, 1); assert.equal(c.state.disc.indexOf(l0[3]), 5); c.back1(); assert.deepEqual(c.state.disc, l0, 'arrow steps are one undo');
+  m.listStep(c, -99); assert.equal(c.state.disc[0], l0[3]); c.back1(); m.listOpen(c); assert(!c.state.cdl);
+  // your own photo of the case and of the disc
+  const fake = (pic) => (cc, label, max, then) => { const p = 'p' + (1700000000000 + Object.keys(cc.state.hp).length); cc.setState({ hp: { ...cc.state.hp, [p]: pic } }); then(p, 1, null); };
+  m.discOpen(c, 'h24');
+  m.cdPhoto(c, 'h24', 'pc', fake('data:image/webp;base64,CASE')); m.cdPhoto(c, 'h24', 'pd', fake('data:image/webp;base64,DISC')); c.renderVals();
+  assert(/CASE/.test(m.coverOf(item('h24'), 100, 100).cvS) && /DISC/.test(m.discArt('h24', 100).cdS), 'both photos are used');
+  v = c.renderVals(); assert(/CASE/.test(v.spokes.map((q) => JSON.stringify(q)).join()), 'on the wheel'); assert(/Back to/.test(v.pics[0].t) && /Back to/.test(v.pics[1].t));
+  m.writeRoom(c); let t = mk(false); t.c.renderVals(); assert(/CASE/.test(t.m ? '' : t.coverOf(t.item('h24'), 100, 100).cvS), 'saved with the room: ' + JSON.stringify(t.c.state.look.h24));
+  c.back1(); c.renderVals(); assert(!/DISC/.test(m.discArt('h24', 100).cdS) && /CASE/.test(m.coverOf(item('h24'), 100, 100).cvS), 'undo takes the last one back');
+  v.pics[0].go(); c.renderVals(); assert(!c.state.look.h24 && !/CASE/.test(m.coverOf(item('h24'), 100, 100).cvS), 'back to the first cover');
+  console.log('the box in the Choir: CDs as covers, a preview, earlier and later, onto the wheel; the order as a list with one undo; own photos of case and disc, saved and undone');
+}
+
 // ---- at random
 m = mk(false); c = m.c; S0 = { ...c.state, far: false }; reset(); delete window.localStorage;
 const done = {}, N = +(process.argv[2] || 600);

@@ -47,6 +47,7 @@ const escape = (c) => {
   if (s.ask) c.setState({ ask: null });
   else if (c.d) c.quit();
   else if (s.lk) c.setState({ lk: '', say: '', undo: false });
+  else if (s.cdl) c.setState({ cdl: false, cdk: '' });
   else if (c.open()) c.setState({ apart: false, sel: '', decor: false, pick: [], picking: false, say: '', undo: false });
   else if (s.tray) c.setState({ tray: false });
   else if (s.q) wipe(c);
@@ -67,6 +68,7 @@ const onKey = (c, e) => {
     return;
   }
   if (c.state.room === 'choir') { // only the wheel, and the history
+    if (c.state.cdl && c.state.cdk && /^Arrow(Up|Down)$/.test(e.key)) { done(); listStep(c, e.key === 'ArrowDown' ? 1 : -1); return; }
     if (ctrl && e.key.toLowerCase() === 'z') { done(); if (e.shiftKey) c.forth1(); else c.back1(); } else if (ctrl && e.key.toLowerCase() === 'y') { done(); c.forth1(); } else if (!ctrl && /^Arrow(Left|Right)$/.test(e.key) && !/^(range|checkbox|color)$/.test(kind)) { done(); wheelStep(c, e.key === 'ArrowRight' ? 1 : -1); } else if (!ctrl && e.key === 'Delete' && onDisc(c) && c.stat(c.state.sel) === 'own') { done(); offWheel(c, c.state.sel); }
     return;
   }

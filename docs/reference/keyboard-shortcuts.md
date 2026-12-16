@@ -38,7 +38,8 @@ In the Choir (CDs):
 | `←` `→` | Turns the wheel by one CD. With a case open: opens the next one |
 | `Enter` on a case | Opens it and takes it apart |
 | `Enter` in the search field | Turns to the next CD that was found |
-| `Esc` | Back to the wheel, then ends the search |
+| `↑` `↓` in the order list | Moves the selected CD one place up or down. The wheel follows |
+| `Esc` | Closes the order list, then back to the wheel, then ends the search |
 | `Ctrl` `Z`, `Ctrl` `Y` | Undo and redo, as everywhere |
 
 In the Summoning room nothing can be changed, so only `Esc`, `Enter` and `Tab` do something there.
