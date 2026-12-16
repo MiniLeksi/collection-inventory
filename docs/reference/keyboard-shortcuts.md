@@ -1,0 +1,35 @@
+# Keyboard shortcuts
+
+Every key that does something, in the app and in the room prototype. On a Mac, use `Cmd` where it says `Ctrl`.
+
+## The app
+
+| Key | What it does | Where |
+|---|---|---|
+| `Ctrl` `+` | Makes the app bigger | Everywhere |
+| `Ctrl` `-` | Makes the app smaller | Everywhere |
+| `Ctrl` `0` | Back to the normal size | Everywhere |
+| `Esc` | Closes the panel with an item or a form | While you are in that panel |
+| `Tab`, `Shift` `Tab` | To the next or the previous button or field | Everywhere |
+| `Enter` | Presses the button you are on; saves a form | Everywhere |
+
+`/` (go to search) and `N` (add an item) are in [the design](../design.md) but **not built yet**.
+
+## The room (prototype, round 4)
+
+Click in the room once, so it gets the keyboard. While you type in a field, only `Esc` and `Enter` work as below.
+
+| Key | What it does |
+|---|---|
+| `Ctrl` `Z` | Undo: takes back the last change. The last 100 are kept, also after you close the page |
+| `Ctrl` `Y` or `Ctrl` `Shift` `Z` | Redo: brings back what you took back, until you change something new |
+| `Delete` or `Backspace` | Puts the selected thing in the unpacking box. Things from the collection ask first. A bookcase has to be empty |
+| `←` `→` | Moves the selected book or object one small step; hold to keep going. With nothing selected: walks along the wall |
+| `←` `→` `↑` `↓` | Moves the selected poster, sticker or wall shelf. A divider moves left and right |
+| `Shift` with an arrow | Tiny steps, for posters, stickers, wall shelves and dividers |
+| `Enter` in the search field | Library and Crypt: goes to the next room with a match. Summoning: shows the result at once |
+| `Esc` | Closes one thing at a time: a question, what you are holding, the open panel, the box, the search |
+
+In the Summoning room nothing can be changed, so only `Esc`, `Enter` and `Tab` do something there.
+
+The iPhone has no shortcuts.

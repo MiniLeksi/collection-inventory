@@ -147,7 +147,7 @@ const lookGo = (c, cid, k) => {
 const furnView = (c, q) => {
   if (!q) return {};
   const btn = (on, n, go) => ({ t: n, on: on ? 'true' : 'false', go, style: SEG + (on ? '#d8cdb8;color:#141113' : '#2b2529;color:#d8cdb8') }), k = q.k || 'wood', l = q.glow || 'candle';
-  return { looks: Object.keys(LOOKS).map((n) => btn(n === k, LOOKS[n].n, () => lookGo(c, q.id, n))), lit: k === 'glass', shines: Object.keys(SHINE).map((n) => btn(n === l, SHINE[n][0], () => shineGo(c, q.id, n))) };
+  return { looks: Object.keys(LOOKS).map((n) => ({ ...btn(n === k, LOOKS[n].n, () => lookGo(c, q.id, n)), ...casePic(BOOKCASE[n]) })), lit: k === 'glass', shines: Object.keys(SHINE).map((n) => btn(n === l, SHINE[n][0], () => shineGo(c, q.id, n))) };
 };
 
 // The shelves of a coffin change their length with its shape. What stands on them keeps its place, measured from the middle.

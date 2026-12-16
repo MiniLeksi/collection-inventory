@@ -1,4 +1,4 @@
-// The two rooms: the Library for books, the Crypt for figures and Pops. A doorway joins them.
+// The two real rooms: the Library for books, the Crypt for figures and Pops. A doorway joins them. (The third one is in summon.js.)
 // This table holds what is built into a room and cannot be moved. Everything else works the same in both.
 // state holds the room you are in, state.other the room you are not in. The unpacking box, the search and Undo are shared.
 const DOOR = 260; // the doorway stands beside the wall, where nothing can be put, so nothing can ever block it
@@ -53,12 +53,13 @@ const enter = (c, o) => {
   c.setState({ ...n, sel: '', decor: false, pick: [], picking: false, lk: '', wish: null, drag: null, live: false, ask: null, say: '', undo: false, ...o });
   if (!c.state.far) c.setState({ cx: roomOf(c).door === 'r' ? c.W() + DOOR : -DOOR, cy: 620 });
 };
-// The gate opens, it gets dark for a moment, and you are in the other room. then: what to do when you are there
-const walk = (c, o, then) => {
-  if (c.going) return;
+// The gate opens, it gets dark for a moment, and you are in the other room. then: what to do when you are there.
+// to: which room, when it is not simply the other one
+const walk = (c, o, then, to) => {
+  if (c.going || to === c.state.room) return;
   if (c.d) c.quit();
   if (c.fly) c.fly();
-  const go = () => { enter(c, o); if (then) then(); }, fade = CALM || PHONE ? null : c.el('[data-fade]');
+  const go = () => { if (to === 'hall') enterHall(c); else if (c.state.hall) leaveHall(c, o, to); else enter(c, o); if (then) then(); }, fade = CALM || PHONE ? null : c.el('[data-fade]');
   if (!fade || !fade.animate) { go(); return; }
   c.going = true;
   Haunt.say(c, 'creak');
@@ -77,11 +78,12 @@ const walk = (c, o, then) => {
 // To one thing, in whichever room it is
 const goTo = (c, id) => {
   const sel = () => c.setState({ sel: id, decor: false, pick: [], picking: false, tray: c.state.box.includes(id), say: '', ...c.aim(id) });
-  if (c.state.other.P[id]) walk(c, {}, sel); else sel();
+  if (c.state.hall) walk(c, {}, sel, homeOf(c, id)); else if (c.state.other.P[id]) walk(c, {}, sel); else sel();
 };
 // Enter in the search field: on to the next room that has hits
 const hop = (c) => {
   const s = c.state, hs = s.hs;
+  if (s.hall) { summon(c); return; }
   if (!s.q.trim() || !hs.length) return;
   clearTimeout(c.t);
   if (hs.some((k) => s.other.P[k])) walk(c, {}, () => c.travel(c.state.q, hs)); else c.travel(s.q, hs);
@@ -109,16 +111,17 @@ const roomView = (c, far, v) => {
   const hits = q ? q.filter((k) => s.other.P[k]).length : 0;
   return {
     rooms: Object.keys(ROOMS).map((k) => {
-      const on = k === s.room;
-      return { n: ROOMS[k].n, on: on ? 'page' : 'false', go: () => { if (on) c.setState({ far: true, live: false }); else go(); }, num: !on && q ? String(hits) : '', hasNum: !on && !!q, aria: ROOMS[k].n + (on ? ', you are here' : q ? ', ' + hits + ' found there' : ', go there'),
-        style: 'padding:0;border:0;background:none;font-family:Grenze,Georgia,serif;font-weight:700;line-height:1;' + (on ? 'font-size:40px;color:#e4dac6' : 'font-size:25px;color:#b0a491;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px') };
+      const on = k === s.room, hall = k === 'hall', there = s.hall && !on ? (s.hall.mine.room === k ? s.hall.mine : s.hall.other).P : s.other.P, hits = q && !hall ? q.filter((p) => there[p]).length : 0, num = !on && !hall && !!q;
+      return { n: ROOMS[k].n, on: on ? 'page' : 'false', go: () => { if (on && hall) call(c, ''); else if (on) c.setState({ far: true, live: false }); else if (hall || s.hall) walk(c, {}, null, k); else go(); }, num: num ? String(hits) : '', hasNum: num, aria: ROOMS[k].n + (on ? ', you are here' : num ? ', ' + hits + ' found there' : hall ? ', an empty room to call things up in' : ', go there'),
+        style: 'padding:0;border:0;background:none;font-family:Grenze,Georgia,serif;font-weight:700;line-height:1;' + (on ? 'font-size:36px;color:#e4dac6' : 'font-size:24px;color:#b0a491;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px') };
     }),
     isLib: !up, isCrypt: up, bayRef: '#' + NS + R.art, bay: 'position:absolute;top:0;left:' + (R.svg + bay) + 'px', paperF: 'url(#' + NS + R.paper + ')', archF: 'url(#' + NS + R.arch + ')', floorF: R.floor === 'none' ? 'none' : 'url(#' + NS + R.floor + ')',
     glassN: R.glassN, glass: 'position:absolute;padding:0;border:0;background:none;touch-action:none;cursor:' + (far ? 'zoom-in' : 'pointer') + ';' + R.glass.replace('LEFT', R.glassX + bay),
     rose: 'position:absolute;padding:0;border:0;background:none;touch-action:none;border-radius:50%;cursor:' + (far ? 'zoom-in' : 'pointer') + ';left:' + (880 + bay) + 'px;top:152px;width:280px;height:280px', ring: () => { if (c.skip || c.moved) { c.skip = false; return; } if (!far) Haunt.say(c, 'bell'); },
-    door: { go: () => { if (c.skip || c.moved) { c.skip = c.moved = false; return; } go(); }, aria: 'Go ' + (up ? 'up to the Library' : 'down to the Crypt'), sign: O.n, ref: '#' + NS + (up ? 'stairup' : 'stairdown'), style: 'position:absolute;top:0;left:' + x + 'px;width:' + DOOR + 'px;height:848px;padding:0;border:0;background:none;cursor:pointer;touch-action:none;color:#d9c7a0' },
+    doors: [{ go: () => { if (c.skip || c.moved) { c.skip = c.moved = false; return; } go(); }, aria: 'Go ' + (up ? 'up to the Library' : 'down to the Crypt'), sign: O.n, ref: '#' + NS + (up ? 'stairup' : 'stairdown'), style: 'position:absolute;top:0;left:' + x + 'px;width:' + DOOR + 'px;height:848px;padding:0;border:0;background:none;cursor:pointer;touch-action:none;color:#d9c7a0' }],
+    inRoom: true, inHall: false, burst: false, asking2: false, calls: [], answerS: 'margin:0;flex:1 1 150px;min-width:0;font-size:16px;line-height:1.2;font-weight:700',
     doorTag: 'position:absolute;pointer-events:none;display:flex;flex-direction:column;align-items:center;white-space:nowrap;color:#e4dac6;transform:translateX(-50%);left:' + ((x + DOOR / 2) * v.z + v.tx) + 'px;top:' + ((up ? 96 : 96) * v.z + v.ty - 58) + 'px',
-    doorNote: q ? (hits ? hits + ' there' : 'none there') : things + ' things', doorNoteS: 'font-size:17px;font-weight:700;color:' + (hits ? '#f0c987' : '#c4b89f'),
+    doorN: O.n, doorNote: q ? (hits ? hits + ' there' : 'none there') : things + ' things', doorNoteS: 'font-size:17px;font-weight:700;color:' + (hits ? '#f0c987' : '#c4b89f'),
     ceil: 'position:absolute;left:-900px;top:-2600px;width:' + (W + 1800) + 'px;height:' + (2600 + CEIL) + 'px;box-sizing:border-box;pointer-events:none;' + R.ceil,
     ground: 'position:absolute;left:-900px;top:790px;width:' + (W + 1800) + 'px;height:900px;box-sizing:border-box;overflow:hidden;background:' + R.ground,
     rug: up ? 'display:none' : 'position:absolute;left:260px;top:880px;width:' + (W - 520) + 'px;height:150px;box-sizing:border-box;background:#3a1719;border:7px solid #6b4a33;outline:5px solid #24100f;transform:perspective(900px) rotateX(38deg)',

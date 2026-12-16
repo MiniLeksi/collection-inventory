@@ -28,6 +28,8 @@ These need your devices or your ears. The steps for each are in [how-to/install.
 
 Nothing. The currency setting was dropped by the owner: prices stay in euros (decision 64).
 
+In the design but not built: the keys `/` (go to search) and `N` (add an item). What works: [reference/keyboard-shortcuts.md](reference/keyboard-shortcuts.md).
+
 ## Rough edges (known, small)
 
 - **Typed on both devices before the first sync:** an item entered on the laptop and on the iPhone before they are connected shows twice. Delete the extra once (decision 62).

@@ -51,7 +51,7 @@ const escape = (c) => {
   else if (s.lk) c.setState({ lk: '', say: '', undo: false });
   else if (c.open()) c.setState({ sel: '', decor: false, pick: [], picking: false, say: '', undo: false });
   else if (s.tray) c.setState({ tray: false });
-  else if (s.q) c.setState({ q: '', hs: [] });
+  else if (s.q) s.hall ? call(c, '') : c.setState({ q: '', hs: [] });
   else return false;
   return true;
 };
@@ -63,7 +63,12 @@ const onKey = (c, e) => {
   if (e.key === 'Escape') { if (escape(c)) done(); return; }
   if (e.key === 'Enter' && t.dataset && t.dataset.find) { done(); hop(c); return; }
   if (typing || c.state.ask || c.d) return;
-  if (ctrl) { if (!e.shiftKey && e.key.toLowerCase() === 'z' && c.past.length) { done(); c.back1(); } return; }
+  if (ctrl) {
+    const k = e.key.toLowerCase(), again = k === 'y' || (k === 'z' && e.shiftKey);
+    if (again || k === 'z') { done(); if (again) c.forth1(); else c.back1(); }
+    return;
+  }
+  if (c.state.hall) return; // nothing to change in there
   if (e.key === 'Delete' || e.key === 'Backspace') { done(); takeAway(c); return; }
   const a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (a && kind !== 'range' && tag !== 'SELECT') { done(); arrow(c, a[0], a[1], e); }

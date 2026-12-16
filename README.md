@@ -22,6 +22,15 @@ Open http://localhost:5173 in your browser.
 
 To run the automated tests: `npm test` (unit tests) or `npm run check:all` (everything, including the browser tests). All commands are listed in [docs/standards/development.md](docs/standards/development.md).
 
+## Keyboard shortcuts
+
+| Key | What it does |
+|---|---|
+| `Ctrl` `+` / `Ctrl` `-` / `Ctrl` `0` | Bigger, smaller, normal size |
+| `Esc` | Closes the open panel |
+
+The room prototype has more, such as `Ctrl` `Z` and `Ctrl` `Y` for undo and redo. All of them: [docs/reference/keyboard-shortcuts.md](docs/reference/keyboard-shortcuts.md).
+
 ## Where things are explained
 
 - What the app does: [docs/spec.md](docs/spec.md). How it looks: [docs/design.md](docs/design.md)

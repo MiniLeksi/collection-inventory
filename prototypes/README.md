@@ -64,9 +64,9 @@ Round 3's shelf, taken further after feedback from Stefan: a dark gothic room wh
 
 | Direction | Files | What you can do |
 |---|---|---|
-| J. Gothic room | `Main.dc.html` (laptop, starts in the Library), `Crypt.dc.html` (the same page, starts in the Crypt), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other. The iPhone is only a list and a search: "Do I have this?" |
+| J. Gothic room | `Main.dc.html` (laptop, starts in the Library), `Crypt.dc.html` and `Summoning.dc.html` (the same page, starts in that room), `Phone.dc.html` (iPhone) | Put books, CDs, figures, candles, skulls, ravens and roses anywhere: upright, flat, leaning, upside down or cover out, on shelves, the floor, a chest or on top of each other. The iPhone is only a list and a search: "Do I have this?" |
 
-There are two rooms: the **Library** for books and CDs, and the **Crypt** for action figures and Funko Pops. A gate at the end of the wall leads from one to the other.
+There are three rooms: the **Library** for books and CDs, the **Crypt** for action figures and Funko Pops, and **Summoning**, where you only search. A gate at the end of the wall leads from the Library to the Crypt and back; the names at the top lead everywhere.
 
 The rules it follows:
 
@@ -83,14 +83,17 @@ The rules it follows:
 - **Bookcases stop at the ceiling.** When there is no room above one for its name, the name goes beside it.
 - **The wall.** Posters hang where the wall is free. Cobwebs and the spider need something to hold on to: the side of a bookcase, the underside of a shelf or the sill, or the ceiling. They follow it when it moves. Dropped on bare wall, they go back.
 - **Stickers** go on a book, a jar, a poster, the chest, a shelf, a bookcase or the wall. They have a size in cm, shrink to fit, never hang over an edge, and lie down or turn with the thing they are on. On a book a sticker belongs to the spine or the cover, and you see it only when that side shows.
-- **Your own pictures** can be a poster or a sticker. In this prototype they last until the page closes; the real app keeps them (decision 73).
+- **Your own pictures** can be a poster or a sticker. They are saved like everything else, as long as the browser has room (about 5 MB); if not, the app says so. The real app has far more room (decision 73).
+- **Everything is saved by itself**, in your browser, a moment after each change. The last 100 edits are saved too: Undo and Redo (the two arrows at the top, or Ctrl+Z and Ctrl+Y) still work after you close the page. "Start over" under Decorate puts both rooms back as they were at the beginning, and can be undone. Another browser or computer has its own copy.
+- **Summoning is empty every time you open it.** Type a name and everything of that name, from both rooms and the box, appears on one bookcase: books by volume, then figures and Pops. What you miss has a dim place. Click something to see where it really stands and to go there. Nothing in this room can be moved, and nothing is saved.
+- **Buttons show what you get.** Everything you can add has its picture on the button, with the name below.
 - **Two rooms, one collection.** The search, the unpacking box and undo work across both. While you search, the name of the other room shows how many matches are there; Enter takes you to them. Anything can be carried over.
 - **Figures change pose** by changing to another real photo, and only if it fits in the spot. A Pop can be in its box or out of it. Boxed Pops can be stacked; nothing stands on a loose figure.
 - **Places for what you still want.** A wanted figure can stand there as a dark silhouette. It is not counted as yours. "Found it" lights it up.
 - **Furniture** can be wood, glass (with a light inside), stone or a coffin. A coffin has shorter shelves at the top and the foot, so it is refused when something would stick out. A plinth holds one big piece.
 - **A photo of your own figure** loses a plain background by itself. A busy background stays.
 - **The box takes everything**: drag it in, press Delete, or use the button. It keeps its size and picture. Close the box with its Close button, with Esc, or by clicking the box again.
-- **Keys.** Delete puts the selected thing in the box (a book asks first), arrows move it (Shift for tiny steps), Ctrl+Z undoes, Esc closes. They do nothing while you type.
+- **Keys.** Delete puts the selected thing in the box (a book asks first), arrows move it (Shift for tiny steps), Ctrl+Z and Ctrl+Y undo and redo, Esc closes. They do nothing while you type. All of them: [keyboard shortcuts](../docs/reference/keyboard-shortcuts.md).
 - **The haunting**: bats, smoke, dust, someone at the window, and sounds. Each has a switch under Decorate, and the bat button turns all of it off. Browsers allow sound only after the first click or key.
 - **Covers and spines.** A book that shows its front shows its real cover. Spines are drawn from a template with the name and volume, because no public source of real spines was found; you can use your own photo of a spine instead.
 
@@ -102,7 +105,7 @@ The two wall pictures are `poster` and `him`. `poster` is Stefan's own picture, 
 
 The pictures of figures and Pops (`f1`, `f2`, `p1`, `b1`) belong to their makers: Max Factory, Good Smile Company and Funko. `sprites.json` says where each one lies on its sheet. They came from Good Smile's product pages, hobbyDB, Cardboard Connection and pops.today.
 
-**This is a sketch, not the start of the app.** The canvas needs a single script, so `gen-room.py` joins the `.js` files into one. Do not copy them into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs`, `unit-extras.mjs` and `unit-rooms.mjs` become its tests.
+**This is a sketch, not the start of the app.** The canvas needs a single script, so `gen-room.py` joins the `.js` files into one. Do not copy them into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs`, `unit-extras.mjs`, `unit-rooms.mjs` and `unit-save.mjs` become its tests.
 
 | File | What is in it |
 |---|---|
@@ -110,16 +113,20 @@ The pictures of figures and Pops (`f1`, `f2`, `p1`, `b1`) belong to their makers
 | `walls.js`, `webs.js`, `stickers.js` | Posters, cobwebs and the spider, stickers |
 | `box.js`, `keys.js`, `haunt.js` | The unpacking box, the keyboard, the haunting and its sounds |
 | `rooms.js`, `crypt.js` | The two rooms and the door; how the Crypt is furnished at the start |
+| `summon.js` | The third room: what appears, in which order, on which bookcase |
+| `save.js` | Undo, redo and saving |
+| `buttons.js` | The pictures on the buttons |
 | `figures.js`, `sprites.json` | Figures and Pops, their poses, your own photos |
 | `furniture.js` | Wood, glass, stone, coffin, plinth |
 | `pictures/` | The sheets: one per series (`sp` holds the spines' artwork), `f1` and `f2` figures, `p1` Pops, `b1` their boxes, `him` and `poster` the two wall posters |
 | `room.py`, `gothic.py`, `crypt.py` | Drawings |
-| `gen-room.py` | Layout; builds the three boards |
+| `gen-room.py` | Layout; builds the four boards |
 
 To change it: edit one of these, then run `python3 gen-room.py . cover-urls.json` in `round-4/`.
 
 How it was checked:
 
+- `node unit-save.mjs`: 95 random edits undone and redone one by one, before and after opening the page again, each compared with how the rooms really were; broken, full, forbidden and outdated saved data; own pictures. For the third room: 46 searches at three window sizes from both rooms. Exactly what was found is shown, books by volume, nothing floats, covers or sticks out, and afterwards both rooms, the box and the history are the same as before. In Brave: a book dragged, the page reloaded, undone and redone.
 - `node unit-rooms.mjs`: both rooms, poses, kept places, search, the door, furniture, own photos, then 5,000 random steps (1,500 by default). Nothing lost, doubled, floating, covered, tipped, or sticking out of the coffin, which is measured on the outline that is drawn. Four rules were broken on purpose: three were caught; the fourth, a wider overhang, changed nothing the test could see in 1,500 steps.
 - `node unit-extras.mjs`: cobwebs, stickers, the box and the keyboard, then 8,000 random steps (2,000 by default). Nothing lost or doubled, no web without hold, no sticker over an edge. Two rules were broken on purpose, and the test failed both times. It also found a bug: a wall shelf was checked at its old place, so a raven on it could end up in front of a poster. Fixed. `check.mjs` holds the measuring that both tests share.
 - `node unit.mjs`: 3,000 random moves and 1,500 mouse drops. Nothing covered, floated, or moved on its own. Sizes, numerals, colours, piles across several books and small steps are tested too. So is the carpentry: 3,000 random changes to bookcases, shelves and dividers, mixed with normal moves, and measured against the wood as it is drawn.

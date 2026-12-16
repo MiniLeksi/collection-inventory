@@ -36,11 +36,21 @@
    "title": "Laptop, the Crypt",
    "expand": "fill",
    "is_interactive": true
+  },
+  "Summoning.dc.html": {
+   "x": 0,
+   "y": 1936,
+   "w": 1280,
+   "h": 848,
+   "title": "Laptop, the Summoning room",
+   "expand": "fill",
+   "is_interactive": true
   }
  },
  "order": [
   "Main.dc.html",
   "Crypt.dc.html",
+  "Summoning.dc.html",
   "Phone.dc.html"
  ],
  "notes": {},

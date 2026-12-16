@@ -253,8 +253,8 @@ const hangView = (c, far) => {
       l: step(-6, 0), r: step(6, 0), u: step(0, -6), d: step(0, 6), gone: () => keepHang(c, sel),
     };
   }
-  const btn = (k) => ({ n: HANG[k].n, go: () => hangNew(c, k) }), all = Object.keys(HANG).filter((k) => k !== 'mine');
-  return { hangs, hg, isHang: !!sel, flats: flatView(c), hangBtns: all.filter((k) => !HANG[k].stick).map(btn), stickBtns: all.filter((k) => HANG[k].stick).map(btn), ownStick: () => ownSticker(c) };
+  const btn = (k) => ({ n: HANG[k].n, ...hangPic(c, k), go: () => hangNew(c, k) }), all = Object.keys(HANG).filter((k) => k !== 'mine');
+  return { hangs, hg, isHang: !!sel, flats: flatView(c), hangBtns: s.decor ? all.filter((k) => !HANG[k].stick).map(btn) : [], stickBtns: s.decor ? all.filter((k) => HANG[k].stick).map(btn) : [], ownStick: () => ownSticker(c) };
 };
 
 // The name of a bookcase in the whole-wall view: above it, or beside it when it stands against the ceiling

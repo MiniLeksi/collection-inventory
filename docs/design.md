@@ -81,7 +81,7 @@ The effects are inspired by spotify-theme-studio:
 ## 7. Accessibility
 
 - Every action works by keyboard, with a visible focus ring (`--c-focus`).
-- Shortcuts: `/` focuses search, `N` adds an item, `Esc` closes panels, and `Ctrl +` / `Ctrl −` zoom.
+- Shortcuts: `/` focuses search, `N` adds an item (these two are not built yet), `Esc` closes panels, and `Ctrl +` / `Ctrl −` zoom. What works today: [reference/keyboard-shortcuts.md](reference/keyboard-shortcuts.md).
 - Labels on every input. Images have alt text (the item's name).
 - Touch targets are ≥ 44 px, and nothing relies on color alone (badges have text too).
 
