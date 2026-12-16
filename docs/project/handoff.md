@@ -27,6 +27,10 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | What comes next | [The implementation plan](implementation-plan.md): setup, then packages P0 to P14, each with its model. **Next: P0 (guard rails)**, then P1 (Find a picture) and P2 (the phone) |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
+### In progress
+
+Nothing is half-done (2026-12-17). A session that cannot finish its package writes here what is left, what it tried, and where it stopped, then removes it again when the package is done.
+
 ## 4. Read in this order
 
 1. [CLAUDE.md](../../CLAUDE.md): the router and the working rules.
