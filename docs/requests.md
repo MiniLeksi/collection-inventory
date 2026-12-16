@@ -51,6 +51,6 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 47 | 2026-12-16 | From Stefan: A real HIM poster, picture to be provided by Stefan in Downloads | done: made from a free photo (credit in prototypes/README.md); Stefan allowed poster.png on the public canvas too | Round 4, fourth version |
 | 48 | 2026-12-16 | From Stefan: Coworkers need the cover pictures without them being public | open question: a private repo? (base64 hides nothing) | Round 4, fourth version |
 | 49 | 2026-12-16 | From Stefan: people can upload their own pictures (posters, stickers), and in the real app both the built-in and the uploaded pictures stay saved | done in the prototype (kept until the page closes); decision 73 and the spec hold the rule for the real app | Round 4, fourth version |
-| 50 | 2026-12-16 | From Stefan: a second room, next to the Library, for action figures and Funko Pops. They have pictures too | built and tested; putting the figure pictures on the canvas is still to do | Round 4, second room; decision 74 |
+| 50 | 2026-12-16 | From Stefan: a second room, next to the Library, for action figures and Funko Pops. They have pictures too | done: built, tested and on the canvas with the pictures | Round 4, second room; decision 74 |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |
