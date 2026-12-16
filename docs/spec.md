@@ -64,6 +64,9 @@ The iPhone is for looking, mainly in a shop. It shows what is on the laptop, thr
 | P5 | One item | When I tap a row, then I see a big picture (case and disc for a CD), every detail, where it stands at home and its status. Nothing on it can be changed |
 | P6 | Look | When I pick another theme, text size or picture size, then the whole phone changes at once and keeps it next time. The laptop does not change |
 | P7 | Sync | When I change something on the laptop (for example my own photo of a CD), then the phone shows it after the next sync, without me doing anything |
+| P8 | Page search | Given the CDs page, when I type "him" in its own search, then I see only HIM's CDs, never a book or a figure. The Books and Figures pages each have their own |
+| P9 | What Search looks in | Given Search, then Manga, Figures and Funko Pops are on at first. When I switch Books on, then books are searched too, and the phone keeps it. When I search "him" with CDs off, then it says there is something like it in CDs, never "Not in your list" |
+| P10 | Filter | Given the CDs page, when I tap Filter and then HIM, then I see only HIM's CDs, with how many I have. When I type "juj" in the Books filter, then only Jujutsu Kaisen is left to tap, and tapping it shows its 12 volumes. When I open a manga and tap "All of Jujutsu Kaisen", then I see the whole series. Tapping the chip removes the filter |
 
 ## 4. Tech (details in ADRs 0004 to 0006)
 

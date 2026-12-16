@@ -67,6 +67,59 @@ assert.equal(v.big, 'You have 10 of 12'); assert(v.asked2 && v.vols && v.chips.l
 assert.deepEqual(v.groups.map((g) => g.n), ['Books and manga', 'Figures and Pops'], 'manga and figures together');
 c.find('zzz'); v = c.renderVals(); assert(v.findNone && v.big === 'Not in your list'); v.clear(); v = c.renderVals(); assert(v.findHint);
 
+// Search looks only where you choose (request 80): at first manga, figures and Funko Pops
+v = c.renderVals(); assert.deepEqual(v.cats.filter((o) => o.on === 'true').map((o) => o.n), ['Manga', 'Figures', 'Funko Pops']);
+c.find('him'); v = c.renderVals();
+assert(v.big === 'Not in Manga, Figures and Funko Pops' && /something like it in CDs/.test(v.line) && v.offOn && !v.no && !v.findNone, 'never a false “not in your list”');
+v.offGo(); v = c.renderVals(); assert(v.groups.some((g) => g.n === 'CDs') && v.cats.find((o) => o.n === 'CDs').on === 'true', 'one tap searches CDs too');
+c.find('bram stoker'); v = c.renderVals(); assert(v.offOn && v.offT === 'Search Books too');
+v.cats.find((o) => o.n === 'Books').go(); v = c.renderVals(); assert.equal(v.big, 'You have it');
+c.find('jujutsu'); for (const n of ['Books', 'CDs', 'Figures', 'Funko Pops']) c.renderVals().cats.find((o) => o.n === n).go();
+v = c.renderVals(); assert.deepEqual(v.cats.filter((o) => o.on === 'true').map((o) => o.n), ['Manga']); assert.deepEqual(v.groups.map((g) => g.n), ['Books and manga'], 'figures left out');
+assert(/More in Figures and Funko Pops/.test(v.line) && v.offOn && v.big === 'You have 10 of 12', v.line);
+v.cats.find((o) => o.n === 'Manga').go(); assert.deepEqual(c.renderVals().cats.filter((o) => o.on === 'true').map((o) => o.n), ['Manga'], 'the last one stays on');
+assert.deepEqual(JSON.parse(D['shelf-phone']).cats, ['manga'], 'kept on the phone');
+assert.deepEqual(mk(true).c.renderVals().cats.filter((o) => o.on === 'true').map((o) => o.n), ['Manga'], 'the same next time');
+for (const n of ['Figures', 'Funko Pops']) c.renderVals().cats.find((o) => o.n === n).go(); c.renderVals().clear();
+
+// each page has its own search, which looks only through that page (request 79)
+tab('CDs'); v = c.renderVals(); assert(v.pqAria === 'Search CDs only' && v.pqPh === 'Album or artist' && !v.pqOn);
+v.pqType({ target: { value: 'him' } }); v = c.renderVals();
+assert(v.pqOn && rows(v).length && rows(v).every((r) => IT[r.id].kind === 'CD' && IT[r.id].by === 'HIM'), 'only HIM CDs');
+assert(/^\d+ found · you have \d+$/.test(v.phL), v.phL);
+tab('Books'); v = c.renderVals(); assert(!v.pqOn && rows(v).length === live.filter((k) => kind(k) === 'books').length, 'the Books page has its own, empty search');
+v.pqType({ target: { value: 'jujutsu' } }); v = c.renderVals();
+assert.equal(rows(v).length, 12, 'only the 12 Jujutsu Kaisen volumes, no figures'); assert(rows(v).every((r) => kind(r.id) === 'books'));
+v.groups[0].go(); v = c.renderVals(); assert.equal(rows(v).length, 12, 'a found group does not fold away');
+seg(v.shows, 'Missing'); v = c.renderVals(); assert.deepEqual(rows(v).map((r) => IT[r.id].v), [7, 12], 'missing volumes only'); seg(v.shows, 'All');
+tab('Figures'); v = c.renderVals(); v.pqType({ target: { value: 'jujutsu' } }); v = c.renderVals();
+assert(rows(v).length && rows(v).every((r) => kind(r.id) === 'figs'), 'the figures of it');
+v.pqType({ target: { value: 'qqqqzz' } }); v = c.renderVals(); assert(v.listEmpty && /Search: it covers every page/.test(v.listEmptyT) && v.phL === 'Nothing found on this page');
+v.pqClear(); v = c.renderVals(); assert(!v.pqOn && !v.listEmpty);
+tab('CDs'); assert(c.renderVals().pqOn, 'each page keeps its own words while you switch');
+c.renderVals().pqClear(); assert(!D['shelf-phone'] || !/him/.test(D['shelf-phone']), 'the words are not kept on the phone');
+
+// Filter (request 82): tap an artist, album, manga series or anime; type to narrow the choices
+tab('CDs'); v = c.renderVals(); v.filtGo(); v = c.renderVals();
+assert(v.sheetFilt && v.filts.map((f) => f.n).join() === 'Artists,Albums', 'CDs: by artist or album');
+const him = v.filts[0].items.find((o) => o.n === 'HIM'); assert(him && /^\d+ of \d+$/.test(him.count)); him.go(); v = c.renderVals();
+assert(!v.sheetOn && v.filtOn && v.filtT === 'HIM' && rows(v).length && rows(v).every((r) => IT[r.id].by === 'HIM'), 'only HIM');
+assert(/^\d+ · you have \d+/.test(v.phL) && +v.phL.split(' ')[0] === rows(v).length, v.phL);
+v.filtGo(); v = c.renderVals(); v.pfqType({ target: { value: 'join' } }); v = c.renderVals();
+assert.deepEqual(v.filts[1].items.map((o) => o.n), ['Join Me'], 'typing narrows the albums'); assert(!v.filts[0].items.length && v.filts[0].none);
+v.filts[1].items[0].go(); v = c.renderVals(); assert.equal(rows(v).length, 1, 'one album'); v.filtEnd(); v = c.renderVals(); assert(!v.filtOn && rows(v).length === live.filter((k) => kind(k) === 'cds').length);
+tab('Books'); v = c.renderVals(); v.filtGo(); v = c.renderVals(); assert.deepEqual(v.filts.map((f) => f.n), ['Manga series']);
+assert(v.filts[0].items.length > 5 && v.filts[0].items.every((o) => o.n && / of /.test(o.count)), 'every series with its count'); v.pfqType({ target: { value: 'juj' } }); v = c.renderVals();
+assert.deepEqual(v.filts[0].items.map((o) => o.n), ['Jujutsu Kaisen']); assert.equal(v.filts[0].items[0].count, '10 of 12'); v.filts[0].items[0].go(); v = c.renderVals();
+assert(rows(v).length === 12 && rows(v).every((r) => IT[r.id].s === IT.jjk1.s), 'all of Jujutsu Kaisen, no figures');
+seg(v.shows, 'Missing'); v = c.renderVals(); assert.deepEqual(rows(v).map((r) => IT[r.id].v), [7, 12]); seg(v.shows, 'All'); c.renderVals().filtEnd();
+// from an item: "All by …" / "All of …"
+tab('CDs'); v = c.renderVals(); const cd = rows(v).find((r) => IT[r.id].by === 'Kate Bush'); { cd.go(); v = c.renderVals(); assert(v.pSee && /^All by /.test(v.pSeeT)); v.pSeeGo(); v = c.renderVals();
+  assert(v.isList && v.phT === 'CDs' && v.filtOn && !v.pItem && rows(v).length === 1 && v.filtT === 'Kate Bush', 'jumps to the CDs of that artist'); v.filtEnd(); }
+tab('Books'); v = c.renderVals(); rows(v).find((r) => r.id === 'jjk1').go(); v = c.renderVals(); assert.equal(v.pSeeT, 'All of Jujutsu Kaisen'); v.pSeeGo(); v = c.renderVals(); assert.equal(rows(v).length, 12); v.filtEnd();
+v = c.renderVals(); const single = rows(v).find((r) => IT[r.id].kind === 'Book'); single.go(); assert(!c.renderVals().pSee, 'a single book has no series to show'); c.renderVals().pClose();
+tab('Figures'); v = c.renderVals(); v.filtGo(); v = c.renderVals(); assert.deepEqual(v.filts.map((f) => f.n), ['Anime or manga']); v.sheetEnd(); c.renderVals().pqType({ target: { value: '' } }); c.find(''); c.state.pf = {};
+
 // the look: on at once, kept on this phone, never in the room's save
 v.lookGo(); v = c.renderVals(); assert(v.sheetLook && v.themes.length === 3 && v.sizes.length === 3 && v.pics.length === 3);
 v.themes.find((t) => t.n === 'Candle').go(); v = c.renderVals(); assert(/background:#140e09/.test(v.phPage), 'theme');
@@ -86,4 +139,7 @@ p2 = mk(true).c; p2.renderVals(); p2.state.pl = { ...p2.state.pl, tab: 'cds' }; 
 assert(/MINE/.test(rows(v).find((r) => r.id === 'h24').pcS), 'the phone shows the photo made on the laptop');
 console.log('the phone: opens on Search; Books, CDs and Figures each show their own things once, with picture, details and Have or Missing;');
 console.log('  Show, Group and Sort work and are kept; volumes stay in order; one item shows everything and changes nothing;');
+console.log('  Search looks only in the kinds you pick, and says so when the rest has a match;');
+console.log('  each page has its own search that stays on that page;');
+console.log('  Filter picks one artist, album, manga series or anime, by tapping or typing, and an item jumps to all of its kind;');
 console.log('  the look changes at once and stays on the phone; a photo added on the laptop shows on the phone');

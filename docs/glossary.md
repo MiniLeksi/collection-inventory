@@ -41,6 +41,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Put away | Prototype only: what happens to a decoration you take off. It is gone; Decorate brings a new one. Things from the collection go in the unpacking box instead |
 | Order list | Prototype only: in the Choir, all CDs in wheel order in one column, to drag up or down. The wheel follows |
 | Preview card | Prototype only: the card above the unpacking box that shows the one thing you clicked in it, with buttons to move it one place |
+| Filter (phone) | Prototype only: on a phone page, show only one artist, album, manga series or anime. Shown as a chip under the title; tap the chip to remove it. |
 | Look (phone) | Prototype only: the phone's own theme (Crypt, Candle or Moonlight), text size and picture size. Kept on that phone; never synced. |
 | Summoning | Prototype only: the third room. It is empty every time you open it. Type a name and everything of that name appears on one bookcase; nothing in it is saved or moved |
 | Edit | Prototype only: one change you can undo and redo. Dragging a slider counts as one |

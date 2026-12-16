@@ -12,7 +12,7 @@ const e=bad();if(e.length){console.log('FAIL at',t,ids,b.id,e.slice(0,5));proces
 console.log('poses',JSON.stringify(poses),'straightened',straight,'carried on top',carried);console.log(process.argv[2]||3000,'random moves ok: moved',moved,'refused',refused);
 for(const q of ['jujutsu kaizen','friren 5','piranessi','fullmetal','attack titan 12','haunting hill','zzz','monster 5']){c.find(q);clearTimeout(c.t);c.travel(q,c.state.hs);const v=c.renderVals();console.log(q,'=>',v.answer,c.state.far?'[whole wall]':'[close]',c.state.sel)}
 const t0=performance.now();for(let i=0;i<50;i++)c.renderVals();console.log('renderVals ms',((performance.now()-t0)/50).toFixed(1));
-const ph=mk(true).c;for(const [q,w] of [['friren 2','You have it'],['jjk 7','You don’t have it'],['monster 5','You don’t have it'],['jujutsu','You have 10 of 12'],['berserk','You have 13 of 14'],['dracula','2 matches'],['bram stoker','You have it'],['zzz','Not in your list']]){ph.find(q);const v=ph.renderVals();console.log('phone',q,'=>',v.what,'|',v.big,'|',v.line);assert.equal(v.big,w);assert(v.phone&&!v.things,'no room on the phone')}
+const ph=mk(true).c;ph.renderVals();ph.state.pl.cats=['manga','book','cd','fig','pop'];for(const [q,w] of [['friren 2','You have it'],['jjk 7','You don’t have it'],['monster 5','You don’t have it'],['jujutsu','You have 10 of 12'],['berserk','You have 13 of 14'],['dracula','2 matches'],['bram stoker','You have it'],['zzz','Not in your list']]){ph.find(q);const v=ph.renderVals();console.log('phone',q,'=>',v.what,'|',v.big,'|',v.line);assert.equal(v.big,w);assert(v.phone&&!v.things,'no room on the phone')}
 // the phone's pages, groups and look are tested in unit-phone.mjs
 
 // the case from the screenshot: lift the lower book, put it back, five times
