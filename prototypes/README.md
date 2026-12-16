@@ -78,16 +78,34 @@ The rules it follows:
 - **About 20 books per shelf, no pages.** You walk along the wall, or search (typing mistakes are fine).
 - **Your own sizes and colours.** For a book: thickness, height, colour, text colour, the words and the number. For an object: size, always in proportion. A size that would cover something, not fit under the shelf above, or tip over stops at the nearest one that works.
 - **Numbers are 1, 2, 3 by default.** A checkbox switches every volume of that series, and only that series, to I, II, III.
+- **Bookcases stop at the ceiling.** When there is no room above one for its name, the name goes beside it.
+- **The wall.** Posters hang where the wall is free. Cobwebs and the spider need something to hold on to: the side of a bookcase, the underside of a shelf or the sill, or the ceiling. They follow it when it moves. Dropped on bare wall, they go back.
+- **Stickers** go on a book, a jar, a poster, the chest, a shelf, a bookcase or the wall. They have a size in cm, shrink to fit, never hang over an edge, and lie down or turn with the thing they are on. On a book a sticker belongs to the spine or the cover, and you see it only when that side shows.
+- **Your own pictures** can be a poster or a sticker. In this prototype they last until the page closes; the real app keeps them (decision 73).
+- **The box takes everything**: drag it in, press Delete, or use the button. It keeps its size and picture. Close the box with its Close button, with Esc, or by clicking the box again.
+- **Keys.** Delete puts the selected thing in the box (a book asks first), arrows move it (Shift for tiny steps), Ctrl+Z undoes, Esc closes. They do nothing while you type.
+- **The haunting**: bats, smoke, dust, someone at the window, and sounds. Each has a switch under Decorate, and the bat button turns all of it off. Browsers allow sound only after the first click or key.
 - **Covers and spines.** A book that shows its front shows its real cover. Spines are drawn from a template with the name and volume, because no public source of real spines was found; you can use your own photo of a spine instead.
 
 The cover pictures belong to their publishers, so they are **not** in this repo. On the canvas they are uploaded files (`cover-urls.json`); without them the drawn covers show. They came from MangaDex, Open Library, Penguin Random House and the Cover Art Archive. `sheets.py` packs a folder of covers into the sheets.
 
-**This is a sketch, not the start of the app.** `logic.js` is one dense file because the canvas needs a single script. Do not copy it into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs` become its tests.
+The two wall pictures, `poster` and `him`, are not in this repo either, and not on the canvas yet. Without them the frames show drawings. Anyone with the canvas link can see what is uploaded there. The HIM poster was made from "HIM Brasil 2014 5.jpg" by Will Mumu Silva, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), recoloured and cropped ([source](https://commons.wikimedia.org/wiki/File:HIM_Brasil_2014_5.jpg)), with the public-domain logo "Heartagram HIM logo.svg" by Ville Valo. The app shows the credit next to the poster.
 
-To change it: edit `logic.js` (behaviour), `room.py` (drawings) or `gen-room.py` (layout), then run `python3 gen-room.py . cover-urls.json` in `round-4/`.
+**This is a sketch, not the start of the app.** The canvas needs a single script, so `gen-room.py` joins the `.js` files into one. Do not copy them into `src/`. The desktop app gets these rules as small TypeScript modules (physics, bookcases, dragging, drawing, panels), and the checks in `unit.mjs` and `unit-extras.mjs` become its tests.
+
+| File | What is in it |
+|---|---|
+| `logic.js` | The room: books, physics, bookcases, dragging |
+| `walls.js`, `webs.js`, `stickers.js` | Posters, cobwebs and the spider, stickers |
+| `box.js`, `keys.js`, `haunt.js` | The unpacking box, the keyboard, the haunting and its sounds |
+| `room.py`, `gothic.py` | Drawings |
+| `gen-room.py` | Layout; builds both boards |
+
+To change it: edit one of these, then run `python3 gen-room.py . cover-urls.json` in `round-4/`.
 
 How it was checked:
 
+- `node unit-extras.mjs`: cobwebs, stickers, the box and the keyboard, then 8,000 random steps (2,000 by default). Nothing lost or doubled, no web without hold, no sticker over an edge. Two rules were broken on purpose, and the test failed both times. It also found a bug: a wall shelf was checked at its old place, so a raven on it could end up in front of a poster. Fixed. `check.mjs` holds the measuring that both tests share.
 - `node unit.mjs`: 3,000 random moves and 1,500 mouse drops. Nothing covered, floated, or moved on its own. Sizes, numerals, colours, piles across several books and small steps are tested too. So is the carpentry: 3,000 random changes to bookcases, shelves and dividers, mixed with normal moves, and measured against the wood as it is drawn.
 - `bench.js` measures frames per second, `stress.py` makes rooms of 500, 1,000 and 2,000 books. On one Linux computer, in Brave, in frames per second (60 is the most it can show):
 
@@ -101,6 +119,6 @@ How it was checked:
   Before this work, looking around ran at 27 and dragging at 29 with 195 books. The pictures were not the cause: the whole wall was worked out again on every mouse move. Now only the moving part changes.
 - `touch.js` on a phone-sized screen: the search answers, the series list and the missing list. No room is loaded there.
 
-The rooms of 500 to 2,000 books were measured before piles across several books and the smooth dragging were added; only the 195-book room was measured again. After bookcases became resizable, frames per second were not measured again. One step of the width or height slider takes about 20 ms, also with 2,000 books.
+The rooms of 500 to 2,000 books were measured before piles across several books and the smooth dragging were added; only the 195-book room was measured again. After bookcases became resizable, frames per second were not measured again. In the fourth version one step of dragging takes 0.7 ms of work (3 ms at worst) and letting go about 18 ms, with 195 books. One step of the width or height slider takes about 20 ms, also with 2,000 books.
 
-Not checked: a real iPhone.
+Not checked: a real iPhone, how the sounds sound (only that they play), and picking an upload through the real file window (the upload itself was tested with pictures made in the page).

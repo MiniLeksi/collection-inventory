@@ -40,15 +40,16 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 36 | 2026-12-16 | From Stefan: a better-looking shelf, dark and gothic, English only, arranged freely like your own room, with real covers, your own sizes and colours, and no lag | waiting for the owner | Round 4: a gothic room (decision 70) |
 | 37 | 2026-12-16 | From Stefan: lay a pile across several standing books, move things smoothly and in small steps, and keep the iPhone to a list and a search for use in a shop | waiting for the owner | Round 4, second version (decision 71) |
 | 38 | 2026-12-16 | From Stefan: resize bookcases, add rows, split one or several rows with wood, and change the thickness and length of the wood | waiting for the owner | Round 4, third version (decision 72) |
-| 39 | 2026-12-16 | From Stefan: Bookcases must stop at the ceiling; a name with no room above moves beside the bookcase | built, not published | Round 4, fourth version |
-| 40 | 2026-12-16 | From Stefan: More gothic decorations: cobwebs, jars with eyes, a head and a brain, posters (HIM, own pictures) | built, not published | Round 4, fourth version |
-| 41 | 2026-12-16 | From Stefan: Bats, smoke, dust, someone knocking at the window, spooky sounds, each with an off switch | built, not published | Round 4, fourth version |
-| 42 | 2026-12-16 | From Stefan: Cobwebs must hold on to something: a real corner, never bare wall or air | to do | Round 4, fourth version |
-| 43 | 2026-12-16 | From Stefan: Keyboard shortcuts: Delete removes the selected thing; a book asks first and goes in the box. Arrows move, Ctrl+Z undoes, Esc closes | to do | Round 4, fourth version |
-| 44 | 2026-12-16 | From Stefan: Own stickers: upload, resize, put on anything, physically and dimensionally realistic | to do | Round 4, fourth version |
-| 45 | 2026-12-16 | From Stefan: The unpacking box needs a Close button | to do | Round 4, fourth version |
-| 46 | 2026-12-16 | From Stefan: Everything can be dragged into the box, also posters, cobwebs, stickers and decorations | to do | Round 4, fourth version |
-| 47 | 2026-12-16 | From Stefan: A real HIM poster, picture to be provided by Stefan in Downloads | waiting for the picture | Round 4, fourth version |
+| 39 | 2026-12-16 | From Stefan: Bookcases must stop at the ceiling; a name with no room above moves beside the bookcase | done | Round 4, fourth version |
+| 40 | 2026-12-16 | From Stefan: More gothic decorations: cobwebs, jars with eyes, a head and a brain, posters (HIM, own pictures) | done (the HIM photo and poster.png are not on the canvas yet, see 47) | Round 4, fourth version |
+| 41 | 2026-12-16 | From Stefan: Bats, smoke, dust, someone knocking at the window, spooky sounds, each with an off switch | done | Round 4, fourth version |
+| 42 | 2026-12-16 | From Stefan: Cobwebs must hold on to something: a real corner, never bare wall or air | done | Round 4, fourth version |
+| 43 | 2026-12-16 | From Stefan: Keyboard shortcuts: Delete removes the selected thing; a book asks first and goes in the box. Arrows move, Ctrl+Z undoes, Esc closes | done | Round 4, fourth version |
+| 44 | 2026-12-16 | From Stefan: Own stickers: upload, resize, put on anything, physically and dimensionally realistic | done | Round 4, fourth version |
+| 45 | 2026-12-16 | From Stefan: The unpacking box needs a Close button | done | Round 4, fourth version |
+| 46 | 2026-12-16 | From Stefan: Everything can be dragged into the box, also posters, cobwebs, stickers and decorations | done | Round 4, fourth version |
+| 47 | 2026-12-16 | From Stefan: A real HIM poster, picture to be provided by Stefan in Downloads | picture made from a free photo (credit in prototypes/README.md), shown only in the local preview; the canvas shows a drawn one until the picture folder is shared | Round 4, fourth version |
 | 48 | 2026-12-16 | From Stefan: Coworkers need the cover pictures without them being public | open question: a private repo? (base64 hides nothing) | Round 4, fourth version |
+| 49 | 2026-12-16 | From Stefan: people can upload their own pictures (posters, stickers), and in the real app both the built-in and the uploaded pictures stay saved | done in the prototype (kept until the page closes); decision 73 and the spec hold the rule for the real app | Round 4, fourth version |
 | 12 | 2026-12-15 | Later idea: barcode scanning | later | Decision 7 |
 | 13 | 2026-12-15 | Later idea: Windows installer (.exe) wrapping the web app | later | ADR 0004 |

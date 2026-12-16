@@ -56,6 +56,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.
 - Each device keeps its own data in IndexedDB (Dexie.js).
 - Sync goes through the owner's Dropbox App Folder: per-device change files, per-field latest-wins merge, photos stored by hash.
+- Pictures for the room (posters, stickers) are of two kinds, and both stay saved: the built-in ones ship with the app, the uploaded ones are kept in IndexedDB and synced by hash like item photos. Putting a poster or sticker in the box never deletes its picture. Uploads are part of the export.
 - Fuzzy search is our own small, tested function.
 - Tests: Vitest, Testing Library, Playwright (desktop and phone sizes), and a fake Dropbox.
 
