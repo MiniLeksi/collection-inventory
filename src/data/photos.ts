@@ -3,7 +3,10 @@
 import type { CollectionDb, PhotoRow } from './db';
 
 /** A photo that can't be read (for example a HEIC file on Windows) or saved. The message is shown as-is. */
-export class PhotoError extends Error {}
+export class PhotoError extends Error {
+  // Named, so code that may not import this file (src/covers/) can still recognise it (decision 115).
+  override name = 'PhotoError';
+}
 
 const MAX_SIDE = 1600;
 const QUALITY = 0.85;
@@ -19,6 +22,14 @@ export async function savePhoto(db: CollectionDb, photo: { type: string; data: A
   const hash = await hashBytes(photo.data);
   if (!(await db.photos.get(hash))) await db.photos.put({ hash, type: photo.type, data: photo.data });
   return hash;
+}
+
+/**
+ * Saves a downloaded picture (Find a picture, spec C5) exactly like an own photo: shrunk, then stored once by its hash.
+ * Returns the hash. Throws a PhotoError if the browser cannot read it, or the database's error if storage is full.
+ */
+export function pictureSaver(db: CollectionDb): (picture: Blob) => Promise<string> {
+  return async (picture) => savePhoto(db, await shrinkImage(picture));
 }
 
 export async function loadPhoto(db: CollectionDb, hash: string): Promise<PhotoRow | undefined> {

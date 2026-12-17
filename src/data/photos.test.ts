@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CollectionDb } from './db';
-import { hashBytes, loadPhoto, savePhoto, shrinkImage } from './photos';
+import { hashBytes, loadPhoto, PhotoError, pictureSaver, savePhoto, shrinkImage } from './photos';
 
 let db: CollectionDb;
 beforeEach(() => {
@@ -35,5 +35,26 @@ describe('photos (F2, decision 34)', () => {
     const photo = await shrinkImage(new Blob([new Uint8Array([7, 8])], { type: 'image/png' }));
     expect(photo.type).toBe('image/png');
     expect([...new Uint8Array(photo.data)]).toEqual([7, 8]);
+  });
+});
+
+describe('pictureSaver: keeping a found picture (C5)', () => {
+  it('stores a downloaded picture like an own photo and returns its hash', async () => {
+    const hash = await pictureSaver(db)(new Blob([new Uint8Array([4, 5, 6])], { type: 'image/jpeg' }));
+    expect(hash).toBe(await hashBytes(bytes(4, 5, 6)));
+    expect((await loadPhoto(db, hash))?.type).toBe('image/jpeg');
+  });
+
+  it('stores the same picture once when it is picked twice', async () => {
+    const save = pictureSaver(db);
+    const picture = () => new Blob([new Uint8Array([1, 1, 2])], { type: 'image/png' });
+    expect(await save(picture())).toBe(await save(picture()));
+    expect(await db.photos.count()).toBe(1);
+  });
+});
+
+describe('PhotoError', () => {
+  it('names itself, so code that cannot import it can still recognise it', () => {
+    expect(new PhotoError('x').name).toBe('PhotoError');
   });
 });

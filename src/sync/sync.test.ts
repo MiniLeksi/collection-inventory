@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CollectionDb } from '../data/db';
 import { addItem, listItems, removeItem, updateItem } from '../data/itemsRepo';
-import { createManga, displayTitle } from '../domain/item';
+import { addFoundPhoto, createItem, createManga, displayTitle, emptyInput, inputFromItem, itemPatch } from '../domain/item';
 import { MemoryRemote } from './memoryRemote';
 import { syncOnce } from './sync';
 
@@ -117,3 +117,34 @@ describe('syncOnce', () => {
     expect(await titles(phone)).toEqual(['Jujutsu Kaisen, vol. 1']);
   });
 });
+
+describe('C5: the credit of a found picture syncs like any other detail', () => {
+  const foundCover = { hash: 'h-cover', credit: 'Cover: Open Library' };
+  const bookWithFoundCover = () => createItem(addFoundPhoto({ ...emptyInput('Book'), names: ['Velvet Raven'], creator: 'Ada Quill' }, foundCover), at, 'b1');
+
+  it('reaches the other device', async () => {
+    await addItem(laptop, bookWithFoundCover());
+    await syncBoth();
+    expect((await phone.items.get('b1'))?.photoCredits).toEqual({ 'h-cover': 'Cover: Open Library' });
+  });
+
+  it('survives an edit of another detail on the other device (as an older app version would make)', async () => {
+    await addItem(laptop, bookWithFoundCover());
+    await syncBoth();
+    await updateItem(phone, 'b1', { price: 12 });
+    await syncBoth();
+    expect(await laptop.items.get('b1')).toMatchObject({ price: 12, photoCredits: { 'h-cover': 'Cover: Open Library' } });
+  });
+
+  it('is gone on both devices when the photo is removed on one', async () => {
+    await addItem(laptop, bookWithFoundCover());
+    await syncBoth();
+    const item = (await laptop.items.get('b1'))!; // added just above
+    await updateItem(laptop, 'b1', itemPatch(item, { ...inputFromItem(item), photos: [] }));
+    await syncBoth();
+    const onPhone = await phone.items.get('b1');
+    expect(onPhone?.photos).toBeUndefined();
+    expect(onPhone?.photoCredits).toBeUndefined();
+  });
+});
+

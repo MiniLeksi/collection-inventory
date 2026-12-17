@@ -81,6 +81,19 @@ These are checks on the code, not on screens. They make the tools enforce [the e
 | G5 | Coverage | Given `npm run coverage`, then it prints how much of `src/` the unit tests run, and the summary is attached to the GitHub run. A threshold of 90 % applies to `src/room/` once that folder exists |
 | G6 | Random and accessibility tools | Given `fast-check` and `@axe-core/playwright`, then a working example of each runs in the normal checks, so later packages only have to use them |
 
+### Find a picture (package P1, decision 115)
+
+On a book, a manga or a CD, the app can look up a cover on free services that need no key, and keep the chosen one as the item's own photo. Figures and Funko Pops have no such service (decision 109). C1 to C5 are the rules underneath (P1a); C6 is the screen (P1b).
+
+| # | Rule | Check |
+|---|---|---|
+| C1 | The right services | Given a book, when I look for its cover, then matches come from Open Library. Given a manga, then Open Library's volume covers come first, then AniList's series covers. Given a CD, then covers come from the Cover Art Archive (found through MusicBrainz), with a photo of the disc where one exists. Every match has a picture address, its size when known, and a credit line such as "Cover: Open Library". Given a figure or a Funko Pop, then nothing is asked and the answer says to use my own photo |
+| C2 | Polite and patient | Given several searches, then each service gets one question at a time: MusicBrainz and Open Library at least 1 second apart, AniList at least 2 seconds. A question that takes over 10 seconds is given up. A "slow down" or "busy" answer (429, 503) is asked again up to 3 times, after the wait the service names or a growing wait. With no internet the answer comes at once: "No internet. Try again when you are online." If one service fails, the matches of the others still show, with a note |
+| C3 | The newest search wins | Given I search, and then search again before the first answer arrives, then the first is cancelled, and a late answer to it never replaces the newer one |
+| C4 | Answers are not trusted | Given an answer in the wrong shape, then the odd parts are skipped and the rest shows; nothing crashes. Only pictures from the services' own addresses, over https, are used (an `http://` address of the Cover Art Archive is switched to https). Titles are shown as text, never as HTML. A title of 200 letters, or in Japanese letters, still searches |
+| C5 | Keeping the picture | Given I pick a match, then the picture is downloaded, shrunk like my own photos and saved as the item's photo, so it syncs and works offline, and its credit is kept on the item. A picture over 10 MB, or something that is not a picture, is refused in plain words. Picking the same picture twice keeps it once. Removing the photo removes its credit |
+| C6 | The screen (P1b) | Given the add or edit form of a book, manga or CD, when I press Find a picture, then a grid of matches with their credits appears, with loading, empty and error states in plain words; a tap uses one |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

@@ -30,6 +30,11 @@ export interface Item {
   price?: number;
   /** Photo content hashes (ADR 0006); the first is the cover. */
   photos?: string[];
+  /**
+   * Where a found picture came from, by photo hash: "Cover: Open Library" (spec C5, decision 115). Only photos found
+   * through Find a picture have one. Older items and older app versions simply have none, so no data change is needed.
+   */
+  photoCredits?: Record<string, string>;
   /** ISO 8601 timestamps. */
   createdAt: string;
   updatedAt: string;
@@ -63,6 +68,14 @@ export interface ItemInput {
   status: Status;
   price: string;
   photos: string[];
+  /** Credits of found pictures, by photo hash. Left out when there are none. */
+  photoCredits?: Record<string, string>;
+}
+
+/** A picture found and saved through Find a picture (src/covers/downloadCover.ts). */
+export interface FoundPhoto {
+  hash: string;
+  credit: string;
 }
 
 export type InputErrors = Partial<Record<'name' | 'creator' | 'volume' | 'year' | 'price', string>>;
@@ -115,7 +128,16 @@ function fieldsFromInput(input: ItemInput): Omit<Item, 'id' | 'createdAt' | 'upd
     status: input.status,
     price: input.price.trim() ? parsePrice(input.price) : undefined,
     photos: input.photos.length ? [...input.photos] : undefined,
+    // A credit lives only as long as its photo: removing the photo drops it (C5).
+    photoCredits: creditsOf(input.photos, input.photoCredits),
   };
+}
+
+/** The credits of the photos the item still has, in photo order; undefined when there are none. */
+function creditsOf(photos: string[], credits: Record<string, string> | undefined): Record<string, string> | undefined {
+  if (!credits) return undefined;
+  const kept = photos.filter((hash) => typeof credits[hash] === 'string').map((hash) => [hash, credits[hash]!] as const); // filtered just above
+  return kept.length ? Object.fromEntries(kept) : undefined;
 }
 
 const withoutEmpty = <T extends object>(obj: T): T => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
@@ -152,7 +174,17 @@ export function inputFromItem(item: Item): ItemInput {
     status: item.status,
     price: item.price === undefined ? '' : String(item.price).replace('.', ','),
     photos: [...(item.photos ?? [])],
+    ...(item.photoCredits ? { photoCredits: { ...item.photoCredits } } : {}),
   };
+}
+
+/**
+ * The form with a found picture added after the photos already there (so an own cover stays first), and its credit.
+ * The same picture picked twice is kept once. The given input is not changed.
+ */
+export function addFoundPhoto(input: ItemInput, found: FoundPhoto): ItemInput {
+  const photos = input.photos.includes(found.hash) ? [...input.photos] : [...input.photos, found.hash];
+  return { ...input, photos, photoCredits: { ...input.photoCredits, [found.hash]: found.credit } };
 }
 
 /**

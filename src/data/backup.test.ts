@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createItem, emptyInput, type ItemInput } from '../domain/item';
+import { addFoundPhoto, createItem, emptyInput, type ItemInput } from '../domain/item';
 import { backupFileName, buildBackup, importBackup, readBackup } from './backup';
 import { CollectionDb } from './db';
 import { addItem, listItems, removeItem, updateItem } from './itemsRepo';
@@ -81,3 +81,15 @@ describe('backup files (F17)', () => {
     expect(await importBackup(fresh, backup)).toEqual({ items: 1, photos: 0 });
   });
 });
+
+describe('C5: a backup keeps the credit of a found picture', () => {
+  it('exports and imports it with the photo', async () => {
+    const cover = await savePhoto(laptop, { type: 'image/jpeg', data: bytes(5, 6, 7) });
+    const input = addFoundPhoto({ ...emptyInput('Book'), names: ['Velvet Raven'], creator: 'Ada Quill' }, { hash: cover, credit: 'Cover: Open Library' });
+    await addItem(laptop, createItem(input, at, 'b1'));
+    await importBackup(fresh, await readBackup(await buildBackup(laptop, at)));
+    expect((await fresh.items.get('b1'))?.photoCredits).toEqual({ [cover]: 'Cover: Open Library' });
+    expect(await fresh.photos.get(cover)).toBeDefined();
+  });
+});
+

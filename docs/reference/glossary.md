@@ -58,3 +58,6 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Coverage | How much of the code the unit tests actually run, as a percentage (`npm run coverage`) |
 | Promise test | A test that makes thousands of random inputs and checks a rule that must always hold (made with `fast-check`) |
 | Axe | The tool that checks a screen for accessibility problems, such as a button with no name |
+| Picture source | A free service that has covers for some kinds of items: Open Library (books, manga), AniList (manga series), MusicBrainz with the Cover Art Archive (CDs). In code, `CoverSource` |
+| Match | One picture a search found, with its label and credit. In code, `CoverCandidate` |
+| Credit | The line that says where a found picture came from, such as "Cover: Open Library", kept with the photo on the item (`photoCredits`) |

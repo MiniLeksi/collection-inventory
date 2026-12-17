@@ -49,6 +49,8 @@ In the design but not built: the keys `/` (go to search) and `N` (add an item). 
 - **The approved round-4 design** in the real app (decision 100).
 - **The rest of the plan** ([plan](plan-round-4-into-app.md)): slices 1 to 13. Slice B0 (name and icon) is done.
 - **No tutorial** in the docs yet: a first-steps guide for the owner would be the first.
+- **Find a picture has no screen yet** (P1b). The searching and keeping work and are tested (decision 115), but nothing in the app uses them.
+- **The CD picture search is not checked live yet.** From this PC the music service refused the test tool (not a browser); earlier, from the app's own address, it answered. P1b checks it in the browser on the live site.
 
 ## Rough edges (known, small)
 

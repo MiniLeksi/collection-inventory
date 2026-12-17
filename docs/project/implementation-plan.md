@@ -153,6 +153,14 @@ Done when: `npm run check` runs lint, CI is green, and the principles page names
 
 Edge cases: no internet; a service down or slow; 429 with `Retry-After`; an empty answer; a title in Japanese letters; a 200-letter title; an answer in the wrong shape; a picture that fails to load; the same picture picked twice; a picture over 10 MB; a search cancelled half-way; two searches racing.
 
+**1a design notes (2026-12-17, decision 115).** Checked live from the app's own address first, with generic titles:
+
+- Every service answers browsers (`Access-Control-Allow-Origin`), also on the redirects: Open Library covers go `covers.openlibrary.org` → `archive.org` → a numbered `*.archive.org` host; Cover Art Archive pictures go `coverartarchive.org` → `archive.org` → `*.archive.org`.
+- MusicBrainz answered 503 "busy" with `Retry-After: 1` twice before a 200, so retrying is needed for real, not just in theory. AniList currently allows 30 questions a minute (its header says so), so it gets one every 2 seconds.
+- The Cover Art Archive lists its pictures as `http://`; a secure page may not load those, so they are switched to `https://`.
+
+Shape (`src/covers/`, each file one job): `coverTypes.ts` (query, candidate, `CoverSource`, the error kinds and their plain messages), `shape.ts` (reading untrusted JSON), `pictureAddress.ts` (only https, only the services' hosts), `rateLimiter.ts` (one question at a time per host, a minimum gap), `http.ts` (10 s limit, retries, offline, error kinds), one file per service with its address builder and answer reader kept pure, `findCovers.ts` (all sources for a type, partial results, the newest search wins), `downloadCover.ts`, `fakeCoverSource.ts`. Saving is handed in (`savePicture`), so `covers/` imports only `domain/`: that keeps both the plan's folder table and the principles' layers true. The credit is a new optional item field, `photoCredits` (photo hash → credit line): it syncs like any field and needs no database version, because the merge, backups and older app versions keep fields they do not know.
+
 **1b (Sonnet): the screen.** "Find a picture" on the item form for books, manga and CDs; a grid of matches with the credit; tap to use; the loading, empty and error states in plain words. Playwright test with the fake source.
 
 Done when: spec checks C1 to C4 pass; a real search works by hand on the live site (written in status with the date).
@@ -268,7 +276,7 @@ Every check has a test; speed at the sizes of section 7; accessibility with axe 
 |---|---|---|---|
 | B0 Name and icon | Opus | done | 2026-12-17: 219 unit tests, build, icon measured (decision 108) |
 | P0 Guard rails | Sonnet | done | 2026-12-17, commit e5bdab3: `npm run check:all` here (types, lint, 258 unit tests, 31 browser tests incl. axe) and the GitHub run (scan, check, coverage, browser tests, build, publish) green; `npm run test:live`: 29 passed, 5 skipped on purpose. The scan was proven on a fake key and with five deliberate breaks, the `any` and coverage rules each by making them fail. Coverage 86 % of lines |
-| P1a Picture sources | Opus | | |
+| P1a Picture sources | Opus | done | 2026-12-17: 163 new tests in `src/covers/`, 8 for credits on items, 3 for sync and 1 for backup, each seen failing first; 22 deliberate breaks of the rules all caught. Live by hand from this PC with the real code: books (Dune, 12 matches, 1.3 s), manga in English and in Japanese (10 and 18 matches, under 0.5 s), each first picture downloaded. The CD search could not be checked from this PC (the music service refused the test tool, not a browser); the earlier check from the app's address answered, so P1b checks it in the browser |
 | P1b Picture screen | Sonnet | | |
 | P2a Phone pages | Sonnet | | |
 | P2b Phone search and Filter | Sonnet | | |
