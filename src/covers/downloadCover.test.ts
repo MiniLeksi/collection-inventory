@@ -23,6 +23,17 @@ describe('C5 downloadCover', () => {
     expect(MAX_PICTURE_BYTES).toBe(10 * 1024 * 1024);
   });
 
+  it('saves nothing when it was cancelled while the picture arrived (the form was closed)', async () => {
+    const stopper = new AbortController();
+    const savePicture = vi.fn(async () => 'hash-1');
+    const requestBlob = vi.fn(async () => {
+      stopper.abort(); // cancelled just as the answer arrives, from a download that ignores cancelling
+      return new Blob([new Uint8Array(10)], { type: 'image/jpeg' });
+    });
+    await expect(downloadCover(match, { http: { requestBlob }, savePicture }, stopper.signal)).rejects.toMatchObject({ problem: 'cancelled' });
+    expect(savePicture).not.toHaveBeenCalled();
+  });
+
   it('refuses a match whose address is not a known picture service, without downloading', async () => {
     const deps = depsWith(new Blob([], { type: 'image/jpeg' }));
     const odd = { ...match, pictureUrl: 'https://example.com/x.jpg' };

@@ -35,6 +35,7 @@ export async function downloadCover(match: CoverCandidate, deps: DownloadDeps, s
   const url = safePictureUrl(match.pictureUrl, COVER_HOSTS);
   if (!url) throw new CoverSearchError('not-a-picture');
   const picture = await deps.http.requestBlob({ url, signal, maxBytes: MAX_PICTURE_BYTES });
+  if (signal.aborted) throw new CoverSearchError('cancelled'); // closed meanwhile: store nothing
   if (picture.size === 0 || !PICTURE_TYPES.includes(picture.type.split(';')[0]?.trim().toLowerCase() ?? '')) {
     throw new CoverSearchError('not-a-picture');
   }

@@ -2,6 +2,7 @@
 // appear (spec section 2). While typing, a likely duplicate is shown inline, but saving is never blocked (F14).
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+  addFoundPhoto,
   displayTitle,
   emptyInput,
   FIELDS,
@@ -15,6 +16,7 @@ import {
   type ItemType,
 } from '../domain/item';
 import { findDuplicates } from '../domain/search';
+import { CoverFinder, coverQueryOf, hasPictureService, NoPictureService } from './CoverFinder';
 import { PhotoPicker } from './PhotoPicker';
 
 interface Props {
@@ -249,6 +251,12 @@ export function ItemForm({ mode, initial, items, editingId, onSave, onClose, onO
         onRemove={(index) => setValues((v) => ({ ...v, photos: v.photos.filter((_, i) => i !== index) }))}
         onMakeCover={(index) => setValues((v) => ({ ...v, photos: [v.photos[index]!, ...v.photos.filter((_, i) => i !== index)] }))}
       />
+
+      {hasPictureService(values.type) ? (
+        <CoverFinder key={values.type} query={coverQueryOf(values)} onFound={(found) => setValues((v) => addFoundPhoto(v, found))} />
+      ) : (
+        <NoPictureService />
+      )}
 
       {lastAdded && (
         <p className="notice notice--ok" role="status">

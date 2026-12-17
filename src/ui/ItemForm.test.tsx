@@ -4,7 +4,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionDb } from '../data/db';
+import { createFakeCoverSource, fakeCandidate } from '../covers/fakeCoverSource';
 import { createItem, emptyInput, type Item, type ItemInput } from '../domain/item';
+import { CoverServicesContext } from './CoverServices';
 import { DbContext } from './DbContext';
 import { ItemForm } from './ItemForm';
 
@@ -186,5 +188,78 @@ describe('ItemForm', () => {
       expect([...new Uint8Array(firstRow!.data)]).toEqual([2, 2, 2]);
       expect(second).toBeDefined();
     });
+  });
+});
+
+describe('Find a picture on the form (spec C6)', () => {
+  function renderWithCovers(initial: ItemInput, onSave = vi.fn(async (_: ItemInput) => true)) {
+    const source = createFakeCoverSource({ name: 'Fake', types: ['Book', 'Manga', 'CD'], answer: [fakeCandidate('1'), fakeCandidate('2')] });
+    const services = { sources: [source], http: { requestBlob: vi.fn(async () => new Blob([new Uint8Array([1])], { type: 'image/jpeg' })) }, savePicture: vi.fn(async () => 'hash-1') };
+    render(
+      <DbContext.Provider value={db}>
+        <CoverServicesContext.Provider value={services}>
+          <ItemForm mode="add" initial={initial} items={[]} onSave={onSave} onClose={() => {}} onOpenItem={() => {}} />
+        </CoverServicesContext.Provider>
+      </DbContext.Provider>,
+    );
+    return { source, onSave };
+  }
+
+  it.each(['Book', 'Manga', 'CD'] as const)('offers it on a %s', (type) => {
+    renderWithCovers(emptyInput(type));
+    expect(screen.getByRole('button', { name: 'Find a picture' })).toBeInTheDocument();
+  });
+
+  it.each(['Figure', 'Funko Pop'] as const)('does not offer it on a %s, and says to use an own photo', (type) => {
+    renderWithCovers(emptyInput(type));
+    expect(screen.queryByRole('button', { name: 'Find a picture' })).not.toBeInTheDocument();
+    expect(screen.getByText(/no free picture service/i)).toBeInTheDocument();
+  });
+
+  it('looks up what is typed without saving the form', async () => {
+    const user = userEvent.setup();
+    const { source, onSave } = renderWithCovers(emptyInput('Book'));
+    await user.type(screen.getByLabelText('Name'), 'Velvet Raven');
+    await user.type(screen.getByLabelText('Author'), 'Ada Quill');
+    await user.click(screen.getByRole('button', { name: 'Find a picture' }));
+    await screen.findByRole('button', { name: /^Use Match 1/ });
+    expect(source.questions[0]?.query).toEqual({ type: 'Book', title: 'Velvet Raven', creator: 'Ada Quill' });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('a used match becomes a photo, and saving keeps its credit', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderWithCovers(emptyInput('Book'));
+    await user.type(screen.getByLabelText('Name'), 'Velvet Raven');
+    await user.type(screen.getByLabelText('Author'), 'Ada Quill');
+    await user.click(screen.getByRole('button', { name: 'Find a picture' }));
+    await user.click(await screen.findByRole('button', { name: /^Use Match 1/ }));
+    await waitFor(() => expect(screen.getAllByRole('img', { name: /^Photo \d$/ })).toHaveLength(1));
+
+    await user.click(screen.getByRole('button', { name: 'Add Book' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ photos: ['hash-1'], photoCredits: { 'hash-1': 'Cover: Fake' } }));
+  });
+
+  it('picking the same picture twice keeps one photo', async () => {
+    const user = userEvent.setup();
+    renderWithCovers(emptyInput('Book'));
+    await user.type(screen.getByLabelText('Name'), 'Velvet Raven');
+    await user.click(screen.getByRole('button', { name: 'Find a picture' }));
+    await user.click(await screen.findByRole('button', { name: /^Use Match 1/ }));
+    await waitFor(() => expect(screen.getAllByRole('img', { name: /^Photo \d$/ })).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: /^Use Match 2/ })); // saves to the same hash in this fake
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.getAllByRole('img', { name: /^Photo \d$/ })).toHaveLength(1);
+  });
+
+  it('forgets the matches when the type changes, so a book cover is never offered for a CD', async () => {
+    const user = userEvent.setup();
+    renderWithCovers(emptyInput('Book'));
+    await user.type(screen.getByLabelText('Name'), 'Velvet Raven');
+    await user.click(screen.getByRole('button', { name: 'Find a picture' }));
+    await screen.findByRole('button', { name: /^Use Match 1/ });
+    await user.click(screen.getByRole('radio', { name: 'CD' }));
+    expect(screen.queryByRole('button', { name: /^Use Match 1/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Find a picture' })).toBeInTheDocument();
   });
 });
