@@ -1,11 +1,12 @@
 // Export, import and backup files (spec F17, decisions 44 and 45).
 //
 // A backup is one ZIP file, "shelf-backup-YYYY-MM-DD.zip", that any computer can open:
-//   data.json          every item in readable form, the list of photos, and the full change log
+//   data.json          every item and own template in readable form, the list of photos, and the full change log
 //   photos/<hash>.jpg  each picture as a normal image file, named by the hash of its bytes (ADR 0006)
 // Importing merges the change log with the device's own by the sync rule, so it never wipes newer edits.
 import { strFromU8, strToU8, unzipSync, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import type { Item } from '../domain/item';
+import type { Template } from '../domain/template';
 import type { Change } from '../sync/change';
 import { mergeChanges } from '../sync/sync';
 import type { CollectionDb } from './db';
@@ -28,8 +29,10 @@ interface DataJson {
   version: number;
   app: string;
   exportedAt: string;
-  counts: { items: number; photos: number };
+  counts: { items: number; photos: number; templates?: number };
   items: Item[];
+  /** Readable copy only (decision 117): importing rebuilds templates from the change log. Missing in older backups. */
+  templates?: Template[];
   photos: PhotoEntry[];
   changes: Change[];
 }
@@ -54,8 +57,9 @@ const extensionFor = (type: string) => (type === 'image/png' ? 'png' : type === 
  * compressed), so even a large collection never needs one giant piece of memory.
  */
 export async function buildBackup(db: CollectionDb, now: Date = new Date()): Promise<Blob> {
-  const [items, changes] = await Promise.all([db.items.toArray(), db.changes.toArray()]);
-  const hashes = [...new Set(items.flatMap((i) => i.photos ?? []))];
+  const [items, changes, templates] = await Promise.all([db.items.toArray(), db.changes.toArray(), db.templates.toArray()]);
+  // Background pictures of own templates go in too (T8), so a restored template has its picture.
+  const hashes = [...new Set([...items.flatMap((i) => i.photos ?? []), ...templates.flatMap((t) => (t.picture ? [t.picture] : []))])];
 
   const chunks: Uint8Array[] = [];
   let failure: Error | null = null;
@@ -80,8 +84,9 @@ export async function buildBackup(db: CollectionDb, now: Date = new Date()): Pro
     version: VERSION,
     app: 'Nevermore · Collection Inventory',
     exportedAt: now.toISOString(),
-    counts: { items: items.length, photos: photos.length },
+    counts: { items: items.length, photos: photos.length, templates: templates.length },
     items,
+    templates,
     photos,
     changes: changes.sort((a, b) => (a.stamp < b.stamp ? -1 : a.stamp > b.stamp ? 1 : 0)),
   };
@@ -166,6 +171,6 @@ export async function importBackup(db: CollectionDb, backup: Backup): Promise<Im
     if (!(await db.photos.get(photo.hash))) await db.photos.put({ hash: photo.hash, type: photo.type, data });
     photos += 1;
   }
-  await db.transaction('rw', db.items, db.changes, db.meta, (tx) => mergeChanges(db, tx, backup.changes));
+  await db.transaction('rw', db.items, db.templates, db.changes, db.meta, (tx) => mergeChanges(db, tx, backup.changes));
   return { items: backup.items.length, photos };
 }

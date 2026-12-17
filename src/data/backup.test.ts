@@ -5,6 +5,7 @@ import { backupFileName, buildBackup, importBackup, readBackup } from './backup'
 import { CollectionDb } from './db';
 import { addItem, listItems, removeItem, updateItem } from './itemsRepo';
 import { savePhoto } from './photos';
+import { addTemplate, listTemplates } from './templatesRepo';
 
 let laptop: CollectionDb;
 let fresh: CollectionDb;
@@ -90,6 +91,31 @@ describe('C5: a backup keeps the credit of a found picture', () => {
     await importBackup(fresh, await readBackup(await buildBackup(laptop, at)));
     expect((await fresh.items.get('b1'))?.photoCredits).toEqual({ [cover]: 'Cover: Open Library' });
     expect(await fresh.photos.get(cover)).toBeDefined();
+  });
+});
+
+describe('T8: a backup keeps the own templates and their pictures', () => {
+  const look = { bg: '#140e09', ink: '#f0e2c8', accent: '#f2b65e', have: '#e3c48f', miss: '#f2b49a', body: 'alegreya', heading: 'grenze', dim: 70 };
+
+  it('exports and imports them, with the background picture', async () => {
+    const picture = await savePhoto(laptop, { type: 'image/jpeg', data: bytes(4, 4, 4) });
+    const made = await addTemplate(laptop, { ...look, picture }, at);
+    await addTemplate(laptop, look, at);
+    await importBackup(fresh, await readBackup(await buildBackup(laptop, at)));
+    expect((await listTemplates(fresh)).shown).toEqual((await listTemplates(laptop)).shown);
+    expect((await listTemplates(fresh)).shown.find((t) => t.id === made.id)?.picture).toBe(picture);
+    expect(await fresh.photos.get(picture)).toBeDefined();
+    expect(await listItems(fresh)).toEqual([]);
+  });
+
+  it('lists them readably in data.json, next to the items', async () => {
+    await addTemplate(laptop, look, at);
+    const file = await buildBackup(laptop, at);
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const data = JSON.parse(strFromU8(unzipSync(new Uint8Array(await file.arrayBuffer()))['data.json']!));
+    expect(data.version).toBe(1); // older app versions must still open it
+    expect(data.templates).toHaveLength(1);
+    expect(data.counts).toMatchObject({ items: 0, templates: 1 });
   });
 });
 

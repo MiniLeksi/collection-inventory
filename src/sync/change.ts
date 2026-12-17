@@ -4,8 +4,14 @@
 export interface Change {
   /** Unique id of this change, so receiving it twice does no harm. */
   id: string;
-  /** Which item it changes. */
+  /** Which item it changes, or, for a template change, which template. */
   itemId: string;
+  /**
+   * What `itemId` names: left out for an item (every change made before templates, decision 117), or "template".
+   * Older app versions don't know this field and keep it as it is; they never build an item from a template's
+   * changes, because a template has neither of the two details an item needs (`type`, `names`).
+   */
+  entity?: typeof TEMPLATE_ENTITY;
   /** Which field: an Item field name, or "_deleted" for the delete marker. */
   field: string;
   /** The new value; null clears the field. */
@@ -16,6 +22,12 @@ export interface Change {
   deviceId: string;
   seq: number;
 }
+
+/** Marks a change to an own template (decision 117). */
+export const TEMPLATE_ENTITY = 'template' as const;
+
+/** True for a change to an item: every change without an entity, as all changes were before templates. */
+export const isItemChange = (change: Change) => change.entity === undefined;
 
 /** The marker field for deletes. Setting it back to false (a newer change) restores the item: the future Undo. */
 export const DELETED = '_deleted';

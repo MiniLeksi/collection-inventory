@@ -34,6 +34,9 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/domain/search.ts` | Forgiving search and the duplicate check (pure functions) |
 | `src/domain/series.ts`, `src/domain/filters.ts` | Series grouping, missing volumes, and filters (pure functions) |
 | `src/ui/CoverFinder.tsx`, `useCoverFinder.ts`, `CoverServices.ts` | The Find a picture panel on the form (spec C6): the drawing, its state (search, keeping a match, cancelling on close) and the picture services handed down like the database, so tests use a fake one |
+| `src/domain/template.ts` | Own template rules (spec T2 to T6): the limit of six, checking an edit, the choice that falls back to Crypt, showing what a newer version stored |
+| `src/data/templatesRepo.ts` | Making, changing and deleting own templates; every write records template changes (`entity: "template"`, ADR 0008) |
+| `src/looks/phoneLook.ts` | The phone's look choice on this device (`shelf-phone-look`): template, text size, picture size. Never synced |
 | `src/data/photos.ts` | Shrinking, hashing and storing photos. `pictureSaver` stores a found picture the same way |
 | `src/covers/` | Find a picture (spec C1 to C5): one file per picture service (`openLibrary.ts`, `aniList.ts`, `musicBrainz.ts`), each with a pure address builder and answer reader; `http.ts` (time limit, retries, offline) on `rateLimiter.ts` (one question at a time per service); `pictureAddress.ts` (only https on the services' hosts); `findCovers.ts` (all sources, the newest search wins); `downloadCover.ts`; `fakeCoverSource.ts` for tests. Imports only `domain/`: saving is handed in |
 | `src/looks/` | Looks (slice 7): `themes.ts` (the six token sets, checked by `themes.test.ts` for contrast), `contrast.ts`, `looks.ts` (saved settings and putting them on the page), `fx.ts` (sounds and confetti), `background.ts`. A new theme goes in `themes.ts` and must pass the test |

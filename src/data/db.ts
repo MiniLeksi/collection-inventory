@@ -5,10 +5,13 @@
 //             Items can always be rebuilt from these, and these are what sync sends to Dropbox;
 //  - meta:    small bookkeeping records (this device's id and clock, how far sync got);
 //  - photos:  picture bytes, stored once per content hash (decision 34). Items list the hashes they use.
+//  - templates: the owner's own phone templates as they stand now (decision 117), rebuilt from their changes.
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import type { Item } from '../domain/item';
-import type { Change } from '../sync/change';
+import type { Template } from '../domain/template';
+import { TEMPLATE_ENTITY, type Change } from '../sync/change';
 import { formatStamp, tick, type Clock } from '../sync/clock';
+import { materializeTemplate } from '../sync/merge';
 
 export const DEFAULT_DB_NAME = 'collection-inventory';
 
@@ -55,6 +58,7 @@ export class CollectionDb extends Dexie {
   changes!: EntityTable<Change, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
   photos!: EntityTable<PhotoRow, 'hash'>;
+  templates!: EntityTable<Template, 'id'>;
 
   /** Tests pass their own name, so each one gets a separate, empty database. */
   constructor(name: string = DEFAULT_DB_NAME) {
@@ -71,6 +75,17 @@ export class CollectionDb extends Dexie {
       });
     // Version 3 (slice 4): photos. Photo bytes are not in the change log; sync copies them by hash (slice 3b).
     this.version(3).stores({ photos: 'hash' });
+    // Version 4 (package P3a, decision 117): own templates. An older version may already have received template
+    // changes from a newer device and kept them without understanding them: build those templates now.
+    this.version(4)
+      .stores({ templates: 'id' })
+      .upgrade(async (tx) => {
+        const changes = ((await tx.table('changes').toArray()) as Change[]).filter((c) => c.entity === TEMPLATE_ENTITY);
+        for (const id of new Set(changes.map((c) => c.itemId))) {
+          const template = materializeTemplate(id, changes);
+          if (template) await tx.table('templates').put(template);
+        }
+      });
   }
 }
 
@@ -92,13 +107,25 @@ export async function getDevice(tx: Pick<Transaction, 'table'>): Promise<DeviceS
  * `undefined` is stored as null, which clears the field. Must run inside a transaction with `changes` and `meta`.
  */
 export async function recordChanges(tx: Pick<Transaction, 'table'>, itemId: string, fields: Record<string, unknown>): Promise<void> {
+  await recordEntityChanges(tx, { id: itemId }, fields);
+}
+
+/** What a change is about: an item (no entity, as before templates) or an own template. */
+export interface ChangeTarget {
+  id: string;
+  entity?: typeof TEMPLATE_ENTITY;
+}
+
+/** recordChanges for an item or a template. Item changes get no `entity` field at all, exactly as before. */
+export async function recordEntityChanges(tx: Pick<Transaction, 'table'>, target: ChangeTarget, fields: Record<string, unknown>): Promise<void> {
   const device = await getDevice(tx);
   const clock = tick(device.clock, Date.now());
   const stamp = formatStamp(clock, device.deviceId);
   let seq = device.seq;
   const changes: Change[] = Object.entries(fields).map(([field, value]) => {
     seq += 1;
-    return { id: crypto.randomUUID(), itemId, field, value: value ?? null, stamp, deviceId: device.deviceId, seq };
+    const entity = target.entity ? { entity: target.entity } : {};
+    return { id: crypto.randomUUID(), itemId: target.id, ...entity, field, value: value ?? null, stamp, deviceId: device.deviceId, seq };
   });
   await tx.table('changes').bulkAdd(changes);
   await tx.table('meta').put({ key: 'device', value: { ...device, seq, clock } } satisfies MetaRow);

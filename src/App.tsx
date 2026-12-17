@@ -40,6 +40,7 @@ import { saveFile as defaultSaveFile, type SaveFile } from './ui/saveFile';
 import { ZoomControl } from './ui/ZoomControl';
 import { SettingsView } from './ui/SettingsView';
 import { UndoToast } from './ui/UndoToast';
+import { loadPhoneLook } from './looks/phoneLook';
 
 /** The three states every list must show (design.md section 3). */
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: Item[] };
@@ -88,7 +89,10 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
 
   // Sync with Dropbox (F16): runs by itself once connected; reloads the list when something arrives.
   const refreshRef = useRef<() => Promise<void>>(async () => {});
-  const sync = useMemo(() => new SyncController({ db, fetch: syncFetch, onReceived: () => void refreshRef.current() }), [db, syncFetch]);
+  const sync = useMemo(
+    () => new SyncController({ db, fetch: syncFetch, onReceived: () => void refreshRef.current(), chosenTemplate: () => loadPhoneLook().template }),
+    [db, syncFetch],
+  );
   const [syncNotice, setSyncNotice] = useState<{ ok: boolean; message: string } | null>(null);
   useEffect(() => {
     let stopped = false;

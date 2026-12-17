@@ -94,6 +94,21 @@ On a book, a manga or a CD, the app can look up a cover on free services that ne
 | C5 | Keeping the picture | Given I pick a match, then the picture is downloaded, shrunk like my own photos and saved as the item's photo, so it syncs and works offline, and its credit is kept on the item. A picture over 10 MB, or something that is not a picture, is refused in plain words. Picking the same picture twice keeps it once. Removing the photo removes its credit |
 | C6 | The screen (P1b, decision 116) | Given the add or edit form of a book, manga or CD, when I press Find a picture, then a grid of matches with their credits appears, with loading, empty and error states in plain words; a tap uses one and it becomes a photo after the ones already there. Given a figure or a Funko Pop, then there is no button, only a line saying to add my own photo. Given I change the type, then the matches go. Given I close the form during a search or a download, then it is cancelled and nothing is stored |
 
+### Templates (package P3, decisions 105 and 117)
+
+A template is a look for the phone: five colours (background, text, accent, the Have mark, the Missing mark), a text font, a heading font, and an optional background picture with how much it is darkened. Eight ready ones come with the app. The owner can keep up to six of their own, made on the laptop or the phone; they sync like items. Which template is in use, the text size and the picture size belong to each device and never sync (decision 105). T1 to T8 are the rules underneath (P3a); the screens are P3b.
+
+| # | Rule | Check |
+|---|---|---|
+| T1 | Own templates sync | Given I make a template on the laptop, when both devices sync, then it is in the phone's list with the same name, colours, fonts and darkening. Given I change its accent on the phone and its name on the laptop before they sync, then both changes are kept. Given both change the same colour, then the later change wins on both devices |
+| T2 | Six at most, even after a merge | Given six own templates, when I make a seventh, then it is refused: "You can keep 6 templates. Delete one first." Given two devices that together made seven before they synced, then each shows the same six (the oldest); the seventh is kept, not deleted, and shows again when one of the six is deleted. Nothing is ever deleted by sync to keep the limit |
+| T3 | The choice stays on each device | Given I pick a template, a text size (80 % to 160 %, in steps of 5) or a picture size (Big, Small, Off) on the phone, then the laptop does not change, nothing is sent to the other device, and the phone keeps it after closing. A choice that does not exist (any more) falls back to Crypt, 100 % and Big |
+| T4 | Deleted elsewhere | Given the phone uses my template, when it is deleted on the laptop and the phone syncs, then the phone falls back to Crypt and nothing breaks |
+| T5 | Background picture only where it is used | Given a template with a background picture, then the device that chose the picture sends it, and another device downloads it only when that template is picked there. Given the picture does not fit in the phone's storage, then the template shows without it and sync goes on |
+| T6 | Nothing odd crashes it | Given a template with a font or a colour this version does not know (made by a newer version, or damaged), then it shows with the standard font or colour, and the stored value is kept, not overwritten. A name is at most 30 letters; an empty one becomes "My look". Darkening is 0 % to 90 % |
+| T7 | Old devices and old files | Given a device still on an older version receives a template, then it shows no new item and loses nothing. Given change files and backups made before templates, then they read exactly as before. The laptop's own looks (`shelf-looks`) keep working unchanged |
+| T8 | Backups keep templates | Given a backup, then it holds the templates and their background pictures, and importing it brings them back |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

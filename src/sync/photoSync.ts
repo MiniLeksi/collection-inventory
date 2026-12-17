@@ -1,5 +1,8 @@
 // Copying photos between devices through Dropbox (decision 60). A photo's name is the hash of its bytes, so
 // "is it already there?" is just a name check, and the same photo is never sent twice.
+// Background pictures of own templates (spec T5, decision 117) are sent by any device that has them, but fetched
+// only for the template in use on this device, and skipped when the device's storage is full: a look can do
+// without its picture, an item's own photo cannot, so for those a full storage still stops the round.
 import type { CollectionDb } from '../data/db';
 import { hashBytes } from '../data/photos';
 import type { RemoteStore } from './remote';
@@ -13,29 +16,75 @@ export interface PhotoSyncResult {
   downloaded: number;
 }
 
-export async function syncPhotos(db: CollectionDb, remote: RemoteStore): Promise<PhotoSyncResult> {
-  const needed = new Set((await db.items.toArray()).flatMap((i) => i.photos ?? []));
-  if (needed.size === 0) return { uploaded: 0, downloaded: 0 };
+export interface PhotoSyncOptions {
+  /** This device's template choice (looks/phoneLook.ts): only its background picture is fetched. */
+  chosenTemplate?: string;
+}
 
+interface Wanted {
+  /** Sent when only here, fetched when only online. */
+  photos: Set<string>;
+  /** Sent when only here; never fetched. */
+  sendOnly: Set<string>;
+  /** Fetched when only online, but skipped when the storage is full. */
+  optional: Set<string>;
+}
+
+async function wantedPhotos(db: CollectionDb, options: PhotoSyncOptions): Promise<Wanted> {
+  const photos = new Set((await db.items.toArray()).flatMap((i) => i.photos ?? []));
+  const pictures = (await db.templates.toArray()).flatMap((t) => (typeof t.picture === 'string' ? [{ id: t.id, hash: t.picture }] : []));
+  const optional = new Set(pictures.filter((p) => p.id === options.chosenTemplate && !photos.has(p.hash)).map((p) => p.hash));
+  const sendOnly = new Set(pictures.map((p) => p.hash).filter((hash) => !photos.has(hash) && !optional.has(hash)));
+  return { photos, sendOnly, optional };
+}
+
+async function listOnline(remote: RemoteStore): Promise<Map<string, string>> {
   const online = new Map<string, string>(); // hash → path
   for (const path of await remote.list(ROOT)) {
     const match = /^photos\/([0-9a-f]{64})\.\w+$/.exec(path);
-    if (match) online.set(match[1]!, path);
+    if (match) online.set(match[1]!, path); // the pattern has one group, so it is there
   }
+  return online;
+}
+
+const isStorageFull = (error: unknown) => (error as { name?: unknown } | null)?.name === 'QuotaExceededError';
+
+interface Fetch {
+  hash: string;
+  path: string;
+  /** A template's picture: skipped, not an error, when the storage is full. */
+  optional: boolean;
+}
+
+/** Fetches one photo; false when it came damaged (tried again next round) or, for an optional one, did not fit. */
+async function fetchOne(db: CollectionDb, remote: RemoteStore, { hash, path, optional }: Fetch): Promise<boolean> {
+  const data = await remote.readBytes(path);
+  if ((await hashBytes(data)) !== hash) return false; // damaged on the way: try again next round
+  try {
+    await db.photos.put({ hash, type: typeFor(path), data });
+    return true;
+  } catch (error) {
+    if (optional && isStorageFull(error)) return false; // the look shows without its picture (T5)
+    throw error;
+  }
+}
+
+export async function syncPhotos(db: CollectionDb, remote: RemoteStore, options: PhotoSyncOptions = {}): Promise<PhotoSyncResult> {
+  const wanted = await wantedPhotos(db, options);
+  const all = new Set([...wanted.photos, ...wanted.sendOnly, ...wanted.optional]);
+  if (all.size === 0) return { uploaded: 0, downloaded: 0 };
+  const online = await listOnline(remote);
 
   let uploaded = 0;
   let downloaded = 0;
-  for (const hash of needed) {
+  for (const hash of all) {
     const local = await db.photos.get(hash);
-    if (local && !online.has(hash)) {
+    const path = online.get(hash);
+    if (local && !path) {
       await remote.writeBytes(`${ROOT}${hash}.${extensionFor(local.type)}`, local.data);
       uploaded += 1;
-    } else if (!local && online.has(hash)) {
-      const path = online.get(hash)!;
-      const data = await remote.readBytes(path);
-      if ((await hashBytes(data)) !== hash) continue; // damaged on the way: try again next round
-      await db.photos.put({ hash, type: typeFor(path), data });
-      downloaded += 1;
+    } else if (!local && path && !wanted.sendOnly.has(hash)) {
+      if (await fetchOne(db, remote, { hash, path, optional: wanted.optional.has(hash) })) downloaded += 1;
     }
   }
   return { uploaded, downloaded };

@@ -25,8 +25,9 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | Name and icon | Nevermore and the approved icon are in the app (decisions 104 and 108) |
 | The new design | Approved as prototypes (decision 100): the laptop's gothic rooms and the look-only iPhone. Not in the app yet |
 | Guard rails (P0) | Built 2026-12-17 (decision 114): lint with the size limits, the secret scan, coverage, `fast-check` and axe. `npm run check` now includes lint. 36 old warnings are listed in [what's missing](whats-missing.md) |
+| Own templates, the data (P3a) | Built 2026-12-17 (decision 117, ADR 0008): templates sync in the change log, database version 4, six at most, the per-device choice. No screen yet (P3b) |
 | Find a picture (P1a and P1b) | Built 2026-12-17 (decisions 115 and 116): a **Find a picture** button on the book, manga and CD form searches Open Library, AniList and MusicBrainz with the Cover Art Archive, and a tapped match is kept as a photo with its credit |
-| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P2 (the phone) or P3 (templates)**; the owner chooses the order. Before P2 the owner must say yes to the phone becoming look-only (see section 8) |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P2 (the phone), then P3b (the template screens, which live on the phone's pages)**; the owner chooses the order. Before P2 the owner must say yes to the phone becoming look-only (see section 8) |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress
@@ -61,7 +62,8 @@ These name the owner's stored data. Renaming any of them makes the app lose or f
 | Name | What it is |
 |---|---|
 | `collection-inventory` | the local database (`DEFAULT_DB_NAME` in `src/data/db.ts`), and the web address |
-| `shelf-looks`, `shelf-dropbox-pending`, and every other `shelf-…` key | saved settings in the browser |
+| `shelf-looks`, `shelf-phone-look`, `shelf-dropbox-pending`, and every other `shelf-…` key | saved settings in the browser |
+| `entity: "template"` and the `templates` table | how own templates are marked in the change log and stored (ADR 0008, database version 4) |
 | `shelf-backup` | the backup format inside the ZIP (old backups must keep importing) |
 | `shelf-backup-YYYY-MM-DD.zip` | backup file names; the weekly clean-up keeps the newest by name |
 | `Apps › Shelf` | the Dropbox folder, fixed by the Dropbox app registration |

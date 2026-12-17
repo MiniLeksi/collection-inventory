@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionDb } from '../data/db';
 import { addItem, listItems } from '../data/itemsRepo';
+import { savePhoto } from '../data/photos';
+import { addTemplate } from '../data/templatesRepo';
 import { createManga, displayTitle } from '../domain/item';
 import { SyncController } from './controller';
 import { DropboxAuthError } from './dropboxAuth';
@@ -108,3 +110,29 @@ describe('SyncController (F16)', () => {
     expect(await listItems(laptop)).toHaveLength(1);
   });
 });
+
+describe('SyncController and template pictures (T5)', () => {
+  it('fetches the background picture of the template this device has chosen, and only that one', async () => {
+    await connected(laptop);
+    await connected(phone);
+    const look = { bg: '#140e09', ink: '#f0e2c8', accent: '#f2b65e', have: '#e3c48f', miss: '#f2b49a', body: 'alegreya', heading: 'grenze', dim: 70 };
+    const chosen = await savePhoto(laptop, { type: 'image/jpeg', data: new Uint8Array([7, 7]).buffer });
+    const other = await savePhoto(laptop, { type: 'image/jpeg', data: new Uint8Array([8, 8]).buffer });
+    const mine = await addTemplate(laptop, { ...look, picture: chosen });
+    await addTemplate(laptop, { ...look, picture: other });
+    const l = make(laptop);
+    await l.c.start();
+
+    let choice = 'crypt';
+    const p = new SyncController({ db: phone, makeRemote: () => remote, chosenTemplate: () => choice });
+    controllers.push(p);
+    await p.start();
+    expect(await phone.photos.count()).toBe(0);
+
+    choice = mine.id;
+    await p.syncNow();
+    expect(await phone.photos.get(chosen)).toBeDefined();
+    expect(await phone.photos.get(other)).toBeUndefined();
+  });
+});
+
