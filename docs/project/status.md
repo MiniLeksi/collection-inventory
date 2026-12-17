@@ -24,7 +24,7 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
-2026-12-17, package P0 (guard rails, decision 114) is built: lint with the size limits (36 old warnings listed in [what's missing](whats-missing.md)), the secret scan (`npm run scan:secrets`, also run first in CI), coverage (86 % of lines), `fast-check` and axe (no accessibility problems found on the main screens). 258 unit tests and the browser tests pass here. Next: confirm the GitHub run is green, then P2 (the phone) or P1 (Find a picture), the owner's choice.
+2026-12-17, package P0 (guard rails, decision 114) is built: lint with the size limits (36 old warnings listed in [what's missing](whats-missing.md)), the secret scan (`npm run scan:secrets`, also run first in CI), coverage (86 % of lines), `fast-check` and axe (no accessibility problems found on the main screens). 258 unit tests and the browser tests pass here. The GitHub run for it (commit e5bdab3) is green and published, and `npm run test:live` passes on the live site (29 passed, 5 skipped on purpose). Next: P2 (the phone) or P1 (Find a picture), the owner's choice.
 
 2026-12-17: the app is now **Nevermore**, with the approved icon (decision 108, slice B0 of [the plan](plan-round-4-into-app.md)); next is package P0, then P1 (Find a picture) and P2 (the phone), in [the implementation plan](implementation-plan.md). New agents start at [the handoff](handoff.md) and follow [the engineering principles](../reference/engineering-principles.md). Templates will be shared between desktop and phone (decision 105). The docs are sorted the Diátaxis way (decision 106, map in [../README.md](../README.md)).
 

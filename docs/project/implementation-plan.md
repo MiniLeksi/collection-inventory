@@ -267,7 +267,7 @@ Every check has a test; speed at the sizes of section 7; accessibility with axe 
 | Package | Model | State | Run date and evidence |
 |---|---|---|---|
 | B0 Name and icon | Opus | done | 2026-12-17: 219 unit tests, build, icon measured (decision 108) |
-| P0 Guard rails | Sonnet | built, waiting for the first green GitHub run | 2026-12-17: `npm run check` (types, lint, 258 unit tests) and `check:all` (browser tests incl. axe) green here; scan proven on a fake key and with five deliberate breaks; coverage 86 % |
+| P0 Guard rails | Sonnet | done | 2026-12-17, commit e5bdab3: `npm run check:all` here (types, lint, 258 unit tests, 31 browser tests incl. axe) and the GitHub run (scan, check, coverage, browser tests, build, publish) green; `npm run test:live`: 29 passed, 5 skipped on purpose. The scan was proven on a fake key and with five deliberate breaks, the `any` and coverage rules each by making them fail. Coverage 86 % of lines |
 | P1a Picture sources | Opus | | |
 | P1b Picture screen | Sonnet | | |
 | P2a Phone pages | Sonnet | | |
