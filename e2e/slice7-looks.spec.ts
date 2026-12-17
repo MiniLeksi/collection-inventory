@@ -2,7 +2,8 @@
 // app instead of the browser (F8).
 import { expect, test } from '@playwright/test';
 
-test('Gothic theme applies at once and is remembered', async ({ page }) => {
+test('Gothic theme applies at once and is remembered', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The phone has its own looks (templates, package P3b); the laptop themes are checked at laptop size');
   await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).first().click();
   await page.getByText('Gothic', { exact: true }).click();

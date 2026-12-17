@@ -61,6 +61,8 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Picture source | A free service that has covers for some kinds of items: Open Library (books, manga), AniList (manga series), MusicBrainz with the Cover Art Archive (CDs). In code, `CoverSource` |
 | Match | One picture a search found, with its label and credit. In code, `CoverCandidate` |
 | Template | A look for the phone: five colours, a text font, a heading font, and maybe a background picture with how much it is darkened. Eight **ready templates** come with the app (Crypt first); up to six **own templates** are the owner's, and sync (decision 117) |
+| Phone pages | The four pages of the look-only phone: Books (books and manga), CDs, Figures (figures and Funko Pops) and Search. It opens on Search. Under 700 px wide (decision 118) |
+| Search categories | What the phone's Search looks in: Manga, Books, CDs, Figures, Funko Pops. Manga, Figures and Funko Pops are on at first. A thing in a category that is off is offered, never denied (spec P9) |
 | Template choice | Which template is in use on this device, with its text size and picture size. Never synced (`shelf-phone-look`) |
 | Entity | What a change in the change log is about: an item (no entity, as all old changes) or a template (`entity: "template"`). ADR 0008 |
 | Credit | The line that says where a found picture came from, such as "Cover: Open Library", kept with the photo on the item (`photoCredits`) |

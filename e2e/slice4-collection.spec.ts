@@ -1,6 +1,8 @@
 // Slice 4 in a real browser: every type, photos (resized by the real browser), search, wishlist.
 import { expect, test } from '@playwright/test';
 
+test.skip(({ isMobile }) => isMobile, 'The phone only looks (decision 118): adding and editing are checked at laptop size; the phone is checked in p2a-phone.spec.ts');
+
 // A real 40×30 PNG, made in the page with a canvas, so the browser's own image code reads and shrinks it.
 async function pngBytes(page: import('@playwright/test').Page, color: string): Promise<Buffer> {
   const base64 = await page.evaluate((fill) => {

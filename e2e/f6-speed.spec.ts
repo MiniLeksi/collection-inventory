@@ -2,6 +2,8 @@
 // 150 ms, with no button press. The items are written straight into the app's database to save time.
 import { expect, test } from '@playwright/test';
 
+test.skip(({ isMobile }) => isMobile, 'The phone only looks (decision 118): adding and editing are checked at laptop size; the phone is checked in p2a-phone.spec.ts');
+
 test('F6: with 1000 items, results update within 150 ms of typing', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Add your first item' }).click();

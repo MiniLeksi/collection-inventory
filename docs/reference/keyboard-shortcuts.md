@@ -9,7 +9,7 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 | `Ctrl` `+` | Makes the app bigger | Everywhere |
 | `Ctrl` `-` | Makes the app smaller | Everywhere |
 | `Ctrl` `0` | Back to the normal size | Everywhere |
-| `Esc` | Closes the panel with an item or a form | While you are in that panel |
+| `Esc` | Closes the panel with an item or a form; on the phone's pages, closes an item, a sheet or Settings | While you are in that panel |
 | `Tab`, `Shift` `Tab` | To the next or the previous button or field | Everywhere |
 | `Enter` | Presses the button you are on; saves a form | Everywhere |
 

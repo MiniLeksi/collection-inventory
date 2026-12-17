@@ -41,6 +41,8 @@ import { ZoomControl } from './ui/ZoomControl';
 import { SettingsView } from './ui/SettingsView';
 import { UndoToast } from './ui/UndoToast';
 import { loadPhoneLook } from './looks/phoneLook';
+import PhoneApp from './phone/PhoneApp';
+import { usePhoneLayout } from './phone/usePhoneLayout';
 
 /** The three states every list must show (design.md section 3). */
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: Item[] };
@@ -72,6 +74,7 @@ let defaultDb: CollectionDb | undefined;
 const getDefaultDb = () => (defaultDb ??= new CollectionDb());
 
 export default function App({ db = getDefaultDb(), confirm = (m) => window.confirm(m), undoMs = 10_000, saveFile = defaultSaveFile, syncFetch }: Props) {
+  const phone = usePhoneLayout();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   // Straight to Settings when a code sign-in waits for its code: the iPhone may have restarted Shelf (B-007).
   const [view, setView] = useState<View>(() => (waitingForCode() ? { kind: 'settings' } : { kind: 'collection' }));
@@ -374,6 +377,14 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
       );
     return <ItemGrid items={visible} selectedId={selectedId} onOpen={openItem} />;
   }
+
+  // The phone only looks (decisions 93 and 110): its own four pages, nothing that changes the collection.
+  if (phone)
+    return (
+      <DbContext.Provider value={db}>
+        <PhoneApp load={load} onRetry={() => void refresh()} settingsOpen={view.kind === 'settings'} onSettings={(open) => setView(open ? { kind: 'settings' } : { kind: 'collection' })} sync={sync} syncNotice={syncNotice} confirm={confirm} />
+      </DbContext.Provider>
+    );
 
   return (
     <DbContext.Provider value={db}>

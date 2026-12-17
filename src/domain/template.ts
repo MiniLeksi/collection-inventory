@@ -18,7 +18,7 @@ export const TEMPLATE_COLORS = ['bg', 'ink', 'accent', 'have', 'miss'] as const;
 export type TemplateColor = (typeof TEMPLATE_COLORS)[number];
 
 /** Crypt's colours: what a damaged or unknown colour is shown as. */
-const FALLBACK_COLORS: Record<TemplateColor, string> = { bg: '#0f0d10', ink: '#e4dac6', accent: '#f0c987', have: '#d8cdb8', miss: '#f0b9a8' };
+export const FALLBACK_COLORS: Record<TemplateColor, string> = { bg: '#0f0d10', ink: '#e4dac6', accent: '#f0c987', have: '#d8cdb8', miss: '#f0b9a8' };
 const MAX_NAME_LETTERS = 30;
 const MAX_DIM = 90;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;

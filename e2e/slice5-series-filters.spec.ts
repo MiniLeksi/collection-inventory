@@ -1,6 +1,8 @@
 // Slice 5 in a real browser, laptop and phone: series page with missing volumes (F7, F15) and filters (F4).
 import { expect, test, type Page } from '@playwright/test';
 
+test.skip(({ isMobile }) => isMobile, 'The phone only looks (decision 118): adding and editing are checked at laptop size; the phone is checked in p2a-phone.spec.ts');
+
 /** Adds items through the form, using "Save and add next volume" for runs of manga. */
 async function addAll(page: Page) {
   await page.getByRole('button', { name: 'Add item' }).click();

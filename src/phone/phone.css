@@ -1,0 +1,513 @@
+/* The phone (spec P1 to P10, decisions 93 and 110). Every control is at least 44 px, the text size follows the
+   phone's own choice (80 to 160 %), and nothing here depends on the laptop's looks. Colours come from the
+   template in use (Crypt until the template screens arrive, package P3b). */
+.phone {
+  --ph-line: color-mix(in srgb, var(--ph-ink) 18%, var(--ph-bg));
+  --ph-card: color-mix(in srgb, var(--ph-ink) 9%, var(--ph-bg));
+  --ph-bar: color-mix(in srgb, var(--ph-ink) 5%, var(--ph-bg));
+  --ph-soft: color-mix(in srgb, var(--ph-ink) 74%, var(--ph-bg));
+  --ph-miss-bg: color-mix(in srgb, var(--ph-miss) 24%, var(--ph-bg));
+  --ph-on-have: #141113;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ph-bg);
+  color: var(--ph-ink);
+  font-family: Georgia, 'Alegreya', 'Times New Roman', serif;
+  font-size: calc(17px * var(--ph-zoom, 1));
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+:where(.phone) :where(button, input) {
+  font: inherit;
+  color: inherit;
+}
+
+.ph-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ph-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom: 1px solid var(--ph-line);
+  background: var(--ph-bg);
+}
+
+.ph-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ph-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.6em;
+  line-height: 1.1;
+  font-weight: 700;
+}
+
+.ph-line,
+.ph-sync {
+  margin: 0;
+  color: var(--ph-soft);
+  font-size: 0.9em;
+}
+
+.ph-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ph-line);
+  border-radius: 10px;
+  background: var(--ph-card);
+  font-weight: 800;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.ph-btn--main {
+  border-color: var(--ph-have);
+  background: var(--ph-have);
+  color: var(--ph-on-have);
+}
+
+.ph-btn:focus-visible,
+.ph-row:focus-visible,
+.ph-tab:focus-visible,
+.ph-chip:focus-visible,
+.ph-group:focus-visible,
+.ph-seg__button:focus-visible,
+.ph-field:focus-visible {
+  outline: 3px solid var(--ph-accent);
+  outline-offset: 2px;
+}
+
+.ph-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--ph-card);
+}
+
+.ph-seg__button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-weight: 800;
+  font-size: 0.88em;
+  cursor: pointer;
+}
+
+.ph-seg__button[aria-pressed='true'] {
+  background: var(--ph-have);
+  color: var(--ph-on-have);
+}
+
+.ph-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 24px;
+}
+
+.ph-hint {
+  margin: 0;
+  padding: 20px 16px;
+  color: var(--ph-soft);
+}
+
+.ph-group {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--ph-line);
+  background: var(--ph-bar);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ph-group:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.ph-group__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+}
+
+.ph-group__count {
+  color: var(--ph-soft);
+  font-size: 0.9em;
+}
+
+.ph-group__summary {
+  flex-basis: 100%;
+  color: var(--ph-accent);
+  font-size: 0.85em;
+  font-weight: 800;
+}
+
+.ph-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ph-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: max(56px, calc(var(--ph-pic) * 1.05 + 12px));
+  padding: 6px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--ph-line);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ph-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ph-row__title {
+  font-weight: 700;
+}
+
+.ph-row__meta {
+  color: var(--ph-soft);
+  font-size: 0.88em;
+}
+
+.ph-row__price {
+  color: var(--ph-accent);
+  font-size: 0.85em;
+  font-weight: 800;
+}
+
+.ph-mark {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.82em;
+  font-weight: 800;
+}
+
+.ph-mark--have {
+  background: var(--ph-have);
+  color: var(--ph-on-have);
+}
+
+.ph-mark--miss {
+  border: 1.5px solid var(--ph-miss);
+  color: var(--ph-miss);
+}
+
+.ph-thumb {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--ph-pic) * 0.7);
+  height: var(--ph-pic);
+  border-radius: 3px;
+  background: var(--ph-card);
+  color: var(--ph-soft);
+  font-weight: 800;
+  object-fit: cover;
+}
+
+.ph-thumb--square {
+  width: var(--ph-pic);
+}
+
+.ph-bar {
+  flex: none;
+  display: flex;
+  border-top: 1px solid var(--ph-line);
+  background: var(--ph-bar);
+  padding: 4px 4px max(8px, env(safe-area-inset-bottom));
+}
+
+.ph-tab {
+  flex: 1;
+  min-height: 52px;
+  border: 0;
+  background: none;
+  color: var(--ph-soft);
+  font-size: 0.8em;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ph-tab[aria-current='page'] {
+  color: var(--ph-accent);
+  box-shadow: inset 0 3px 0 var(--ph-accent);
+}
+
+/* Search */
+.ph-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ph-line);
+  border-radius: 12px;
+  background: var(--ph-card);
+}
+
+.ph-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ph-chip {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ph-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ph-soft);
+  font-size: 0.88em;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ph-chip[aria-pressed='true'] {
+  border-color: var(--ph-have);
+  background: var(--ph-have);
+  color: var(--ph-on-have);
+}
+
+.ph-big {
+  margin: 12px 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--ph-card);
+}
+
+.ph-big--yes {
+  background: var(--ph-have);
+  color: var(--ph-on-have);
+}
+
+.ph-big--no {
+  background: var(--ph-miss-bg);
+}
+
+.ph-big__answer {
+  margin: 0;
+  font-size: 1.5em;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.ph-big__line {
+  margin: 6px 0 0;
+}
+
+.ph-offer {
+  margin: 0 16px 12px;
+}
+
+.ph-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0 16px 12px;
+  list-style: none;
+}
+
+.ph-vol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 44px;
+  border-radius: 6px;
+  font-weight: 800;
+}
+
+.ph-vol--have {
+  background: var(--ph-have);
+  color: var(--ph-on-have);
+}
+
+.ph-vol--miss {
+  border: 2px dashed var(--ph-soft);
+}
+
+.ph-vol--current {
+  outline: 3px solid var(--ph-accent);
+  outline-offset: 2px;
+}
+
+/* One thing, and the sheets */
+.ph-item,
+.ph-settings,
+.ph-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--ph-bg);
+}
+
+.ph-sheet {
+  justify-content: flex-end;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.ph-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 85%;
+  overflow-y: auto;
+  padding: 18px 16px max(22px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ph-line);
+  border-radius: 16px 16px 0 0;
+  background: var(--ph-bar);
+}
+
+.ph-sheet__title {
+  margin: 0;
+  font-size: 1.15em;
+}
+
+.ph-item__bar {
+  flex: none;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom: 1px solid var(--ph-line);
+}
+
+.ph-item__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.ph-item__art {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.ph-item__art .ph-thumb {
+  width: min(60vw, 14em);
+  height: min(90vw, 21em);
+  max-height: 46vh;
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.5);
+  font-size: 3em;
+}
+
+.ph-item__art .ph-thumb--square {
+  width: min(40vw, 10em);
+  height: min(40vw, 10em);
+}
+
+.ph-disc {
+  flex: none;
+  align-self: center;
+  width: min(40vw, 10em);
+  height: min(40vw, 10em);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ph-bg) 0 9%, var(--ph-soft) 10% 14%, var(--ph-card) 15% 100%);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.5);
+}
+
+.ph-item__title {
+  margin: 0;
+  font-size: 1.5em;
+  line-height: 1.15;
+}
+
+.ph-item__meta {
+  margin: 4px 0 0;
+  color: var(--ph-soft);
+}
+
+.ph-answer {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 1.15em;
+  font-weight: 800;
+}
+
+.ph-answer--have {
+  background: var(--ph-have);
+  color: var(--ph-on-have);
+}
+
+.ph-answer--miss {
+  background: var(--ph-miss-bg);
+}
+
+.ph-facts {
+  margin: 0;
+}
+
+.ph-fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ph-line);
+}
+
+.ph-fact dt {
+  color: var(--ph-soft);
+}
+
+.ph-fact dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+
+/* The Settings page uses the laptop's own forms; give them a readable base here. */
+.ph-settings .ph-item__scroll {
+  background: var(--c-bg, var(--ph-bg));
+  color: var(--c-text, var(--ph-ink));
+}

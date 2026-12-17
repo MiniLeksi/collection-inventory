@@ -12,7 +12,8 @@ async function problemsOn(page: Page, screen: string): Promise<string[]> {
   );
 }
 
-test('the main screens have no accessibility problems axe can find', async ({ page }) => {
+test('the main screens have no accessibility problems axe can find', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The laptop app is checked here; the phone pages are checked in p2a-phone.spec.ts');
   await page.goto('./');
   const found: string[] = [...(await problemsOn(page, 'empty'))];
 

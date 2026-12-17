@@ -53,7 +53,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 
 ### The iPhone (decisions 93 to 97)
 
-The iPhone is for looking, mainly in a shop. It shows what is on the laptop, through sync, and changes nothing.
+The iPhone is for looking, mainly in a shop. It shows what is on the laptop, through sync, and changes nothing (the owner's yes: decisions 93, 110 and 118). Under 700 px wide the app is the phone; its only settings are the look (P3b) and connecting Dropbox. Built in P2a: P1 to P5 and P9. P7 is tested through sync. P8 and P10 are P2b; P6 waits for the template screens (P3b).
 
 | # | Page | Check |
 |---|---|---|
@@ -127,7 +127,7 @@ A template is a look for the phone: five colours (background, text, accent, the 
 
 - Fewer than 1000 items, so no premature optimization.
 - The collection's data and the owner's photos never go into the public repo. The sample pictures of prototype round 4 are not part of the collection; they are there on Stefan's decision (decision 75).
-- The iPhone adds and edits nothing (decision 93). Own photos are added on the laptop only, for now.
+- The iPhone adds and edits nothing (decisions 93 and 118). Own photos are added on the laptop only, for now.
 - Not in v1: barcode scanning, totals and statistics, a currency setting or multiple currencies, sharing with other people, a Windows installer (.exe).
 - The owner creates the Dropbox account and does every sign-in; Claude never handles passwords.
 

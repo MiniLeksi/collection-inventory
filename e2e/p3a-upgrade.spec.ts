@@ -3,7 +3,7 @@
 // must be built. (Dexie stores its version 3 as IndexedDB version 30.)
 import { expect, test } from '@playwright/test';
 
-test('a version-3 database upgrades with its item kept and its received template built', async ({ page }) => {
+test('a version-3 database upgrades with its item kept and its received template built', async ({ page, isMobile }) => {
   await page.goto('./manifest.webmanifest'); // same address as the app, without starting it
   await page.evaluate(async () => {
     const stamp = (n: number) => `${String(n).padStart(15, '0')}:00000:OTHER`;
@@ -39,7 +39,14 @@ test('a version-3 database upgrades with its item kept and its received template
   });
 
   await page.goto('./');
-  await expect(page.getByRole('list', { name: 'Your items' }).getByRole('button', { name: /Dune/ })).toHaveCount(1);
+  if (isMobile) {
+    // The phone: its Search finds the book that was in the old database.
+    await page.getByRole('searchbox', { name: /Search everything/ }).fill('dune');
+    await page.getByRole('group', { name: /Looking in/ }).getByRole('button', { name: 'Books' }).click();
+    await expect(page.getByText('You have it')).toBeVisible();
+  } else {
+    await expect(page.getByRole('list', { name: 'Your items' }).getByRole('button', { name: /Dune/ })).toHaveCount(1);
+  }
 
   const after = await page.evaluate(
     () =>

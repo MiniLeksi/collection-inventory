@@ -1,0 +1,40 @@
+// One thing, all of it (spec P5, decision 110): a big picture (case and disc for a CD), the answer, every detail.
+// There is nothing here that changes anything: no edit, no "I bought it", no delete. Those are on the laptop.
+import { useEffect, useRef } from 'react';
+import type { Item } from '../domain/item';
+import { itemFacts } from './phoneModel';
+import { PhoneThumb } from './PhoneParts';
+
+export function PhoneItemPage({ item, onClose }: { item: Item; onClose: () => void }) {
+  const page = itemFacts(item);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  return (
+    <div className="ph-item" role="dialog" aria-modal="true" aria-label={page.title}>
+      <div className="ph-item__bar">
+        <button ref={back} type="button" className="ph-btn" onClick={onClose}>
+          ← Back
+        </button>
+      </div>
+      <div className="ph-item__scroll">
+        <div className="ph-item__art">
+          <PhoneThumb photo={page.photo} title={page.title} tall={!page.cd} />
+          {page.cd && <span className="ph-disc" aria-hidden="true" />}
+        </div>
+        <h2 className="ph-item__title">{page.title}</h2>
+        {page.meta && <p className="ph-item__meta">{page.meta}</p>}
+        <p className={`ph-answer ${page.have ? 'ph-answer--have' : 'ph-answer--miss'}`} role="status">
+          {page.answer}
+        </p>
+        <dl className="ph-facts">
+          {page.facts.map((fact) => (
+            <div key={fact.label} className="ph-fact">
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
