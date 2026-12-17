@@ -42,7 +42,7 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 - Bugs get a regression test: red, green, red, green.
 - Say "done" only after running it and showing the result.
 - Prove it, never assume it: list the edge cases first, see every test fail before it passes, and follow [the engineering principles](docs/reference/engineering-principles.md).
-- The repo is public: no secrets, ever; only services that need no key.
+- The repo is public: no secrets, ever; only services that need no key. Run `npm run scan:secrets` before every push (CI runs it too).
 - Unclear and important: ask the owner. Minor: choose, and mark it `ASSUMPTION` in `docs/project/decisions.md`.
 - Log every owner question or wish in `docs/project/requests.md`.
 - Write documentation as you go, without being asked.

@@ -68,6 +68,19 @@ The iPhone is for looking, mainly in a shop. It shows what is on the laptop, thr
 | P9 | What Search looks in | Given Search, then Manga, Figures and Funko Pops are on at first. When I switch Books on, then books are searched too, and the phone keeps it. When I search "him" with CDs off, then it says there is something like it in CDs, never "Not in your list" |
 | P10 | Filter | Given the CDs page, when I tap Filter and then HIM, then I see only HIM's CDs, with how many I have. When I type "juj" in the Books filter, then only Jujutsu Kaisen is left to tap, and tapping it shows its 12 volumes. When I open a manga and tap "All of Jujutsu Kaisen", then I see the whole series. Tapping the chip removes the filter |
 
+### Guard rails (package P0, decision 114)
+
+These are checks on the code, not on screens. They make the tools enforce [the engineering principles](engineering-principles.md), so no later session can slip. The prefix is `G`, because `P1` to `P10` already name the phone's checks.
+
+| # | Guard rail | Check |
+|---|---|---|
+| G1 | Size limits | Given a function over 40 lines, a file over 300 lines, nesting deeper than 3, more than 3 parameters or a complexity over 10, when `npm run lint` runs, then it names each one as a warning. A use of the type `any` is an error and fails `npm run check` |
+| G2 | Lint is part of the check | Given a lint error, when `npm run check` runs, then it fails; given only warnings, then it passes and the warnings stay visible |
+| G3 | Secret scan | Given a change that adds a line such as `api_key = "…"`, `secret: '…'`, `token=…` or `password: …` with a real-looking value, when `npm run scan:secrets` runs, then it fails and names the file and line. The Dropbox app key (`kjk37oeuikny6e8`), a placeholder (empty, `...`, `xxx`, `<…>`) and a name without a value do not fail. Lines that are only removed are never reported |
+| G4 | Scan runs in CI | Given a push or a pull request, when the GitHub run starts, then the scan runs over the new lines before anything is published, and a hit stops the publish |
+| G5 | Coverage | Given `npm run coverage`, then it prints how much of `src/` the unit tests run, and the summary is attached to the GitHub run. A threshold of 90 % applies to `src/room/` once that folder exists |
+| G6 | Random and accessibility tools | Given `fast-check` and `@axe-core/playwright`, then a working example of each runs in the normal checks, so later packages only have to use them |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

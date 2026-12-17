@@ -9,9 +9,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint -c .oxlintrc.json src e2e scripts",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm test",
+    "coverage": "vitest run --coverage",
+    "check": "npm run typecheck && npm run lint && npm test",
     "test:e2e": "playwright test",
     "check:all": "npm run check && npm run test:e2e",
     "test:live": "node -e \"process.env.LIVE_URL='https://minileksi.github.io/collection-inventory/';require('child_process').execSync('npx playwright test',{stdio:'inherit'})\""
@@ -35,6 +38,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
@@ -44,8 +48,11 @@
     "@types/react-dom": "19.3.0",
     "@vite-pwa/assets-generator": "2.0.0",
     "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
     "fake-indexeddb": "6.2.9",
+    "fast-check": "5.0.1",
     "jsdom": "31.3.0",
+    "oxlint": "1.98.0",
     "typescript": "7.0.2",
     "vite": "8.4.4",
     "vite-plugin-pwa": "2.0.0",

@@ -24,7 +24,8 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | The app's first build (spec F1 to F17) | Done and live: items with photos, wishlist, forgiving search, filters, series and missing volumes, backup, Dropbox sync, looks. 219 unit tests and the browser tests pass |
 | Name and icon | Nevermore and the approved icon are in the app (decisions 104 and 108) |
 | The new design | Approved as prototypes (decision 100): the laptop's gothic rooms and the look-only iPhone. Not in the app yet |
-| What comes next | [The implementation plan](implementation-plan.md): setup, then packages P0 to P14, each with its model. **Next: P0 (guard rails)**, then P1 (Find a picture) and P2 (the phone) |
+| Guard rails (P0) | Built 2026-12-17 (decision 114): lint with the size limits, the secret scan, coverage, `fast-check` and axe. `npm run check` now includes lint. 36 old warnings are listed in [what's missing](whats-missing.md) |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P2 (the phone, because it is used in shops) or P1 (Find a picture)**; the owner chooses the order. Before P2 the owner must say yes to the phone becoming look-only (see section 8) |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress
@@ -78,6 +79,9 @@ The name the owner sees is Nevermore; these inside names stay as they are (decis
 - **Pictures:** the app may fetch covers from Open Library, MusicBrainz with the Cover Art Archive, and AniList (no keys). Not from MangaDex, which blocks it. Fetched pictures are saved as the item's photo, never in the repo ([the plan](plan-round-4-into-app.md), section 1).
 - **Phone templates:** decision 105 (templates shared with the desktop, the active choice kept per device) replaces part of decision 103.
 - **No "I bought it" button on the phone** (decision 110). The phone only looks.
+- **The linter is oxlint, not ESLint** (decision 114): typescript-eslint cannot run with TypeScript 7. If a typescript-eslint release supports TypeScript 7, switching is possible but not needed.
+- **`fc.assert` returns a promise** in fast-check 5: always `await` it in an `async` test, or a failing random test looks green.
+- **Run `npm run scan:secrets` before every push**; a hit means a key or password is about to become public.
 
 ## 7. The brief for the next phase
 
@@ -87,3 +91,4 @@ Bring the approved design into the app without losing anything that works today.
 
 - The device tests in [what's missing](whats-missing.md) (installing, offline, Dropbox on both devices, the sounds).
 - After slice 2 (the phone), whether the phone's look feels right in a real shop.
+- A clear yes before the iPhone stops adding and editing (decisions 93 and 110). Today the iPhone can still add things, and the owner's first item was added there; the request log says it changes only on a yes.

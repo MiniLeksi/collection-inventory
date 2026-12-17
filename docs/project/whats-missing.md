@@ -24,6 +24,19 @@ These need your devices or your ears. The steps for each are in [how-to/install.
 | Export backup → Drive (iPhone) | The share sheet is the iPhone's own screen |
 | Listen to the sounds (Settings → Looks, Effects on) | "Silly but not annoying" can only be judged by ear |
 
+## Code over the size limits (found by the new lint, 2026-12-17, decision 114)
+
+`npm run lint` measures the limits of [the principles](../reference/engineering-principles.md) (functions of 40 lines, files of 300, nesting 3, 3 parameters, complexity 10) and reports **36 warnings** in the code that existed before. Warnings never stop a push, but new code must not add to them. Each one is split when its file is next changed for another reason, and the count goes down, never up. Nothing is hidden with a disable comment.
+
+| Limit | Where (file: size) |
+|---|---|
+| Function too long (9) | `App` 453 lines, `ItemForm` 225, `SettingsView` 168, `SyncSection` 130, `LooksSection` 126, `ItemDetail` 105, `PhotoPicker` 90, `collectionContent` 59, `FilterBar` 56 |
+| File too long (2) | `App.tsx` 508 lines of code, `looks/themes.ts` 401 (a list of theme values, so it may stay whole, with a comment saying why) |
+| Too complex (12, limit 10) | `App` 58, `ItemForm` 20, `syncNow` 16, `runFolderBackup` 15, `ItemDetail` 14, `validateItem`, `SyncSection`, `finishSignIn`, `materialize` 13, `loadLooks` 12, `readBackup` 11, and a test in `dropboxRemote.test.ts` 13 |
+| Too many parameters (6) | `updateItem` 4, `applyReceived` 4, `runFolderBackup` 4, and test helpers `addManga` (twice) 4 and `ch` 5 |
+| A screen updates itself in a way React warns about (5) | `setState` inside an effect in `App.tsx`, `ItemDetail.tsx` and `photoUrl.ts`; a ref read while drawing in `App.tsx` (twice). Fixing these changes how screens behave, so each needs its own test first |
+| Hook lists (2) | two `useMemo` calls in `App.tsx` depend on a list that is new on every draw |
+
 ## In the spec but not built
 
 Nothing. The currency setting was dropped by the owner: prices stay in euros (decision 64).

@@ -41,6 +41,17 @@ export default defineConfig({
     // jsdom is a pretend browser, so screens can be tested without opening a real one.
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'], // browser tests in e2e/ run with Playwright instead
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'], // browser tests in e2e/ run with Playwright instead
+    // `npm run coverage` (spec G5): how much of the code the unit tests run. The summary is attached to each GitHub run.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/vite-env.d.ts'],
+      reporter: ['text-summary', 'json-summary'],
+      reportsDirectory: 'coverage',
+      // The room rules (package P4) must be tested almost completely: they decide where the owner's things stand.
+      // Applies once src/room/ exists.
+      thresholds: { 'src/room/**': { lines: 90, functions: 90, branches: 90, statements: 90 } },
+    },
   },
 });

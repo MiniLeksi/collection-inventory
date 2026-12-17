@@ -10,7 +10,10 @@ Commands, folder layout and code style for this repo. CLAUDE.md points here. The
 | `npm run dev` | Starts the app at http://localhost:5173 (changes reload live) |
 | `npm test` | Runs all automated tests once |
 | `npm run typecheck` | Checks the TypeScript types |
-| `npm run check` | Typecheck plus tests: must pass before every commit |
+| `npm run lint` | Measures the size limits and finds mistakes (oxlint, rules in `.oxlintrc.json`). Warnings are listed and never fail it; errors fail it |
+| `npm run check` | Typecheck, lint and tests: must pass before every commit |
+| `npm run coverage` | Runs the unit tests and prints how much of `src/` they run. `src/room/` must reach 90 % |
+| `npm run scan:secrets` | Fails if a line added since `origin/main` looks like a key or password (this repo is public). `-- --all` reads every file. Run it before every push |
 | `npm run build` | Builds the finished app into `dist/` (with the offline helper and icons) |
 | `npm run test:e2e` | Browser tests (Playwright) against the real build, at laptop and phone size. First time: `npx playwright install chromium` |
 | `npm run check:all` | Everything: typecheck, unit tests and browser tests |
@@ -35,7 +38,8 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/data/backup.ts`, `src/data/autoBackup.ts` | Backup files (ZIP: data.json + photos), import by merging, and the weekly folder backup |
 | `src/styles/` | `tokens.css` (design tokens, the only place colours and sizes are defined) and `app.css` |
 | `src/test/` | Test setup (in-memory database, cleanup) |
-| `e2e/` | Browser tests (Playwright), one file per slice or flow |
+| `e2e/` | Browser tests (Playwright), one file per slice or flow. `accessibility.spec.ts` runs axe on the main screens |
+| `scripts/` | Tools that are not part of the app: the secret scan (`secretScan.mjs` holds the rules, `scan-secrets.mjs` runs them on git's changes, both tested next to them) and `coverage-summary.mjs` (the table CI shows). Plain `.mjs`, so CI runs them with no build step |
 | `public/icon.png` | The app icon (approved Nevermore symbol, decision 104); all icon sizes are generated from it at build time (`pwa-assets.config.ts`). It must stay in `public/`, because the generator writes the sizes next to it, and it is left out of the offline copy (`globIgnores` in `vite.config.ts`) because no page uses it |
 
 Tests sit next to the file they test: `item.ts` is tested by `item.test.ts`.

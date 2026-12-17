@@ -20,7 +20,7 @@ Before any run: read [the handoff](handoff.md) and [the engineering principles](
 | The test browser | `npx playwright install chromium` | Playwright's own Chromium, about 200 MB, once per Playwright version. Without it every browser test fails with "Executable doesn't exist" |
 | Python 3 with Pillow | `pip install pillow` | only for the prototype tools and the banner script. On Windows the command is `py` instead of `python3` |
 | GitHub CLI (optional) | `gh auth login` | to watch the runs: `gh run list --limit 1`, `gh run watch` |
-| Check it works | `npm run check:all` | types, 219+ unit tests and the browser tests must pass before any change |
+| Check it works | `npm run check:all` | types, lint, 258+ unit tests and the browser tests must pass before any change |
 | Prototype tests (when porting) | in `prototypes/round-4/`: `node unit.mjs 1500` and the others | the behaviour being carried over |
 
 Claude Code: start Opus runs with `claude --model opus` (or `/model opus`), Sonnet runs with `/model sonnet`. Opus packages begin in plan mode: think, write the design into the package's notes, then build.
@@ -138,6 +138,8 @@ Goal: the tools enforce the principles, so no run can slip.
 5. A secret scan step in CI that fails on `api_key=`, `secret=`, `token=`, `password=` patterns in new lines (the Dropbox app key is allowed by name).
 
 Done when: `npm run check` runs lint, CI is green, and the principles page names the commands.
+
+**What was actually done (2026-12-17, decision 114):** the linter is oxlint, not ESLint, because typescript-eslint does not work with TypeScript 7; the rules are the ones listed above, in `.oxlintrc.json`. The secret scan is `npm run scan:secrets` (rules in `scripts/secretScan.mjs`, 39 tests). The checks are named `G1` to `G6` in the spec. Warnings that existed before are listed in [what's missing](whats-missing.md). Later packages: run `npm run lint` before a commit and add no warning; use the `fast-check` and axe examples named in the principles (section 6) and `await fc.assert(...)`.
 
 ### P1. Find a picture
 
@@ -265,7 +267,7 @@ Every check has a test; speed at the sizes of section 7; accessibility with axe 
 | Package | Model | State | Run date and evidence |
 |---|---|---|---|
 | B0 Name and icon | Opus | done | 2026-12-17: 219 unit tests, build, icon measured (decision 108) |
-| P0 Guard rails | Sonnet | next | |
+| P0 Guard rails | Sonnet | built, waiting for the first green GitHub run | 2026-12-17: `npm run check` (types, lint, 258 unit tests) and `check:all` (browser tests incl. axe) green here; scan proven on a fake key and with five deliberate breaks; coverage 86 % |
 | P1a Picture sources | Opus | | |
 | P1b Picture screen | Sonnet | | |
 | P2a Phone pages | Sonnet | | |

@@ -52,3 +52,9 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Maskable icon | An app icon whose picture stays inside the middle 80% circle, so a phone may crop it round or rounded without cutting anything off. |
 | Nevermore | The app's name since 2026-12-17 (decision 108); before that, Shelf. Some inside names still say shelf and must stay (see the handoff). |
 | Slice | One thin piece of the app built, tested and published on its own; the plan lists them in order. |
+| Guard rail | A check the tools run by themselves so nobody has to remember a rule: lint, the secret scan, coverage, axe. Named `G1` to `G6` in the spec |
+| Lint | An automatic reader of the code that warns about parts that are too long, too tangled or likely wrong (`npm run lint`). A warning is shown but never stops anything; an error stops the check |
+| Secret scan | The check that reads the lines a push adds and fails if one looks like a key or password, because this repo is public (`npm run scan:secrets`) |
+| Coverage | How much of the code the unit tests actually run, as a percentage (`npm run coverage`) |
+| Promise test | A test that makes thousands of random inputs and checks a rule that must always hold (made with `fast-check`) |
+| Axe | The tool that checks a screen for accessibility problems, such as a button with no name |

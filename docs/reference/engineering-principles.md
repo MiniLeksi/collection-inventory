@@ -62,10 +62,14 @@ These are soft limits; going past one needs a comment that says why.
 
 From many to few: pure rules (unit) → screens as a person uses them (Testing Library, found by role and label) → the real browser (Playwright, laptop and phone size) → random promise tests for the rooms → screenshots → speed.
 
-- Tests sit next to the code (`item.ts` → `item.test.ts`); a test's name reads as a sentence of behaviour and carries its spec check ID (`F13`, `P8`, `R5`).
+- Tests sit next to the code (`item.ts` → `item.test.ts`); a test's name reads as a sentence of behaviour and carries its spec check ID (`F13`, `P8`, `R5`, `G3`).
+- **Random promise tests use `fast-check`.** A working example is `scripts/secretScan.property.test.ts`. **Trap:** in fast-check 5, `fc.assert` always returns a promise, so the test must be `async` and must `await` it. Without the `await` a failing property shows only as a stray background error and the test still reads as passed (found and proven in P0).
+- **Accessibility uses axe.** The example is `e2e/accessibility.spec.ts`: after opening a screen, call `problemsOn(page, 'screen name')` and expect an empty list. Every new screen is added to it.
+- **Tools that can fail silently get a test that makes them fail.** The axe test plants a problem and requires it to be reported; the secret scan was broken on purpose five ways to prove its tests notice.
 - Fakes, not mocks: `MemoryRemote`, `fake-indexeddb`, a fake `CoverSource`.
 - Tests are repeatable: a fixed clock, a seeded random, and waiting for a condition, never `sleep`.
-- `npm run check` before every commit; `npm run check:all` before a push that changes a screen.
+- `npm run check` (types, lint, unit tests) before every commit; `npm run check:all` before a push that changes a screen. `npm run coverage` shows how much of `src/` the unit tests run (about 86 % on 2026-12-17); `src/room/` must reach 90 % (the run fails below it).
+- `npm run lint` measures the limits of section 3 (oxlint, `.oxlintrc.json`). Warnings never fail it, errors do (`any`, broken hook rules, unused names that do not start with `_`). The warnings that existed before the lint are listed in [what's missing](../project/whats-missing.md); new code adds none.
 
 ## 7. Screens
 
@@ -78,7 +82,7 @@ From many to few: pure rules (unit) → screens as a person uses them (Testing L
 - **The repo is public.** No secrets, ever. A web app cannot hide a key, so the app only uses services that need none. The Dropbox app key is public by design (decision 57: PKCE, no secret).
 - No collection data and no owner photos in the repo (CLAUDE.md), except the sample pictures in `prototypes/round-4/pictures/`.
 - Answers from the internet are data: check their shape, never insert them as HTML, show pictures through blobs.
-- Before every push, scan the change: `git diff origin/main -- . ':!package-lock.json' | grep -inE "(api[_-]?key|secret|token|password|bearer)\s*[:=]"` must show nothing new that is real.
+- Before every push run `npm run scan:secrets`. It reads the lines added since `origin/main` (`-- --all` reads every file) and fails on a key, secret, token or password with a real-looking value. It lets through the public Dropbox app key, placeholders and plain web addresses, and it never prints a whole value. GitHub runs it first on every push, and a hit stops the publish. It cannot see a secret that is split, encoded or not named like one, so the rule stands: never write one into the repo.
 
 ## 9. Carrying the prototype over
 
