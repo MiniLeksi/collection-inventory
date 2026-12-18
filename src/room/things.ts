@@ -25,6 +25,8 @@ export interface Thing {
   /** Figures and Pops: one per pose photo. Their size is the photo's, times `scale`. */
   views?: readonly View[];
   scale?: number;
+  /** Not owned: only its place is kept (decision 84). It never goes into the unpacking box. */
+  placeOnly?: boolean;
 }
 
 /** Where a thing stands in a room: on a board or on another thing (`on`), how far along, and how. */

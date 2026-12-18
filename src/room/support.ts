@@ -5,18 +5,23 @@ import type { Board } from './bookcase';
 import { carries, posed, sizeOf, type Box, type Spot, type Spots, type Thing } from './things';
 import { boardsOfWall, obstaclesOfWall, type Obstacle, type Wall } from './wall';
 
-/** A room's fixed parts, worked out once per wall: its boards, its obstacles, and how to look up a thing. */
+/**
+ * A room's fixed parts, worked out once per wall: its boards, what stands solid on the wall (bookcases, shelves, the
+ * built-in sill, chest or tomb, the unpacking box), the posters, and how to look up a thing.
+ */
 export interface Layout {
   boards: readonly Board[];
   board: (id: string) => Board | undefined;
   thing: (id: string) => Thing;
   obstacles: readonly Obstacle[];
+  /** Posters on the wall: things on the floor and on wall shelves may stand in front of them (decision 86). */
+  posters: readonly Obstacle[];
 }
 
 export function layoutOf(wall: Wall, thing: (id: string) => Thing, posters: readonly Obstacle[] = []): Layout {
   const boards = boardsOfWall(wall);
   const byId = new Map(boards.map((b) => [b.id, b]));
-  return { boards, board: (id) => byId.get(id), thing, obstacles: [...obstaclesOfWall(wall), ...posters] };
+  return { boards, board: (id) => byId.get(id), thing, obstacles: obstaclesOfWall(wall), posters };
 }
 
 /** How close (in height) the books under something lying across must be to count as its legs. */

@@ -37,11 +37,11 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 **P4b, the room rules** (2026-12-18, decision 122), built in stages, each committed green:
 
 1. Done: sizes, bookcase shape (stepped rows, dividers, the coffin), the wall's boards and obstacles, and what stands on what (piles, books across books, balance, leaning, straightening up). In `src/room/things.ts`, `bookcase.ts`, `wall.ts`, `support.ts`.
-2. Next: placing and taking (the prototype's `put`, `putAll`, `take`, `keep`, `fits`, `toBoard`, `pose`, `nudge`, `lean`), into `src/room/place.ts`.
-3. Then: sizes that keep proportions and the ceiling (`sized`, `resize`, `plain`).
+2. Done: placing and taking, and the owner's actions (to a shelf, drop, pack, pose, lean, nudge with "press again to go past", settle in from the box). In `src/room/place.ts` and `actions.ts`. Not yet: the drag itself (where the pointer is, "too far" and "nothing under it") and the room's picture; those come with the room screen.
+3. Next: sizes that keep proportions and the ceiling (`sized`, `resize`, `plain`).
 4. Then: carpentry and Compact (`cases.js`), and the rooms' own rules (`rooms.js`: carrying to the other room, kept places).
 
-How each stage is proven: `src/room/reference/prototype.ts` loads the approved prototype itself, and the `*.reference.test.ts` files compare its answers with ours on its own rooms, on its random moves, on shaken rooms it would never allow, and on scenes slid one step at a time across every edge. Then rules are broken on purpose to see the comparison catch them (`mutate-p4b1.py` in the session scratchpad was the stage-1 list: 27 of 27 caught).
+How each stage is proven: `src/room/reference/prototype.ts` loads the approved prototype itself, and the `*.reference.test.ts` files compare its answers with ours on its own rooms, on its random moves, on shaken rooms it would never allow, and on scenes slid one step at a time across every edge. Then rules are broken on purpose to see the comparison catch them: stage 1, 27 of 27 caught; stage 2, 36 of 36 (each miss on the way showed a gap in the tests, and was closed). The lists were throwaway scripts; P4c brings StrykerJS to do this properly.
 
 ## 4. Read in this order
 

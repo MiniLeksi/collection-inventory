@@ -85,5 +85,10 @@ export function spotsFrom(P: Any, ids: Map<string, string>): Spots {
 export function ours(proto: Prototype, P: Any = proto.c.state.P): { L: Layout; spots: Spots; ids: Map<string, string> } {
   const state = proto.c.state;
   const ids = boardIds(state);
-  return { L: layoutOf(wallFrom(state), (id) => thingFrom(proto.item(id))), spots: spotsFrom(P, ids), ids };
+  // A thing of the collection that is not owned only keeps its place (decision 84).
+  const thing = (id: string) => {
+    const t = thingFrom(proto.item(id));
+    return t.shape !== 'decoration' && proto.c.stat(id) !== 'own' ? { ...t, placeOnly: true } : t;
+  };
+  return { L: layoutOf(wallFrom(state), thing), spots: spotsFrom(P, ids), ids };
 }

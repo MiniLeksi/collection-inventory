@@ -66,5 +66,10 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Template choice | Which template is in use on this device, with its text size and picture size. Never synced (`shelf-phone-look`) |
 | Room part | One saved piece of the rooms (ADR 0009): a bookcase, a wall shelf, a decoration, a poster or sticker (a **hanging**), the **place** where a thing stands, the **look** of a thing there (a book's width and colours), the box's order, a series' numbering, or a room's settings. Each syncs like an item |
 | Place | Where one thing stands: which room, on which board or thing, how far along, standing, facing or lying, and its lean. Saved as one value, so a move is never half of two moves |
+| Board | Anything things stand on in a room: a bookcase row, a wall shelf, a plinth, the window sill, the chest, the tomb, or the floor. In code a bookcase row is named `<bookcase>:<row>` |
+| Lying across | A thing lying flat over the tops of standing books (the prototype's "bridge"). It must balance on them; when a book under it is taken away it moves onto the tallest book still under it, or the taking is refused |
+| Pile | A thing and everything lying on it. Taking one thing takes its pile along |
+| Kept place | A place kept for something you do not own yet (decision 84). Taking it off frees the place; it never goes into the unpacking box |
+| Drop | Letting go of a dragged thing: it lands as near to where it was let go as it may stand, or goes back with the reason |
 | Entity | What a change in the change log is about: an item (no entity, as all old changes) or a template (`entity: "template"`). ADR 0008 |
 | Credit | The line that says where a found picture came from, such as "Cover: Open Library", kept with the photo on the item (`photoCredits`) |
