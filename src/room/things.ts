@@ -29,6 +29,23 @@ export interface Thing {
   placeOnly?: boolean;
 }
 
+/**
+ * The owner's own look for a thing. Only the sizes matter to the room rules: a book's own width and height, or the
+ * scale of anything else. The rest (colours, title, picture) is kept as it is.
+ */
+export type Look = { w?: number; h?: number; k?: number } & Record<string, unknown>;
+
+/** The smallest and largest sizes the owner may give (the prototype's LIM): book width and height, and scale in %. */
+export const SIZE_LIMITS = { w: [14, 64], h: [90, 150], k: [60, 170] } as const;
+
+/** A thing as it looks: a book with its own sizes, anything else scaled (0 or missing keeps the first size). */
+export function looked(base: Thing, look?: Look): Thing {
+  if (base.shape === 'book') return { ...base, w: look?.w || base.w, h: look?.h || base.h };
+  const k = look?.k || 1;
+  const { scale: _, ...rest } = base;
+  return { ...rest, w: base.w * k, h: base.h * k, ...(k !== 1 ? { scale: k } : {}) };
+}
+
 /** Where a thing stands in a room: on a board or on another thing (`on`), how far along, and how. */
 export interface Spot {
   on: string;

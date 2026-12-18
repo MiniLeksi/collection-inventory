@@ -226,7 +226,10 @@ function cleared(c: Any, P: Any, { boards, things }: { boards: readonly string[]
   const gone = new Set(things);
   for (let more = true; more; ) {
     more = false;
-    for (const k of Object.keys(P)) if (!gone.has(k) && (gone.has(P[k].s) || boards.includes(c.root(P, P[k].s)[0]))) (gone.add(k), (more = true));
+    for (const k of Object.keys(P).filter((q) => !gone.has(q) && (gone.has(P[q].s) || boards.includes(c.root(P, P[q].s)[0])))) {
+      gone.add(k);
+      more = true;
+    }
   }
   return Object.fromEntries(Object.keys(P).filter((k) => !gone.has(k)).map((k) => [k, P[k]]));
 }

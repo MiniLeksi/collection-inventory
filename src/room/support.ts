@@ -18,6 +18,11 @@ export interface Layout {
   posters: readonly Obstacle[];
 }
 
+/** The same room with one thing looking different (its size changed). */
+export function withThing(L: Layout, t: Thing): Layout {
+  return { ...L, thing: (k) => (k === t.id ? t : L.thing(k)) };
+}
+
 export function layoutOf(wall: Wall, thing: (id: string) => Thing, posters: readonly Obstacle[] = []): Layout {
   const boards = boardsOfWall(wall);
   const byId = new Map(boards.map((b) => [b.id, b]));

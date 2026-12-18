@@ -282,7 +282,7 @@ function everyActionOn(proto: Prototype, boards: readonly string[]) {
 /** Lays things from the box flat across books on a board, wherever one will lie across. */
 function withBridges(proto: Prototype, board: string): void {
   const c = proto.c;
-  for (const id of [...c.state.box]) {
+  for (const id of c.state.box) { // c.state.box is replaced below, never changed, so this goes through the first box
     const P = c.state.P;
     const posts = Object.keys(P).filter((k) => P[k].s === board && proto.item(k).k === 'book' && !P[k].a);
     const N = posts.map((on) => c.put(P, id, { p: 'flat' }, on, 0, {}, 60)).find((M) => M && c.br(M, id));
