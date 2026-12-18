@@ -50,7 +50,7 @@ In the design but not built: the keys `/` (go to search) and `N` (add an item). 
 - **The rest of the plan** ([plan](plan-round-4-into-app.md)): slices 1 to 13. Slice B0 (name and icon) is done.
 - **No tutorial** in the docs yet: a first-steps guide for the owner would be the first.
 - **The phone does not yet show "where it stands at home"** (the rooms come later), and cannot sort figures by year (figures have no year in the app).
-- **Template screens are not built** (P3b). The templates sync and are stored (decision 117), but nothing shows them yet. They belong on the phone's pages, so P2 comes first.
+- **The template screens have not been tried on a real iPhone** (P3b): its own colour picker and photo picker are what will show there. The offline copy leaves out the Cyrillic and Greek letters of the fonts (as before, decision 53): offline, such letters show in the iPhone's font.
 - **Find a picture on a CD can be slow when the music service is busy** (8 seconds seen, after one retry). It still works and says "Looking for pictures…" meanwhile. Only the first 4 albums' pictures are asked (decision 115).
 
 ## Rough edges (known, small)

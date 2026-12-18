@@ -1,12 +1,14 @@
-// The two things that cover the phone's page: the Group and Sort choices, and Settings (where Dropbox is connected).
-// Settings is the one place that is not "looking": the phone has to be able to connect to Dropbox on its own.
+// The two things that cover the phone's page: the Group and Sort choices, and Settings (where Dropbox is connected,
+// and the look). Settings is the one place that is not "looking": the phone has to set itself up on its own.
 import { useEffect, useRef } from 'react';
 import type { SyncController } from '../sync/controller';
 import { SyncSection } from '../ui/SyncSection';
+import { PhoneLookSection } from './PhoneLookSection';
 import { GROUPS, SORTS } from './phoneList';
 import type { Page } from './phoneModel';
 import type { PagePrefs } from './phonePrefs';
 import { Segmented } from './PhoneParts';
+import type { usePhoneLook } from './usePhoneLook';
 
 export interface SettingsProps {
   sync: SyncController;
@@ -47,8 +49,8 @@ export function ArrangeSheet({ page, prefs, onChange, onClose }: ArrangeProps) {
   );
 }
 
-/** Settings on the phone: connecting Dropbox and seeing how syncing is going. */
-export function SettingsPage({ sync, syncNotice, confirm, onClose }: SettingsProps) {
+/** Settings on the phone: connecting Dropbox and seeing how syncing is going, and the look. */
+export function SettingsPage({ sync, syncNotice, confirm, onClose, phoneLook }: SettingsProps & { phoneLook: ReturnType<typeof usePhoneLook> }) {
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);
   return (
@@ -60,7 +62,10 @@ export function SettingsPage({ sync, syncNotice, confirm, onClose }: SettingsPro
       </div>
       <div className="ph-item__scroll">
         <h2 className="ph-sheet__title">Settings</h2>
-        <SyncSection controller={sync} notice={syncNotice} confirm={confirm} />
+        <div className="ph-dropbox">
+          <SyncSection controller={sync} notice={syncNotice} confirm={confirm} />
+        </div>
+        <PhoneLookSection phoneLook={phoneLook} />
       </div>
     </div>
   );

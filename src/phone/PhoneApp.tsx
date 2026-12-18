@@ -3,7 +3,6 @@
 // phone is only how it looks and is arranged (phonePrefs.ts, src/looks/phoneLook.ts).
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Item } from '../domain/item';
-import { loadPhoneLook } from '../looks/phoneLook';
 import { seeAllOf, type PageFilter, type SeeAll } from './phoneFilter';
 import type { Page } from './phoneModel';
 import type { PagePrefs } from './phonePrefs';
@@ -12,9 +11,9 @@ import { PhoneFindPage } from './PhoneFindPage';
 import { TabBar, type Tab } from './PhoneFrame';
 import { PhoneItemPage } from './PhoneItemPage';
 import { PhoneListPage } from './PhoneListPage';
-import { lookStyle } from './phoneStyle';
 import { ArrangeSheet, SettingsPage, type SettingsProps } from './PhoneSheets';
 import { usePageLooks, type PageLook } from './usePageLooks';
+import { usePhoneLook } from './usePhoneLook';
 import { usePhonePrefs } from './usePhonePrefs';
 import './phone.css';
 
@@ -107,7 +106,6 @@ export default function PhoneApp({ load, onRetry, settingsOpen, onSettings, sync
   const [looks, changeLook] = usePageLooks();
   const [query, setQuery] = useState('');
   const [prefs, setPrefs] = usePhonePrefs();
-  const look = useMemo(() => loadPhoneLook(), []);
   const items = useMemo(() => (load.kind === 'ready' ? load.items : []), [load]);
   const opened = useOpened(items);
   const seeAll = useSeeAll(items, opened.item, (to) => {
@@ -125,9 +123,10 @@ export default function PhoneApp({ load, onRetry, settingsOpen, onSettings, sync
     else if (opened.item) opened.close();
   };
   useEscape(closeAll);
-  const common = { items, load: load.kind, prefs, onPrefs: setPrefs, pictures: look.pictures !== 'off', sync, onOpen: opened.open, onSettings: () => onSettings(true), onRetry };
+  const phoneLook = usePhoneLook(load, sync);
+  const common = { items, load: load.kind, prefs, onPrefs: setPrefs, pictures: phoneLook.look.pictures !== 'off', sync, onOpen: opened.open, onSettings: () => onSettings(true), onRetry };
   return (
-    <div className="phone" style={lookStyle(look)}>
+    <div className={phoneLook.faint ? 'phone phone--faint' : 'phone'} style={phoneLook.style}>
       <div className="ph-page" inert={settingsOpen || sheets.sheet !== null || !!opened.item}>
         {tab === 'find' ? (
           <PhoneFindPage {...common} query={query} onQuery={setQuery} />
@@ -138,7 +137,7 @@ export default function PhoneApp({ load, onRetry, settingsOpen, onSettings, sync
       </div>
       {opened.item && <PhoneItemPage item={opened.item} onClose={opened.close} seeAll={seeAll} />}
       {tab !== 'find' && <PageSheets {...{ items, prefs }} sheet={sheets.sheet} page={tab} current={looks[tab].filter} onPrefs={setPrefs} onLook={(patch) => changeLook(tab, patch)} onClose={sheets.close} />}
-      {settingsOpen && <SettingsPage sync={sync} syncNotice={syncNotice} confirm={confirm} onClose={() => onSettings(false)} />}
+      {settingsOpen && <SettingsPage {...{ sync, syncNotice, confirm, phoneLook }} onClose={() => onSettings(false)} />}
     </div>
   );
 }

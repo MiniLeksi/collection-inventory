@@ -53,7 +53,7 @@ The app always shows empty, loading, error, offline and syncing states. It is fu
 
 ### The iPhone (decisions 93 to 97)
 
-The iPhone is for looking, mainly in a shop. It shows what is on the laptop, through sync, and changes nothing (the owner's yes: decisions 93, 110 and 118). Under 700 px wide the app is the phone; its only settings are the look (P3b) and connecting Dropbox. Built in P2a: P1 to P5 and P9. P7 is tested through sync. Built in P2b: P8 and P10. P6 waits for the template screens (P3b).
+The iPhone is for looking, mainly in a shop. It shows what is on the laptop, through sync, and changes nothing (the owner's yes: decisions 93, 110 and 118). Under 700 px wide the app is the phone; its only settings are the look (P3b) and connecting Dropbox. Built in P2a: P1 to P5 and P9. P7 is tested through sync. Built in P2b: P8 and P10. Built in P3b: P6.
 
 | # | Page | Check |
 |---|---|---|

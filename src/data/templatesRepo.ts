@@ -15,9 +15,10 @@ export async function listTemplates(db: CollectionDb): Promise<{ shown: Template
 /** Makes a template from a look ("make your own from this"), named "My look N". Refused when there are six (T2). */
 export async function addTemplate(db: CollectionDb, look: TemplateLook, now: Date = new Date()): Promise<Template> {
   return db.transaction('rw', db.templates, db.changes, db.meta, async (tx) => {
-    const count = await db.templates.count(); // waiting ones count too, so a merge never grows past the limit
+    const all = await db.templates.toArray(); // waiting ones count too, so a merge never grows past the limit
+    const count = all.length;
     if (count >= OWN_TEMPLATE_LIMIT) throw new TemplateError(`You can keep ${OWN_TEMPLATE_LIMIT} templates. Delete one first.`);
-    const checked = checkTemplatePatch({ ...look, name: newTemplateName(count) });
+    const checked = checkTemplatePatch({ ...look, name: newTemplateName(count, all.map((t) => t.name)) });
     const template = { ...checked, id: crypto.randomUUID(), createdAt: now.toISOString() } as Template;
     await db.templates.add(template);
     const { id, ...fields } = template;

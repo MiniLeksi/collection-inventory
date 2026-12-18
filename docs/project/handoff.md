@@ -25,10 +25,10 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | Name and icon | Nevermore and the approved icon are in the app (decisions 104 and 108) |
 | The new design | Approved as prototypes (decision 100): the laptop's gothic rooms and the look-only iPhone. Not in the app yet |
 | Guard rails (P0) | Built 2026-12-17 (decision 114): lint with the size limits, the secret scan, coverage, `fast-check` and axe. `npm run check` now includes lint. 36 old warnings are listed in [what's missing](whats-missing.md) |
-| The phone's pages (P2a) | Built 2026-12-17 (decision 118): under 700 px wide the app is the look-only phone: Books, CDs, Figures and Search, Show, Group, Sort, the item page, Search with its categories, Settings for Dropbox. P2b added 2026-12-18 (decision 119): each page's own search, Filter, and "All of ..." from an item. Not yet: the template screens (P3b) |
-| Own templates, the data (P3a) | Built 2026-12-17 (decision 117, ADR 0008): templates sync in the change log, database version 4, six at most, the per-device choice. No screen yet (P3b) |
+| The phone's pages (P2a) | Built 2026-12-17 (decision 118): under 700 px wide the app is the look-only phone: Books, CDs, Figures and Search, Show, Group, Sort, the item page, Search with its categories, Settings for Dropbox. P2b added 2026-12-18 (decision 119): each page's own search, Filter, and "All of ..." from an item. The template screens followed in P3b |
+| Own templates (P3a, P3b) | Data built 2026-12-17 (decision 117, ADR 0008): templates sync in the change log, database version 4, six at most, the per-device choice. Screens built 2026-12-18 (decision 120): the Look part of the phone's Settings and "Phone templates" in the laptop's Settings |
 | Find a picture (P1a and P1b) | Built 2026-12-17 (decisions 115 and 116): a **Find a picture** button on the book, manga and CD form searches Open Library, AniList and MusicBrainz with the Cover Art Archive, and a tapped match is kept as a photo with its credit |
-| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: the owner tries the phone in a shop (milestone M1); then P3b (the template screens, on the phone's pages)** |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: the owner tries the phone in a shop (milestone M1); then P4a, the room foundation (Opus)** |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress

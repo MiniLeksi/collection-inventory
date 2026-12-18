@@ -49,7 +49,12 @@ export class TemplateError extends Error {
   override name = 'TemplateError';
 }
 
-export const newTemplateName = (count: number) => `My look ${count + 1}`;
+/** "My look N", N one more than how many there are, or higher still when that name is taken. */
+export function newTemplateName(count: number, taken: readonly string[] = []): string {
+  let n = count + 1;
+  while (taken.includes(`My look ${n}`)) n++;
+  return `My look ${n}`;
+}
 
 function cutName(name: string): string {
   const letters = [...name.trim()];

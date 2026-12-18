@@ -490,6 +490,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
               {view.kind === 'series-list' && <SeriesList series={allSeries} onOpen={openSeries} />}
               {view.kind === 'settings' && (
                 <SettingsView
+                  version={load}
                   backup={backup}
                   saveFile={saveFile}
                   looks={looks}

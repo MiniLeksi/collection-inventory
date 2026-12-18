@@ -5,6 +5,7 @@ import { canBackUpToFolder, pickFolder, runFolderBackup, setBackupFolder, type F
 import { BackupError, backupFileName, buildBackup, importBackup, readBackup, type Backup } from '../data/backup';
 import type { BackupState } from '../data/db';
 import type { Looks } from '../looks/looks';
+import { PhoneTemplatesSection } from '../phone/PhoneTemplatesSection';
 import { useDb } from './DbContext';
 import type { SyncController } from '../sync/controller';
 import { LooksSection } from './LooksSection';
@@ -26,11 +27,13 @@ interface Props {
   sync: SyncController;
   syncNotice?: { ok: boolean; message: string } | null;
   confirm: (message: string) => boolean;
+  /** Changes whenever the collection was read again, so what came through sync shows. */
+  version: unknown;
 }
 
 type Message = { kind: 'ok' | 'error'; text: string } | null;
 
-export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, backgroundVersion, onBackgroundChanged, sync, syncNotice, confirm }: Props) {
+export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, backgroundVersion, onBackgroundChanged, sync, syncNotice, confirm, version }: Props) {
   const db = useDb();
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -123,6 +126,7 @@ export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, back
       <SyncSection controller={sync} notice={syncNotice} confirm={confirm} />
 
       <LooksSection looks={looks} onChange={onLooks} backgroundVersion={backgroundVersion} onBackgroundChanged={onBackgroundChanged} />
+      <PhoneTemplatesSection version={version} sync={sync} />
 
       <section className="sheet settings__section" aria-labelledby={`${id}-data`}>
         <h3 className="section-title" id={`${id}-data`}>

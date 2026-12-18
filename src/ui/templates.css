@@ -1,0 +1,184 @@
+/* The template tiles and editor, on the phone and on the laptop. The phone's colours win where they exist. */
+.tpl {
+  --tpl-line: var(--ph-line, var(--c-border-strong));
+  --tpl-accent: var(--ph-accent, var(--c-primary));
+  --tpl-field: var(--ph-field, var(--c-surface));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tpl-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.tpl-tile {
+  display: flex;
+  min-width: 0;
+  min-height: 58px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.8em;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tpl-tile[aria-pressed='true'] {
+  border-width: 3px;
+}
+
+.tpl-tile__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tpl-dot {
+  width: 30px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.tpl-note,
+.tpl-message {
+  margin: 0;
+  font-size: 0.88em;
+}
+
+.tpl-message {
+  font-weight: 800;
+}
+
+.tpl-set {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tpl-set legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 800;
+}
+
+.tpl-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 800;
+}
+
+.tpl-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--tpl-line);
+  border-radius: 10px;
+  background: var(--tpl-field);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+
+.tpl-color {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tpl-color input {
+  width: 64px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--tpl-line);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+/* Fixed colours: it must be readable exactly when the template's own colours are not. */
+.tpl-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #16110d;
+  color: #f2ece2;
+  font-weight: 800;
+}
+
+.tpl-warning span {
+  flex: 1 1 160px;
+}
+
+.tpl-fix {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2ece2;
+  color: #16110d;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tpl-chips,
+.tpl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tpl-grow {
+  flex: 1;
+}
+
+.tpl-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--tpl-line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tpl-chip[aria-pressed='true'] {
+  border-color: var(--tpl-accent);
+  border-width: 3px;
+}
+
+.tpl input[type='range'] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--tpl-accent);
+}
+
+.tpl-tile:focus-visible,
+.tpl-chip:focus-visible,
+.tpl-fix:focus-visible,
+.tpl-text:focus-visible,
+.tpl input:focus-visible {
+  outline: 3px solid var(--tpl-accent);
+  outline-offset: 2px;
+}

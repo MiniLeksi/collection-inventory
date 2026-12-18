@@ -19,6 +19,13 @@ const look: TemplateLook = { bg: '#140e09', ink: '#f0e2c8', accent: '#f2b65e', h
 const at = (n: number) => new Date(Date.UTC(2026, 11, 17, 10, n));
 
 describe('own templates on one device', () => {
+  it('never gives a new template the name of one that is there: after deleting “My look 1” of three, the next is “My look 4”', async () => {
+    const first = await addTemplate(db, look, at(0));
+    await addTemplate(db, look, at(1));
+    await addTemplate(db, look, at(2));
+    await removeTemplate(db, first.id);
+    expect((await addTemplate(db, look, at(3))).name).toBe('My look 4');
+  });
   it('makes one from a look, named after how many there are, and records it as template changes', async () => {
     const made = await addTemplate(db, look, at(0));
     expect(made).toMatchObject({ ...look, name: 'My look 1', createdAt: at(0).toISOString() });
@@ -48,7 +55,7 @@ describe('own templates on one device', () => {
     const first = await addTemplate(db, look, at(0));
     for (let i = 1; i < 6; i += 1) await addTemplate(db, look, at(i));
     await removeTemplate(db, first.id);
-    await expect(addTemplate(db, look, at(7))).resolves.toMatchObject({ name: 'My look 6' });
+    await expect(addTemplate(db, look, at(7))).resolves.toMatchObject({ name: 'My look 7' });
   });
 
   it('records only what was changed, tidied', async () => {

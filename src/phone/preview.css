@@ -1,0 +1,56 @@
+/* A small picture of the phone in the chosen template, in the laptop's Settings. Its colours are the phone's. */
+.ph-preview {
+  max-width: 320px;
+  padding: 14px;
+  border: 1px solid var(--ph-line);
+  border-radius: 16px;
+  background-color: var(--ph-bg);
+  background-image: var(--ph-image);
+  background-size: cover;
+  background-position: center;
+  color: var(--ph-ink);
+  font-family: var(--ph-font-body);
+}
+
+.ph-preview p {
+  margin: 0;
+}
+
+.ph-preview .ph-preview__title {
+  font-family: var(--ph-font-head);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.ph-preview .ph-preview__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ph-line);
+}
+
+.ph-preview__have {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--ph-have);
+  color: var(--ph-on-have);
+}
+
+.ph-preview__miss {
+  padding: 0 8px;
+  border: 1.5px solid var(--ph-miss);
+  border-radius: 999px;
+  color: var(--ph-miss);
+}
+
+.ph-preview .ph-preview__soft {
+  padding-top: 8px;
+  color: var(--ph-soft);
+}
+
+.ph-preview .ph-preview__tab {
+  padding-top: 8px;
+  color: var(--ph-accent);
+  font-weight: 800;
+}

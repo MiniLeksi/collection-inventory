@@ -1,22 +1,19 @@
 /* The phone (spec P1 to P10, decisions 93 and 110). Every control is at least 44 px, the text size follows the
-   phone's own choice (80 to 160 %), and nothing here depends on the laptop's looks. Colours come from the
-   template in use (Crypt until the template screens arrive, package P3b). */
+   phone's own choice (80 to 160 %), and nothing here depends on the laptop's looks. Every colour and font comes
+   from the template in use (phoneStyle.ts). */
 .phone {
-  --ph-line: color-mix(in srgb, var(--ph-ink) 18%, var(--ph-bg));
-  --ph-card: color-mix(in srgb, var(--ph-ink) 9%, var(--ph-bg));
-  --ph-bar: color-mix(in srgb, var(--ph-ink) 5%, var(--ph-bg));
-  --ph-soft: color-mix(in srgb, var(--ph-ink) 74%, var(--ph-bg));
-  --ph-miss-bg: color-mix(in srgb, var(--ph-miss) 24%, var(--ph-bg));
-  --ph-on-have: #141113;
   position: fixed;
   inset: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--ph-bg);
+  background-color: var(--ph-bg);
+  background-image: var(--ph-image);
+  background-size: cover;
+  background-position: center;
   color: var(--ph-ink);
-  font-family: Georgia, 'Alegreya', 'Times New Roman', serif;
+  font-family: var(--ph-font-body);
   font-size: calc(17px * var(--ph-zoom, 1));
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -351,7 +348,7 @@
   padding: 0 14px;
   border: 1.5px solid var(--ph-line);
   border-radius: 12px;
-  background: var(--ph-card);
+  background: var(--ph-field);
 }
 
 .ph-cats {
@@ -579,7 +576,64 @@
 }
 
 /* The Settings page uses the laptop's own forms; give them a readable base here. */
-.ph-settings .ph-item__scroll {
-  background: var(--c-bg, var(--ph-bg));
-  color: var(--c-text, var(--ph-ink));
+.ph-title,
+.ph-sheet__title,
+.ph-item__title,
+.ph-big__answer {
+  font-family: var(--ph-font-head);
+}
+
+/* The look part of Settings. */
+.ph-look {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.ph-zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 800;
+}
+
+.ph-zoom input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--ph-accent);
+}
+
+/* The Dropbox part is shared with the laptop: here the laptop's colour names take the template's colours. Its
+   buttons and links use text on background, which is readable whenever the template is. */
+.ph-dropbox {
+  --c-bg: var(--ph-bg);
+  --c-surface: var(--ph-card);
+  --c-text: var(--ph-ink);
+  --c-text-muted: var(--ph-soft);
+  --c-border: var(--ph-line);
+  --c-border-strong: var(--ph-soft);
+  --c-primary: var(--ph-ink);
+  --c-primary-hover: var(--ph-ink);
+  --c-on-primary: var(--ph-bg);
+  --c-focus: var(--ph-accent);
+  --c-danger: var(--ph-miss);
+  --c-danger-border: var(--ph-miss);
+  --font-heading: var(--ph-font-head);
+  --font-body: var(--ph-font-body);
+}
+
+/* The text colour can hardly be told from the background: the ways back to Settings and out of it stay visible. */
+.phone--faint .ph-gear,
+.phone--faint .ph-item__bar .ph-btn {
+  border-color: #f2ece2;
+  background: #f2ece2;
+  color: #16110d;
+}
+
+/* The background picture shows behind Settings too, so a change is seen at once. */
+.ph-settings {
+  background-image: var(--ph-image);
+  background-size: cover;
+  background-position: center;
 }

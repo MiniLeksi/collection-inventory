@@ -80,6 +80,7 @@ describe('T2 six own templates at most', () => {
   it('names a new template after how many there are', () => {
     expect(newTemplateName(0)).toBe('My look 1');
     expect(newTemplateName(5)).toBe('My look 6');
+    expect(newTemplateName(2, ['My look 2', 'My look 3'])).toBe('My look 4');
   });
 });
 

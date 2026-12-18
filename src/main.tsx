@@ -16,6 +16,16 @@ import '@fontsource-variable/nunito/wght.css';
 import '@fontsource-variable/fraunces/wght.css';
 import '@fontsource/comic-neue/400.css';
 import '@fontsource/comic-neue/700.css';
+// The phone templates' fonts (decision 103).
+import '@fontsource/alegreya-sans/400.css';
+import '@fontsource/alegreya-sans/500.css';
+import '@fontsource/alegreya-sans/700.css';
+import '@fontsource/alegreya-sans/800.css';
+import '@fontsource/literata/400.css';
+import '@fontsource/literata/700.css';
+import '@fontsource/grenze/700.css';
+import '@fontsource/im-fell-english/400.css';
+import '@fontsource/cinzel/700.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { keepUpToDate } from './data/appUpdate';
