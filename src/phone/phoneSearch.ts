@@ -2,9 +2,10 @@
 // of a series, and what Search looks in. The rule that matters most: it must never say "Not in your list" when the
 // thing is in the collection but in a category that is switched off; it says where it is instead.
 import { formatPrice, type Item } from '../domain/item';
-import { matchesQuery, normalize } from '../domain/search';
-import { buildSeries, missingText, missingVolumes, type Series } from '../domain/series';
+import { normalize } from '../domain/search';
+import { missingText, missingVolumes, type Series } from '../domain/series';
 import { buildPage, PAGE_TITLES } from './phoneList';
+import { matching, seriesOf } from './phoneMatch';
 import type { Page, PhoneRow } from './phoneModel';
 
 export type Category = 'manga' | 'books' | 'cds' | 'figures' | 'pops';
@@ -47,17 +48,6 @@ const nameOf = (c: Category) => CATEGORIES.find(([k]) => k === c)![1];
 function phrase(cats: readonly Category[]): string {
   const names = cats.map(nameOf);
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
-}
-
-/** The things a typed word finds: by name and detail, plus the whole series of any manga that matched (ADR 0007). */
-function matching(items: readonly Item[], query: string, series: Map<string, Series>): Item[] {
-  const direct = items.filter((i) => matchesQuery(i, query));
-  const wanted = new Set(direct.map((i) => i.id));
-  for (const i of direct) {
-    const s = i.type === 'Manga' ? series.get(i.id) : undefined;
-    if (s) for (const m of [...s.manga, ...s.figures, ...s.funko]) wanted.add(m.id);
-  }
-  return items.filter((i) => wanted.has(i.id));
 }
 
 function chipsOf(s: Series, current: string | undefined): VolumeChip[] {
@@ -105,8 +95,7 @@ function groupsOf(hits: readonly Item[]): SearchGroup[] {
 export function searchEverywhere(items: readonly Item[], query: string, cats: readonly Category[]): SearchResult {
   const none: SearchResult = { asked: false, big: '', line: '', verdict: '', groups: [], offered: [] };
   if (!normalize(query)) return none;
-  const series = new Map<string, Series>();
-  for (const s of buildSeries(items)) for (const i of [...s.manga, ...s.figures, ...s.funko]) series.set(i.id, s);
+  const series = seriesOf(items);
   const found = matching(items, query, series);
   const on = new Set(cats);
   const hits = found.filter((i) => on.has(categoryOf(i)));

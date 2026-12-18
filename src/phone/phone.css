@@ -270,7 +270,9 @@
   border: 0;
   background: none;
   color: var(--ph-soft);
-  font-size: 0.8em;
+  /* The four names stay whole at 160 %: they grow only as far as a quarter of a small phone holds them. */
+  font-size: min(0.8em, 4.4vw);
+  white-space: nowrap;
   font-weight: 800;
   cursor: pointer;
 }
@@ -278,6 +280,67 @@
 .ph-tab[aria-current='page'] {
   color: var(--ph-accent);
   box-shadow: inset 0 3px 0 var(--ph-accent);
+}
+
+/* A page's own search, Filter and "All of ..." */
+.ph-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.ph-tools .ph-btn {
+  flex: 1;
+}
+
+.ph-filterchip {
+  align-self: flex-start;
+  border-color: var(--ph-accent);
+  border-radius: 999px;
+}
+
+.ph-choices__title {
+  margin: 0;
+  color: var(--ph-soft);
+  font-size: 0.9em;
+}
+
+.ph-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--ph-line);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ph-choice[aria-pressed='true'] {
+  color: var(--ph-accent);
+}
+
+.ph-choice__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.ph-choice__note {
+  color: var(--ph-soft);
+  font-size: 0.88em;
+}
+
+.ph-choice:focus-visible {
+  outline: 3px solid var(--ph-accent);
+  outline-offset: -3px;
+}
+
+.ph-seeall {
+  width: 100%;
+  margin-bottom: 14px;
 }
 
 /* Search */
@@ -411,6 +474,15 @@
 .ph-sheet__title {
   margin: 0;
   font-size: 1.15em;
+}
+
+.ph-choices {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 96px; /* at least a choice or two, however large the text */
+  overflow-y: auto;
 }
 
 .ph-item__bar {

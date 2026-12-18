@@ -106,4 +106,5 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 100 | 2026-12-17 | From the owner: do P0 on Sonnet, then "P1: Find a picture"; switch to Opus for its first part, as the plan names Opus for it | done: P0, then P1a on Opus; P1b (the screen) is next on Sonnet | Decisions 114 and 115 |
 | 101 | 2026-12-17 | From the owner: do P1b (the picture screen), then P3 (templates); "you can switch yourself if needed" (the model the plan names for each package) | done: P1b on Sonnet; P3a on Opus. P3b waits for the phone pages (P2) | Decisions 116 and 117 |
 | 102 | 2026-12-17 | From the owner: "Yes, look-only phone" (the iPhone stops adding and editing; it only looks, buying is marked on the laptop) | done: P2a built on Sonnet (decision 118); P2b (page search, Filter) is next | Decisions 93, 110 and 118 |
+| 103 | 2026-12-18 | From the owner: "continue work" (after being asked: P2b or P3b first) | done: P2b, next in the plan's order, built on Sonnet with an Opus review | Decision 119 |
 

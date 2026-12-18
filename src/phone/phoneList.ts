@@ -1,7 +1,10 @@
 // The phone's list pages (spec P2 to P4, decision 93): which things show (Show), under which headings (Group),
 // in which order (Sort), with the counts and the plain words when a page is empty. Pure: no screen, no database.
 import type { Item } from '../domain/item';
-import { buildSeries, missingText, missingVolumes } from '../domain/series';
+import { normalize } from '../domain/search';
+import { missingText, missingVolumes, type Series } from '../domain/series';
+import { filterValue, type PageFilter } from './phoneFilter';
+import { matching, seriesOf } from './phoneMatch';
 import { pageOf, rowOf, type Page, type PhoneRow } from './phoneModel';
 
 export type Show = 'all' | 'have' | 'miss';
@@ -26,8 +29,11 @@ export interface PageOptions {
   show: Show;
   group: GroupBy;
   sort: SortBy;
-  /** Keys of groups folded away (see `PageGroup.key`). */
+  /** Keys of groups folded away (see `PageGroup.key`). Ignored while searching or filtering. */
   folded?: ReadonlySet<string>;
+  /** What is typed in this page's own search box. */
+  query?: string;
+  filter?: PageFilter;
 }
 
 export interface PageGroup {
@@ -64,12 +70,6 @@ interface Ctx {
   last: string;
 }
 
-function seriesNames(items: readonly Item[]): Map<string, string> {
-  const names = new Map<string, string>();
-  for (const s of buildSeries(items)) for (const i of [...s.manga, ...s.figures, ...s.funko]) names.set(i.id, s.name);
-  return names;
-}
-
 function headingOf(item: Item, c: Ctx): string {
   if (c.group === 'series') return c.series.get(item.id) ?? c.last;
   if (c.group === 'creator') return item.creator?.trim() || LAST.cds;
@@ -102,9 +102,33 @@ const countLine = (items: readonly Item[]) => {
   return `${items.length} · you have ${mine}${items.length > mine ? ` · ${items.length - mine} missing` : ''}`;
 };
 
-function emptyWords(show: Show, nothingOnPage: boolean): string {
+/** What this page is about once Filter and the page's search are applied; `found` only while searching. */
+interface Narrowed {
+  fit: Item[];
+  found: Item[] | undefined;
+}
+
+function narrow(onPage: readonly Item[], o: PageOptions, all: { items: readonly Item[]; series: Map<string, Series> }): Narrowed {
+  const { filter } = o;
+  const { items, series } = all;
+  const fit = filter ? onPage.filter((i) => filterValue(i, filter.by, series) === filter.value) : [...onPage];
+  if (!normalize(o.query ?? '')) return { fit, found: undefined };
+  const hit = new Set(matching(items, o.query!, series)); // from everything: a manga can lead to its figures
+  return { fit, found: fit.filter((i) => hit.has(i)) };
+}
+
+function lineFor({ fit, found }: Narrowed): string {
+  if (!found) return countLine(fit);
+  return found.length ? `${found.length} found · you have ${found.filter(have).length}` : 'Nothing found on this page';
+}
+
+/** The words for a page with no rows, saying why it has none. */
+function emptyWords(o: PageOptions, n: Narrowed, nothingOnPage: boolean): string {
+  const show = SHOWS.find(([k]) => k === o.show)![1];
+  if (n.found) return n.found.length ? `None of them under “${show}”.` : 'Check the spelling once, or look in Search: it covers every page.';
   if (nothingOnPage) return 'Nothing here yet. Add things on the laptop.';
-  return show === 'miss' ? 'Nothing missing here.' : 'You have none of these yet.';
+  if (o.filter && !n.fit.length) return 'Nothing left under this filter.';
+  return o.show === 'miss' ? 'Nothing missing here.' : 'You have none of these yet.';
 }
 
 /** The gaps of a series heading made only of manga: "Missing: 7", or "Nothing missing". */
@@ -150,12 +174,16 @@ function showing(items: readonly Item[], show: Show): Item[] {
 /** One list page of the phone: Books, CDs or Figures. */
 export function buildPage(items: readonly Item[], page: Page, o: PageOptions): PageList {
   const onPage = items.filter((i) => pageOf(i) === page);
-  const c: Ctx = { page, group: o.group, series: seriesNames(items), last: lastHeading(page, o.group) }; // series from everything: a figure's series can join a manga's
+  const series = seriesOf(items); // from everything, so a figure's series can join a manga's
+  const names = new Map([...series].map(([id, s]) => [id, s.name]));
+  const c: Ctx = { page, group: o.group, series: names, last: lastHeading(page, o.group) };
+  const narrowed = narrow(onPage, o, { items, series });
   // Sorted by name when grouped by series: the volumes then fall in order by themselves.
-  const shown = showing(onPage, o.show).sort(comparator(o.group === 'series' ? 'name' : o.sort, c.series));
+  const shown = showing(narrowed.found ?? narrowed.fit, o.show).sort(comparator(o.group === 'series' ? 'name' : o.sort, names));
   const everyone = under(onPage, c);
   const rowsBy = under(shown, c);
   const headings = [...rowsBy.keys()].sort((a, b) => Number(a === c.last) - Number(b === c.last) || byWords(a, b));
-  const groups = headings.map((heading) => groupOf(heading, { everyone, rowsBy, folded: o.folded }, c));
-  return { groups, line: countLine(onPage), empty: shown.length ? '' : emptyWords(o.show, onPage.length === 0) };
+  const folded = narrowed.found || o.filter ? undefined : o.folded; // what was asked for is never folded away
+  const groups = headings.map((heading) => groupOf(heading, { everyone, rowsBy, folded }, c));
+  return { groups, line: lineFor(narrowed), empty: shown.length ? '' : emptyWords(o, narrowed, onPage.length === 0) };
 }

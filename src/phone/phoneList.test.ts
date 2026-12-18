@@ -141,3 +141,57 @@ describe('odd data', () => {
   it('a very long name stays whole', () => expect(buildPage([made('l', { type: 'CD', name: 'x'.repeat(500), creator: 'a' })], 'cds', opts()).groups[0]!.rows[0]!.title).toHaveLength(500));
   it('one item', () => expect(buildPage([all[0]!], 'books', opts()).line).toBe('1 · you have 1'));
 });
+
+describe('a page’s own search (check P8)', () => {
+  it('looks only through that page', () => {
+    const list = buildPage(all, 'cds', opts({ group: 'creator', query: 'him' }));
+    expect(ids(list).sort()).toEqual(['join', 'razor']);
+    expect(list.line).toBe('2 found · you have 2');
+  });
+  it('finds a series on the figures page through its manga, whatever the spelling', () => {
+    expect(ids(buildPage(all, 'figs', opts({ query: 'jujutsu' }))).sort()).toEqual(['gojo', 'nue']);
+    expect(ids(buildPage(all, 'books', opts({ query: 'jujutsu' })))).toHaveLength(11);
+  });
+  it('forgives typos (decision 22)', () => expect(ids(buildPage(all, 'books', opts({ query: 'jujutsu kaizen' })))).toHaveLength(11));
+  it('keeps the count of the whole series on its heading', () => expect(buildPage(all, 'books', opts({ query: 'berserk', show: 'miss' })).groups[0]).toMatchObject({ count: '13 of 14' }));
+  it('a found group does not stay folded away', () => {
+    const list = buildPage(all, 'books', opts({ query: 'berserk', folded: new Set(['books:series:Berserk']) }));
+    expect(list.groups[0]).toMatchObject({ open: true });
+    expect(ids(list)).toHaveLength(14);
+  });
+  it('nothing found sends me to Search', () => {
+    expect(buildPage(all, 'figs', opts({ query: 'qqqqzz' }))).toMatchObject({ groups: [], line: 'Nothing found on this page', empty: 'Check the spelling once, or look in Search: it covers every page.' });
+  });
+  it('found, but not under Show, says which Show', () => {
+    const list = buildPage(all, 'cds', opts({ group: 'creator', query: 'him', show: 'miss' }));
+    expect(list).toMatchObject({ line: '2 found · you have 2', empty: 'None of them under “Missing”.' });
+  });
+  it('symbols alone are not a search', () => expect(buildPage(all, 'cds', opts({ group: 'creator', query: '%%' })).line).toBe('3 · you have 2 · 1 missing'));
+});
+
+describe('Filter (check P10)', () => {
+  const him = { by: 'creator', value: 'HIM' } as const;
+  it('shows only that artist, and counts only them', () => {
+    const list = buildPage(all, 'cds', opts({ group: 'creator', filter: him }));
+    expect(ids(list).sort()).toEqual(['join', 'razor']);
+    expect(list.line).toBe('2 · you have 2');
+  });
+  it('shows a whole series, volumes in order, missing ones too', () => {
+    const list = buildPage(all, 'books', opts({ filter: { by: 'series', value: 'Jujutsu Kaisen' } }));
+    expect(heads(list)).toEqual(['Jujutsu Kaisen']);
+    expect(ids(list)).toHaveLength(11);
+    expect(list.line).toBe('11 · you have 10 · 1 missing');
+  });
+  it('shows one album', () => expect(ids(buildPage(all, 'cds', opts({ group: 'creator', filter: { by: 'item', value: 'join' } })))).toEqual(['join']));
+  it('works together with Show and the page search', () => {
+    expect(ids(buildPage(all, 'books', opts({ filter: { by: 'series', value: 'Berserk' }, show: 'miss' })))).toEqual(['ber7']);
+    expect(ids(buildPage(all, 'cds', opts({ group: 'creator', filter: him, query: 'join' })))).toEqual(['join']);
+    expect(buildPage(all, 'cds', opts({ group: 'creator', filter: him, query: 'hounds' })).line).toBe('Nothing found on this page');
+  });
+  it('a filtered group does not stay folded away', () => {
+    expect(buildPage(all, 'books', opts({ filter: { by: 'series', value: 'Berserk' }, folded: new Set(['books:series:Berserk']) })).groups[0]!.open).toBe(true);
+  });
+  it('a filter whose things are all gone says so, rather than looking empty', () => {
+    expect(buildPage(all, 'cds', opts({ group: 'creator', filter: { by: 'creator', value: 'Nobody' } }))).toMatchObject({ groups: [], empty: 'Nothing left under this filter.', line: '0 · you have 0' });
+  });
+});

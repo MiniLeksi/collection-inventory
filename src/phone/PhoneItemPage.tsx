@@ -5,7 +5,14 @@ import type { Item } from '../domain/item';
 import { itemFacts } from './phoneModel';
 import { PhoneThumb } from './PhoneParts';
 
-export function PhoneItemPage({ item, onClose }: { item: Item; onClose: () => void }) {
+interface Props {
+  item: Item;
+  onClose: () => void;
+  /** "All of ...": to the page with the filter set. Left out for a thing that belongs to no larger set. */
+  seeAll: { label: string; go: () => void } | undefined;
+}
+
+export function PhoneItemPage({ item, onClose, seeAll }: Props) {
   const page = itemFacts(item);
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);
@@ -26,6 +33,11 @@ export function PhoneItemPage({ item, onClose }: { item: Item; onClose: () => vo
         <p className={`ph-answer ${page.have ? 'ph-answer--have' : 'ph-answer--miss'}`} role="status">
           {page.answer}
         </p>
+        {seeAll && (
+          <button type="button" className="ph-btn ph-seeall" onClick={seeAll.go}>
+            {seeAll.label}
+          </button>
+        )}
         <dl className="ph-facts">
           {page.facts.map((fact) => (
             <div key={fact.label} className="ph-fact">

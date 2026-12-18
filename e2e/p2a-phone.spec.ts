@@ -105,7 +105,7 @@ test('P5: one item shows its picture, every detail and the answer, and has nothi
   await expect(item.getByText('You don’t have it. Pay up to 15 €')).toBeVisible();
   await expect(item.getByText('Kate Bush').first()).toBeVisible();
   await expect(item.locator('dd', { hasText: '1985' })).toBeVisible();
-  expect(await item.getByRole('button').allTextContents()).toEqual(['← Back']); // no edit, no "I bought it", no delete
+  expect(await item.getByRole('button').allTextContents()).toEqual(['← Back', 'All by Kate Bush']); // only ways to look: no edit, no "I bought it", no delete
   await expect(item.getByRole('textbox')).toHaveCount(0);
   await item.getByRole('button', { name: '← Back' }).click();
   await expect(item).toBeHidden();
