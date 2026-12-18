@@ -34,7 +34,14 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 
 ### In progress
 
-Nothing is half-done (2026-12-17). A session that cannot finish its package writes here what is left, what it tried, and where it stopped, then removes it again when the package is done.
+**P4b, the room rules** (2026-12-18, decision 122), built in stages, each committed green:
+
+1. Done: sizes, bookcase shape (stepped rows, dividers, the coffin), the wall's boards and obstacles, and what stands on what (piles, books across books, balance, leaning, straightening up). In `src/room/things.ts`, `bookcase.ts`, `wall.ts`, `support.ts`.
+2. Next: placing and taking (the prototype's `put`, `putAll`, `take`, `keep`, `fits`, `toBoard`, `pose`, `nudge`, `lean`), into `src/room/place.ts`.
+3. Then: sizes that keep proportions and the ceiling (`sized`, `resize`, `plain`).
+4. Then: carpentry and Compact (`cases.js`), and the rooms' own rules (`rooms.js`: carrying to the other room, kept places).
+
+How each stage is proven: `src/room/reference/prototype.ts` loads the approved prototype itself, and the `*.reference.test.ts` files compare its answers with ours on its own rooms, on its random moves, on shaken rooms it would never allow, and on scenes slid one step at a time across every edge. Then rules are broken on purpose to see the comparison catch them (`mutate-p4b1.py` in the session scratchpad was the stage-1 list: 27 of 27 caught).
 
 ## 4. Read in this order
 

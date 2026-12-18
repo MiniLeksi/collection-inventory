@@ -14,7 +14,9 @@ URL.createObjectURL = () => `blob:test/${(urlCount += 1)}`;
 URL.revokeObjectURL = () => {};
 
 // Look settings live on the page itself and in localStorage (slice 7): start every test from the defaults.
+// Tests of the pure room rules run without a page (`@vitest-environment node`), so there is nothing to reset there.
 afterEach(() => {
+  if (typeof document === 'undefined') return;
   localStorage.clear();
   const root = document.documentElement;
   root.removeAttribute('style');
