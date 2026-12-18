@@ -1,8 +1,9 @@
-// Merging (ADR 0006): an item, or an own template (decision 117), is rebuilt from all its changes. For each field
+// Merging (ADR 0006): an item, an own template (decision 117) or a part of the rooms (ADR 0009) is rebuilt from all its changes. For each field
 // the change with the latest stamp wins. These are pure functions: the same changes, in any order and even
 // repeated, give the same result.
 import type { Item } from '../domain/item';
 import type { Template } from '../domain/template';
+import type { RoomKind, RoomPart } from '../room/parts';
 import { DELETED, isItemChange, TEMPLATE_ENTITY, type Change } from './change';
 
 /** What is rebuilt: which changes count, and the fields without which it is not made yet. */
@@ -50,4 +51,10 @@ export function materialize(itemId: string, changes: readonly Change[]): Item | 
 /** The own template after all its changes, or null if it is deleted or its making hasn't arrived yet. */
 export function materializeTemplate(templateId: string, changes: readonly Change[]): Template | null {
   return rebuild(templateId, changes, TEMPLATE) as Template | null;
+}
+
+/** A part of the rooms after all its changes, or null if it was taken away (ADR 0009). Every detail is optional. */
+export function materializeRoomPart(kind: RoomKind, partId: string, changes: readonly Change[]): RoomPart | null {
+  const part = rebuild(partId, changes, { belongs: (change) => change.entity === kind, required: [] });
+  return part ? ({ ...part, kind } as RoomPart) : null;
 }

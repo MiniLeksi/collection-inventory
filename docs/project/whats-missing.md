@@ -51,6 +51,7 @@ In the design but not built: the keys `/` (go to search) and `N` (add an item). 
 - **No tutorial** in the docs yet: a first-steps guide for the owner would be the first.
 - **The phone does not yet show "where it stands at home"** (the rooms come later), and cannot sort figures by year (figures have no year in the app).
 - **The template screens have not been tried on a real iPhone** (P3b): its own colour picker and photo picker are what will show there. The offline copy leaves out the Cyrillic and Greek letters of the fonts (as before, decision 53): offline, such letters show in the iPhone's font.
+- **The rooms are saved but not shown** (P4a): nothing draws them until P5, and nothing checks what may stand where until P4b. The undo history that survives closing the app (decision 76) also comes with P4b.
 - **Find a picture on a CD can be slow when the music service is busy** (8 seconds seen, after one retry). It still works and says "Looking for pictures…" meanwhile. Only the first 4 albums' pictures are asked (decision 115).
 
 ## Rough edges (known, small)

@@ -3,8 +3,11 @@
 // Background pictures of own templates (spec T5, decision 117) are sent by any device that has them, but fetched
 // only for the template in use on this device, and skipped when the device's storage is full: a look can do
 // without its picture, an item's own photo cannot, so for those a full storage still stops the round.
+// Own pictures of the rooms (stickers, posters, photos of spines, ADR 0009) are sent by any device that has them, and
+// fetched only by a device that shows the rooms: the phone never does, so its storage is not spent on them.
 import type { CollectionDb } from '../data/db';
 import { hashBytes } from '../data/photos';
+import { picturesOf } from '../room/parts';
 import type { RemoteStore } from './remote';
 
 const ROOT = 'photos/';
@@ -19,6 +22,8 @@ export interface PhotoSyncResult {
 export interface PhotoSyncOptions {
   /** This device's template choice (looks/phoneLook.ts): only its background picture is fetched. */
   chosenTemplate?: string;
+  /** This device shows the rooms: fetch their own pictures too. */
+  roomPictures?: boolean;
 }
 
 interface Wanted {
@@ -32,9 +37,11 @@ interface Wanted {
 
 async function wantedPhotos(db: CollectionDb, options: PhotoSyncOptions): Promise<Wanted> {
   const photos = new Set((await db.items.toArray()).flatMap((i) => i.photos ?? []));
+  const roomPictures = picturesOf(await db.roomParts.toArray());
+  if (options.roomPictures) for (const hash of roomPictures) photos.add(hash);
   const pictures = (await db.templates.toArray()).flatMap((t) => (typeof t.picture === 'string' ? [{ id: t.id, hash: t.picture }] : []));
   const optional = new Set(pictures.filter((p) => p.id === options.chosenTemplate && !photos.has(p.hash)).map((p) => p.hash));
-  const sendOnly = new Set(pictures.map((p) => p.hash).filter((hash) => !photos.has(hash) && !optional.has(hash)));
+  const sendOnly = new Set([...pictures.map((p) => p.hash), ...roomPictures].filter((hash) => !photos.has(hash) && !optional.has(hash)));
   return { photos, sendOnly, optional };
 }
 

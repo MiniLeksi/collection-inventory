@@ -6,12 +6,14 @@
 //  - meta:    small bookkeeping records (this device's id and clock, how far sync got);
 //  - photos:  picture bytes, stored once per content hash (decision 34). Items list the hashes they use.
 //  - templates: the owner's own phone templates as they stand now (decision 117), rebuilt from their changes.
+//  - roomParts: the Library and the Crypt as they stand now (ADR 0009): bookcases, places, looks…, rebuilt from their changes.
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import type { Item } from '../domain/item';
 import type { Template } from '../domain/template';
+import { isRoomKind, type RoomPart } from '../room/parts';
 import { TEMPLATE_ENTITY, type Change } from '../sync/change';
 import { formatStamp, tick, type Clock } from '../sync/clock';
-import { materializeTemplate } from '../sync/merge';
+import { materializeRoomPart, materializeTemplate } from '../sync/merge';
 
 export const DEFAULT_DB_NAME = 'collection-inventory';
 
@@ -59,6 +61,7 @@ export class CollectionDb extends Dexie {
   meta!: EntityTable<MetaRow, 'key'>;
   photos!: EntityTable<PhotoRow, 'hash'>;
   templates!: EntityTable<Template, 'id'>;
+  roomParts!: EntityTable<RoomPart, 'id'>;
 
   /** Tests pass their own name, so each one gets a separate, empty database. */
   constructor(name: string = DEFAULT_DB_NAME) {
@@ -86,6 +89,17 @@ export class CollectionDb extends Dexie {
           if (template) await tx.table('templates').put(template);
         }
       });
+    // Version 5 (package P4a, ADR 0009): the rooms. Never revert it: an older app cannot open a database a newer one
+    // upgraded. As in version 4, an older app may already have received room changes from a newer device and kept them.
+    this.version(5)
+      .stores({ roomParts: 'id, kind' })
+      .upgrade(async (tx) => {
+        const changes = ((await tx.table('changes').toArray()) as Change[]).filter((c) => isRoomKind(c.entity));
+        for (const [id, kind] of new Map(changes.map((c) => [c.itemId, c.entity]))) {
+          const part = isRoomKind(kind) ? materializeRoomPart(kind, id, changes) : null;
+          if (part) await tx.table('roomParts').put(part);
+        }
+      });
   }
 }
 
@@ -110,13 +124,13 @@ export async function recordChanges(tx: Pick<Transaction, 'table'>, itemId: stri
   await recordEntityChanges(tx, { id: itemId }, fields);
 }
 
-/** What a change is about: an item (no entity, as before templates) or an own template. */
+/** What a change is about: an item (no entity, as before templates), an own template or a part of the rooms. */
 export interface ChangeTarget {
   id: string;
-  entity?: typeof TEMPLATE_ENTITY;
+  entity?: string;
 }
 
-/** recordChanges for an item or a template. Item changes get no `entity` field at all, exactly as before. */
+/** recordChanges for an item, a template or a room part. Item changes get no `entity` field at all, exactly as before. */
 export async function recordEntityChanges(tx: Pick<Transaction, 'table'>, target: ChangeTarget, fields: Record<string, unknown>): Promise<void> {
   const device = await getDevice(tx);
   const clock = tick(device.clock, Date.now());

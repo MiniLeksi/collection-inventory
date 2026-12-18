@@ -64,5 +64,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Phone pages | The four pages of the look-only phone: Books (books and manga), CDs, Figures (figures and Funko Pops) and Search. It opens on Search. Under 700 px wide (decision 118) |
 | Search categories | What the phone's Search looks in: Manga, Books, CDs, Figures, Funko Pops. Manga, Figures and Funko Pops are on at first. A thing in a category that is off is offered, never denied (spec P9) |
 | Template choice | Which template is in use on this device, with its text size and picture size. Never synced (`shelf-phone-look`) |
+| Room part | One saved piece of the rooms (ADR 0009): a bookcase, a wall shelf, a decoration, a poster or sticker (a **hanging**), the **place** where a thing stands, the **look** of a thing there (a book's width and colours), the box's order, a series' numbering, or a room's settings. Each syncs like an item |
+| Place | Where one thing stands: which room, on which board or thing, how far along, standing, facing or lying, and its lean. Saved as one value, so a move is never half of two moves |
 | Entity | What a change in the change log is about: an item (no entity, as all old changes) or a template (`entity: "template"`). ADR 0008 |
 | Credit | The line that says where a found picture came from, such as "Cover: Open Library", kept with the photo on the item (`photoCredits`) |

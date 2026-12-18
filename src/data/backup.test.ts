@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addFoundPhoto, createItem, emptyInput, type ItemInput } from '../domain/item';
@@ -5,6 +6,8 @@ import { backupFileName, buildBackup, importBackup, readBackup } from './backup'
 import { CollectionDb } from './db';
 import { addItem, listItems, removeItem, updateItem } from './itemsRepo';
 import { savePhoto } from './photos';
+import { lookId, placeId, type RoomPart } from '../room/parts';
+import { loadRoom, saveRooms } from './roomRepo';
 import { addTemplate, listTemplates } from './templatesRepo';
 
 let laptop: CollectionDb;
@@ -119,3 +122,52 @@ describe('T8: a backup keeps the own templates and their pictures', () => {
   });
 });
 
+
+describe('P4a: a backup keeps the rooms (ADR 0009)', () => {
+  const bookcase: RoomPart = { id: 'c0', kind: 'bookcase', room: 'lib', x: 0, name: 'By the window', width: 700, rows: [{ id: 's1', height: 152, thickness: 14 }], dividers: [] };
+  const byId = (parts: readonly RoomPart[]) => [...parts].sort((a, b) => (a.id < b.id ? -1 : 1));
+
+  it('exports and imports them, with own sticker pictures and spine photos', async () => {
+    const sticker = await savePhoto(laptop, { type: 'image/png', data: bytes(5, 5, 5) });
+    const spine = await savePhoto(laptop, { type: 'image/jpeg', data: bytes(6, 6) });
+    const rooms: RoomPart[] = [
+      bookcase,
+      { id: placeId('b1'), kind: 'place', at: { room: 'lib', on: 'c0:s1', x: 10, pose: 'stand' } },
+      { id: lookId('b1'), kind: 'look', photo: spine },
+      { id: 'h1', kind: 'hanging', shape: 'sticker', picture: sticker, at: { room: 'lib', x: 40, y: 200 }, size: 60 },
+    ];
+    await saveRooms(laptop, [], rooms);
+    await importBackup(fresh, await readBackup(await buildBackup(laptop, at)));
+    expect(byId(await loadRoom(fresh))).toEqual(byId(rooms));
+    expect(await fresh.photos.get(sticker)).toBeDefined();
+    expect(await fresh.photos.get(spine)).toBeDefined();
+  });
+
+  it('lists them readably in data.json, and the format stays version 1 so older versions still open it', async () => {
+    await saveRooms(laptop, [], [bookcase]);
+    const file = await buildBackup(laptop, at);
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const data = JSON.parse(strFromU8(unzipSync(new Uint8Array(await file.arrayBuffer()))['data.json']!));
+    expect(data.version).toBe(1);
+    expect(data.rooms).toEqual([bookcase]);
+    expect(data.counts).toMatchObject({ items: 0, rooms: 1 });
+  });
+
+  it('a backup made before the rooms (a saved file from the live app) still imports, with no rooms', async () => {
+    const old = readFileSync('src/data/fixtures/backup-before-rooms.zip');
+    const result = await importBackup(fresh, await readBackup(new Blob([old])));
+    expect(result).toEqual({ items: 2, photos: 1 });
+    expect((await listItems(fresh)).map((i) => i.names[0]).sort()).toEqual(['Sample book', 'Sample manga']);
+    expect((await listTemplates(fresh)).shown).toHaveLength(1);
+    expect(await loadRoom(fresh)).toEqual([]);
+  });
+
+  it('importing a backup over existing rooms keeps the later move', async () => {
+    const place = (x: number): RoomPart => ({ id: placeId('b1'), kind: 'place', at: { room: 'lib', on: 'c0:s1', x, pose: 'stand' } });
+    await saveRooms(laptop, [], [place(10)]);
+    const backup = await buildBackup(laptop, at);
+    await saveRooms(laptop, [place(10)], [place(90)]);
+    await importBackup(laptop, await readBackup(backup));
+    expect(await loadRoom(laptop)).toEqual([place(90)]);
+  });
+});

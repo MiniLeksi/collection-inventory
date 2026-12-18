@@ -51,6 +51,6 @@ it('upgrades an empty version 3 database', async () => {
 
   const db = new CollectionDb(name);
   expect(await listTemplates(db)).toEqual({ shown: [], waiting: [] });
-  expect(db.verno).toBe(4);
+  expect(db.verno).toBeGreaterThanOrEqual(4); // later versions (5: the rooms) upgrade on top
   db.close();
 });

@@ -7,11 +7,12 @@ export interface Change {
   /** Which item it changes, or, for a template change, which template. */
   itemId: string;
   /**
-   * What `itemId` names: left out for an item (every change made before templates, decision 117), or "template".
-   * Older app versions don't know this field and keep it as it is; they never build an item from a template's
-   * changes, because a template has neither of the two details an item needs (`type`, `names`).
+   * What `itemId` names: left out for an item (every change made before templates, decision 117), "template", or a
+   * kind of room part (room/parts.ts, ADR 0009). Older app versions don't know this field and keep it as it is; they
+   * never build an item from these changes, because neither a template nor a room part has the two details an item
+   * needs (`type`, `names`). A kind this version does not know (a newer app's) is stored and passed on, never shown.
    */
-  entity?: typeof TEMPLATE_ENTITY;
+  entity?: string;
   /** Which field: an Item field name, or "_deleted" for the delete marker. */
   field: string;
   /** The new value; null clears the field. */

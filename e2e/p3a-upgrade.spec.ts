@@ -61,7 +61,7 @@ test('a version-3 database upgrades with its item kept and its received template
         };
       }),
   );
-  expect(after.version).toBe(40);
+  expect(after.version).toBeGreaterThanOrEqual(40); // later versions (5: the rooms) upgrade on top
   expect(after.changes).toBe(16);
   expect(after.templates).toEqual([expect.objectContaining({ id: 't1', name: 'Shop at night', bg: '#102030' })]);
 });

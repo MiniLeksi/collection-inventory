@@ -7,9 +7,10 @@
 // receiving the same change twice does no harm (changes have unique ids and merging ignores repeats).
 import Dexie, { type Transaction } from 'dexie';
 import { getDevice, type CollectionDb, type MetaRow, type SyncState } from '../data/db';
+import { isRoomKind, type RoomKind } from '../room/parts';
 import { isItemChange, TEMPLATE_ENTITY, type Change } from './change';
 import { parseStamp, receive } from './clock';
-import { materialize, materializeTemplate } from './merge';
+import { materialize, materializeRoomPart, materializeTemplate } from './merge';
 import type { RemoteStore } from './remote';
 
 const ROOT = 'changes/';
@@ -81,7 +82,7 @@ async function pull(db: CollectionDb, remote: RemoteStore): Promise<number> {
 }
 
 async function applyReceived(db: CollectionDb, received: Change[], fromDevice: string, lastSeq: number): Promise<void> {
-  await db.transaction('rw', db.items, db.templates, db.changes, db.meta, async (tx) => {
+  await db.transaction('rw', db.items, db.templates, db.roomParts, db.changes, db.meta, async (tx) => {
     await mergeChanges(db, tx, received);
     const state = await readState(db);
     const pulled = { ...state.pulled, [fromDevice]: Math.max(state.pulled[fromDevice] ?? 0, lastSeq) };
@@ -89,7 +90,7 @@ async function applyReceived(db: CollectionDb, received: Change[], fromDevice: s
   });
 }
 
-/** Rebuilds every touched item and own template from all of its changes, local and received. */
+/** Rebuilds every touched item, own template and room part from all of its changes, local and received. */
 async function rebuildTouched(db: CollectionDb, received: Change[]): Promise<void> {
   for (const itemId of new Set(received.filter(isItemChange).map((c) => c.itemId))) {
     const item = materialize(itemId, await db.changes.where('itemId').equals(itemId).toArray());
@@ -101,13 +102,18 @@ async function rebuildTouched(db: CollectionDb, received: Change[]): Promise<voi
     if (template) await db.templates.put(template);
     else await db.templates.delete(templateId);
   }
+  for (const [partId, kind] of new Map(received.filter((c) => isRoomKind(c.entity)).map((c) => [c.itemId, c.entity as RoomKind]))) {
+    const part = materializeRoomPart(kind, partId, await db.changes.where('itemId').equals(partId).toArray());
+    if (part) await db.roomParts.put(part);
+    else await db.roomParts.delete(partId);
+  }
   // A change of a kind this version does not know (made by a newer version) is only stored, to be passed on.
 }
 
 /**
- * Stores changes from elsewhere (another device, or a backup file) and rebuilds every item and own template they
- * touch from all of its changes. Shared by sync and by import (decision 45). Must run inside a transaction with
- * items, templates, changes and meta.
+ * Stores changes from elsewhere (another device, or a backup file) and rebuilds every item, own template and room
+ * part they touch from all of its changes. Shared by sync and by import (decision 45). Must run inside a
+ * transaction with items, templates, roomParts, changes and meta.
  */
 export async function mergeChanges(db: CollectionDb, tx: Pick<Transaction, 'table'>, received: Change[]): Promise<void> {
   await db.changes.bulkPut(received);

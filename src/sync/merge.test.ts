@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Change } from './change';
-import { materialize } from './merge';
+import { materialize, materializeRoomPart } from './merge';
 
 let n = 0;
 /** A change with a readable stamp: `at` orders them, `dev` breaks ties. */
@@ -81,5 +81,19 @@ describe('materialize: building an item from its changes', () => {
 
   it('returns nothing for an item whose creation has not arrived yet', () => {
     expect(materialize('i1', [ch('volume', 3, 5)])).toBeNull();
+  });
+});
+
+describe('room parts (ADR 0009)', () => {
+  const change = (entity: string | undefined, [field, value]: [string, unknown], n: number) =>
+    ({ id: `r${n}`, itemId: 'p1', ...(entity ? { entity } : {}), field, value, stamp: `${String(n).padStart(15, '0')}:00000:D`, deviceId: 'D', seq: n }) as Change;
+
+  it('rebuilds a part from the changes of its own kind only', () => {
+    const changes = [change('look', ['width', 30], 1), change('place', ['width', 99], 2), change(undefined, ['width', 77], 3), change('template', ['width', 55], 4)];
+    expect(materializeRoomPart('look', 'p1', changes)).toEqual({ id: 'p1', kind: 'look', width: 30 });
+  });
+  it('is gone after its delete marker, and back after a later "not deleted"', () => {
+    expect(materializeRoomPart('look', 'p1', [change('look', ['width', 30], 1), change('look', ['_deleted', true], 2)])).toBeNull();
+    expect(materializeRoomPart('look', 'p1', [change('look', ['width', 30], 1), change('look', ['_deleted', true], 2), change('look', ['_deleted', false], 3)])).toEqual({ id: 'p1', kind: 'look', width: 30 });
   });
 });

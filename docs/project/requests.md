@@ -108,4 +108,5 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 102 | 2026-12-17 | From the owner: "Yes, look-only phone" (the iPhone stops adding and editing; it only looks, buying is marked on the laptop) | done: P2a built on Sonnet (decision 118); P2b (page search, Filter) is next | Decisions 93, 110 and 118 |
 | 103 | 2026-12-18 | From the owner: "continue work" (after being asked: P2b or P3b first) | done: P2b, next in the plan's order, built on Sonnet with an Opus review | Decision 119 |
 | 104 | 2026-12-18 | From the owner: "Start P3b", and "Yes, download them" for the five fonts of the approved design (asked, as it downloads files) | done: P3b built on Sonnet with an Opus review | Decision 120 |
+| 105 | 2026-12-18 | From the owner: "Start P4a", and mid-way "explain whats left to do" (answered in the chat: what remains of P4a, then M1, P4b, P4c, P5 to P14) | done: P4a built on Opus | Decision 121 |
 

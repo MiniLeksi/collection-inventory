@@ -109,6 +109,21 @@ A template is a look for the phone: five colours (background, text, accent, the 
 | T7 | Old devices and old files | Given a device still on an older version receives a template, then it shows no new item and loses nothing. Given change files and backups made before templates, then they read exactly as before. The laptop's own looks (`shelf-looks`) keep working unchanged |
 | T8 | Backups keep templates | Given a backup, then it holds the templates and their background pictures, and importing it brings them back |
 
+### The rooms' data (package P4a, ADR 0009)
+
+The Library and the Crypt are saved as parts: each bookcase, wall shelf, decoration, poster or sticker, the place each thing stands, how each thing looks, the order of the unpacking box, each series' numbering and each room's settings. Nothing shows them yet (P5).
+
+| # | Rule | Check |
+|---|---|---|
+| RD1 | Only what changed is saved | Given I move one book, then one change is saved: its whole place. Given nothing changed, then nothing is saved. Moving a book never changes the book itself |
+| RD2 | A new laptop gets the same rooms | Given rooms on one laptop, when a second laptop syncs, then it has exactly the same parts |
+| RD3 | Two laptops, one book | Given the same book moved on two laptops before they sync, then on both the later move wins whole, never half of each. Given a move on one and a new colour on the other, then both are kept. Given a change arrived while the screen still showed the rooms from before, then saving keeps it |
+| RD4 | Gone and back | Given a part is taken away, then it is gone on both laptops. Given it is put back later, then none of its old details come back with it |
+| RD5 | Upgrade keeps everything | Given the database of the live app (version 4), with items, templates and room changes already received, when the new app opens it, then nothing is lost and the rooms are built |
+| RD6 | Old and newer files | Given change files and backups made before the rooms, then they read exactly as before. Given a device on the live app receives room changes, then it shows no new item, loses nothing and passes them on. Given a kind of change made by a later version, then it is kept and passed on, never shown |
+| RD7 | Backups keep the rooms | Given a backup, then it holds the rooms, readable in `data.json`, and their own pictures; importing it brings them back and never undoes a later move |
+| RD8 | Room pictures where they are used | Given an own sticker, poster or photo of a spine, then every device sends it, a device that shows the rooms fetches it, and the phone does not |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.
