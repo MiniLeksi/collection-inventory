@@ -44,7 +44,7 @@ interface BuiltShelf {
 }
 
 /** What is built into each room and cannot be taken away. */
-export const ROOMS: Record<RoomName, { shelves: BuiltShelf[]; solid: Array<Box & { name: string }>; feet: [number, number] }> = {
+export const ROOMS: Record<RoomName, { shelves: BuiltShelf[]; solid: Array<Box & { name: string }>; feet: [number, number]; hole: Box & { name: string }; mid: number }> = {
   lib: {
     shelves: [
       { id: 'sill', x: 830, y: 440, w: 240, c: 300, name: 'Window sill' },
@@ -55,11 +55,15 @@ export const ROOMS: Record<RoomName, { shelves: BuiltShelf[]; solid: Array<Box &
       { name: 'the chest', x: 860, y: 702, w: 240, h: 136 },
     ],
     feet: [838, 1082],
+    hole: { name: 'the window', x: 832, y: 86, w: 236, h: 354 },
+    mid: 950,
   },
   crypt: {
     shelves: [{ id: 'tomb', x: 826, y: 690, w: 388, c: 300, name: 'Tomb' }],
     solid: [{ name: 'the tomb', x: 820, y: 690, w: 400, h: 148 }],
     feet: [798, 1202],
+    hole: { name: 'the rose window', x: 866, y: 138, w: 308, h: 308 },
+    mid: 1010,
   },
 };
 

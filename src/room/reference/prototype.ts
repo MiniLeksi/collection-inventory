@@ -1,7 +1,7 @@
 // The approved prototype as a reference for the room rules (package P4b). Tests load the prototype's own code
 // (prototypes/round-4, through its check.mjs) and compare its answers with src/room's, on the same rooms.
 // Only for tests: the app never loads the prototype. Tests that use it run without a page (`@vitest-environment node`).
-import { rowBoardId, type Bookcase } from '../bookcase';
+import { rowBoardId, type Bookcase, type Divider } from '../bookcase';
 import type { Layout } from '../support';
 import { layoutOf } from '../support';
 import type { Spot, Spots, Thing } from '../things';
@@ -26,6 +26,9 @@ export async function loadPrototype(home: RoomName = 'lib'): Promise<Prototype> 
   return mk(false, home) as Prototype;
 }
 
+/** The prototype's divider as ours. */
+export const dividerFrom = (d: Any): Divider => ({ id: d.id, x: d.x, thickness: d.t, from: d.a, to: d.b, ...(d.k != null ? { height: d.k } : {}) });
+
 /** The prototype's bookcase as ours. */
 export function bookcaseFrom(c: Any): Bookcase {
   return {
@@ -33,8 +36,8 @@ export function bookcaseFrom(c: Any): Bookcase {
     x: c.x,
     name: c.n,
     ...(c.w ? { width: c.w } : {}),
-    ...(c.rows ? { rows: c.rows.map((r: Any) => ({ id: r.id, height: r.h, thickness: r.t, ...(r.l ? { left: r.l } : {}), ...(r.r ? { right: r.r } : {}) })) } : {}),
-    ...(c.div ? { dividers: c.div.map((d: Any) => ({ id: d.id, x: d.x, thickness: d.t, from: d.a, to: d.b, ...(d.k != null ? { height: d.k } : {}) })) } : {}),
+    ...(c.rows ? { rows: c.rows.map((r: Any) => ({ id: r.id, height: r.h, thickness: r.t, ...(r.l ? { left: r.l } : {}), ...(r.r ? { right: r.r } : {}), ...(r.side === 'l' ? { side: 'left' } : {}) })) } : {}),
+    ...(c.div ? { dividers: c.div.map(dividerFrom) } : {}),
     ...(c.k ? { shape: c.k } : {}),
   };
 }

@@ -13,6 +13,8 @@ export interface ShelfRow {
   /** How far the row is cut back from the left and the right, for a stepped bookcase. */
   left?: number;
   right?: number;
+  /** Which end is cut when the row is made shorter: the right one unless this says left. */
+  side?: 'left';
 }
 
 /** A divider standing in a bookcase, through row `from` down to row `to`. */
@@ -47,6 +49,7 @@ export const DEFAULT_ROWS: readonly ShelfRow[] = ['s1', 's2', 's3', 's4'].map((i
 
 /** A row laid out: `y` is the top of its board, `top` the top of the clear space above it. */
 export interface PlacedRow extends Required<Pick<ShelfRow, 'id' | 'height' | 'thickness' | 'left' | 'right'>> {
+  side?: 'left';
   y: number;
   top: number;
 }
@@ -68,6 +71,8 @@ export interface Shape {
   dividers: PlacedDivider[];
   /** How far the top is above the standard one (negative: higher). */
   up: number;
+  /** Its height, from the floor of the room to its top. */
+  H: number;
 }
 
 // The coffin: half its inside width at a height, widest at the shoulders.
@@ -78,9 +83,20 @@ function coffinHalf(w: number, top: number, y: number): number {
   return (w / 2) * (t < q.shoulder ? q.top + ((1 - q.top) * t) / q.shoulder : 1 - ((1 - q.foot) * (t - q.shoulder)) / (1 - q.shoulder));
 }
 /** How far a piece from y0 down to y1 must stay from the sides. The shape bulges out, so only its two ends count. */
-const coffinIn = (w: number, top: number, [y0, y1]: readonly [number, number]) => Math.ceil(w / 2 - Math.min(coffinHalf(w, top, y0), coffinHalf(w, top, y1)));
+export const coffinIn = (w: number, top: number, [y0, y1]: readonly [number, number]) => Math.ceil(w / 2 - Math.min(coffinHalf(w, top, y0), coffinHalf(w, top, y1)));
 
 const shapes = new WeakMap<Bookcase, Shape>();
+
+const placedRow = (row: ShelfRow, y: number): PlacedRow => ({
+  id: row.id,
+  height: row.height,
+  thickness: row.thickness,
+  left: row.left ?? 0,
+  right: row.right ?? 0,
+  ...(row.side ? { side: row.side } : {}),
+  y,
+  top: y - row.height,
+});
 
 /** The rows and dividers of a bookcase, laid out from the floor up. Worked out once per bookcase value. */
 export function shapeOf(bookcase: Bookcase): Shape {
@@ -93,13 +109,13 @@ export function shapeOf(bookcase: Bookcase): Shape {
   for (let j = given.length - 1; j >= 0; j--) {
     const row = given[j]!;
     y -= row.thickness;
-    rows[j] = { id: row.id, height: row.height, thickness: row.thickness, left: row.left ?? 0, right: row.right ?? 0, y, top: y - row.height };
+    rows[j] = placedRow(row, y);
     y -= row.height;
   }
   const coffin = bookcase.shape === 'coffin';
   if (coffin) for (const q of rows) q.left = q.right = coffinIn(w, rows[0]!.top, [q.y, q.y + q.thickness]);
   const dividers = (bookcase.dividers ?? []).flatMap((d) => placeDivider(bookcase, rows, d));
-  const shape = { w, W: w + 2 * SIDE, coffin, rows, dividers, up: rows[0]!.top - 148 };
+  const shape = { w, W: w + 2 * SIDE, coffin, rows, dividers, up: rows[0]!.top - 148, H: 900 - rows[0]!.top };
   shapes.set(bookcase, shape);
   return shape;
 }
@@ -173,7 +189,8 @@ export interface Board {
 }
 
 const ORDINAL = ['Top', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'];
-const rowName = (j: number, n: number) => (n === 1 ? 'Only shelf' : j === n - 1 ? 'Bottom shelf' : `${ORDINAL[j] ?? `Row ${j + 1}`} shelf`);
+/** A row's name in the owner's words: Top shelf, Second shelf … Bottom shelf, or Only shelf. */
+export const rowName = (j: number, n: number) => (n === 1 ? 'Only shelf' : j === n - 1 ? 'Bottom shelf' : `${ORDINAL[j] ?? `Row ${j + 1}`} shelf`);
 
 /** The id of the board of a row: `<bookcase>:<row>`. */
 export const rowBoardId = (bookcase: string, row: string) => `${bookcase}:${row}`;

@@ -31,6 +31,8 @@ export interface ShelfRow {
   /** How far the row is cut back from the left and the right, for a stepped bookcase. */
   left?: number;
   right?: number;
+  /** Which end is cut when the row is made shorter: the right one unless this says left. */
+  side?: 'left';
 }
 
 /** A divider standing in a bookcase, through row `from` down to row `to` (the same row for one row). */
