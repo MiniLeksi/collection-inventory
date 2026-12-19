@@ -4,7 +4,7 @@
 import { Placer, STANDING, type How } from './place';
 import { bridges, gapsOn, leansOn, onTop, pileExtent, rectOf, restingOn, rowOn, settle, surfaceOf, towerOf, type Layout } from './support';
 import type { Board } from './bookcase';
-import { posed, sizeOf, type Box, type Spots } from './things';
+import { posed, sizeOf, type Box, type Look, type Spots } from './things';
 
 /** One room as the owner arranges it: where things stand, and what is in the unpacking box (shared by both rooms). */
 export interface RoomState {
@@ -12,6 +12,8 @@ export interface RoomState {
   box: readonly string[];
   /** Nudging: the thing and direction last stopped by something, so pressing again goes past it. */
   push?: string;
+  /** The owner's own looks for things, by thing; only their sizes matter here. */
+  looks?: Readonly<Record<string, Look>>;
 }
 
 export interface Outcome {

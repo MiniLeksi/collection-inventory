@@ -70,6 +70,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Lying across | A thing lying flat over the tops of standing books (the prototype's "bridge"). It must balance on them; when a book under it is taken away it moves onto the tallest book still under it, or the taking is refused |
 | Pile | A thing and everything lying on it. Taking one thing takes its pile along |
 | Kept place | A place kept for something you do not own yet (decision 84). Taking it off frees the place; it never goes into the unpacking box |
+| Look (of a thing in a room) | How one thing differs from its first look: a book's width and height, anything else's scale (60 % to 170 %). Kept per room as a room part. **Back to the first look** removes it |
 | Drop | Letting go of a dragged thing: it lands as near to where it was let go as it may stand, or goes back with the reason |
 | Entity | What a change in the change log is about: an item (no entity, as all old changes) or a template (`entity: "template"`). ADR 0008 |
 | Credit | The line that says where a found picture came from, such as "Cover: Open Library", kept with the photo on the item (`photoCredits`) |

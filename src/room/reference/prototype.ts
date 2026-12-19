@@ -13,7 +13,10 @@ type Any = any;
 export interface Prototype {
   /** The prototype's room component, with its state. */
   c: Any;
+  /** A thing with the owner's look (its own sizes and colours). */
   item: (id: string) => Any;
+  /** A thing as the collection describes it, before any look. */
+  base: (id: string) => Any;
 }
 
 /** A fresh prototype, standing in the Library or the Crypt. */
@@ -90,5 +93,7 @@ export function ours(proto: Prototype, P: Any = proto.c.state.P): { L: Layout; s
     const t = thingFrom(proto.item(id));
     return t.shape !== 'decoration' && proto.c.stat(id) !== 'own' ? { ...t, placeOnly: true } : t;
   };
-  return { L: layoutOf(wallFrom(state), thing), spots: spotsFrom(P, ids), ids };
+  // Measured now: the prototype's looks change when it acts, and this room must keep the sizes it had.
+  const now = new Map([...Object.keys(P), ...state.box].map((k) => [k, thing(k)]));
+  return { L: layoutOf(wallFrom(state), (id) => now.get(id) ?? thing(id)), spots: spotsFrom(P, ids), ids };
 }

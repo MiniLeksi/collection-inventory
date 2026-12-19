@@ -38,10 +38,10 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 
 1. Done: sizes, bookcase shape (stepped rows, dividers, the coffin), the wall's boards and obstacles, and what stands on what (piles, books across books, balance, leaning, straightening up). In `src/room/things.ts`, `bookcase.ts`, `wall.ts`, `support.ts`.
 2. Done: placing and taking, and the owner's actions (to a shelf, drop, pack, pose, lean, nudge with "press again to go past", settle in from the box). In `src/room/place.ts` and `actions.ts`. Not yet: the drag itself (where the pointer is, "too far" and "nothing under it") and the room's picture; those come with the room screen.
-3. Next: sizes that keep proportions and the ceiling (`sized`, `resize`, `plain`).
-4. Then: carpentry and Compact (`cases.js`), and the rooms' own rules (`rooms.js`: carrying to the other room, kept places).
+3. Done: changing sizes (a book's width and height, anything else's scale), the row above as the ceiling, and back to the first look. In `src/room/size.ts`. Asked for more than fits, a thing grows or shrinks as far as it can and the sentence says what stopped it. One change from the prototype: decision 123.
+4. Next: carpentry and Compact (`cases.js`), and the rooms' own rules (`rooms.js`: carrying to the other room, kept places).
 
-How each stage is proven: `src/room/reference/prototype.ts` loads the approved prototype itself, and the `*.reference.test.ts` files compare its answers with ours on its own rooms, on its random moves, on shaken rooms it would never allow, and on scenes slid one step at a time across every edge. Then rules are broken on purpose to see the comparison catch them: stage 1, 27 of 27 caught; stage 2, 36 of 36 (each miss on the way showed a gap in the tests, and was closed). The lists were throwaway scripts; P4c brings StrykerJS to do this properly.
+How each stage is proven: `src/room/reference/prototype.ts` loads the approved prototype itself (`steps.ts` makes the same move on both sides, `compare.ts` compares the rooms after it), and the `*.reference.test.ts` files compare its answers with ours on its own rooms, on its random moves, on shaken rooms it would never allow, and on scenes slid one step at a time across every edge. Then rules are broken on purpose to see the comparison catch them: stage 1, 27 of 27 caught; stage 2, 36 of 36; stage 3, 30 of 30 (each miss on the way showed a gap in the tests, and was closed). The lists were throwaway scripts; P4c brings StrykerJS to do this properly.
 
 ## 4. Read in this order
 
@@ -94,6 +94,9 @@ The name the owner sees is Nevermore; these inside names stay as they are (decis
 - **The linter is oxlint, not ESLint** (decision 114): typescript-eslint cannot run with TypeScript 7. If a typescript-eslint release supports TypeScript 7, switching is possible but not needed.
 - **`fc.assert` returns a promise** in fast-check 5: always `await` it in an `async` test, or a failing random test looks green.
 - **Run `npm run scan:secrets` before every push**; a hit means a key or password is about to become public.
+- **Run `npm run check` before every push and look at its exit code**, not only at the warning count: the linter also reports *errors* (2026-12-18, two P4b pushes went red on GitHub that way). And read what the GitHub run says (`gh run view <id> --json conclusion`): a finished wait is not a green run.
+- **No code formatter** is part of the project; the style is by hand (single quotes, lines up to about 160). `npx prettier` would download it first.
+- **The prototype's room code remembers piles per room object.** In reference tests, never delete from the prototype's `state.P` in place: build a new object, or its answers come from the old room.
 
 ## 7. The brief for the next phase
 

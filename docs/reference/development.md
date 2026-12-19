@@ -37,7 +37,8 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/domain/template.ts` | Own template rules (spec T2 to T6): the limit of six, checking an edit, the choice that falls back to Crypt, showing what a newer version stored |
 | `src/room/things.ts`, `bookcase.ts`, `wall.ts`, `support.ts` | The room rules, stage 1 (P4b): sizes, the shape of a bookcase, the wall's boards, and what stands on what. Carried over from the prototype; `*.reference.test.ts` compare them with the prototype itself |
 | `src/room/place.ts`, `actions.ts` | The room rules, stage 2 (P4b): placing and taking (`Placer`), and what the owner does: to a shelf, drop, pack, pose, lean, nudge, settle in. Each action gives the room after it and the sentence to show, and never changes the room it was given |
-| `src/room/reference/prototype.ts` | Tests only: loads the approved prototype so the room rules can be compared with it |
+| `src/room/size.ts` | The room rules, stage 3 (P4b): changing a thing's size (`resize`, as far as it fits, with what stopped it) and going back to its first look (`plain`) |
+| `src/room/reference/prototype.ts`, `steps.ts`, `compare.ts` | Tests only: loads the approved prototype so the room rules can be compared with it; `steps.ts` makes the same move on both sides, `compare.ts` compares the rooms and sentences after each move |
 | `src/room/parts.ts` | The rooms' saved parts and their ids, and the edits that turn one set of parts into another (ADR 0009). No placing rules yet (P4b) |
 | `src/data/roomRepo.ts` | Saving the rooms: records only what changed as room changes, then rebuilds the touched parts from the change log |
 | `src/data/fixtures/` | A backup made by an older version, from sample data only, so later versions are always tested against it |

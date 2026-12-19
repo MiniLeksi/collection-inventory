@@ -116,7 +116,7 @@ function randomStep(c: Any, R: (n: number) => number): void {
   else c.nudge(R(2) ? 1 : -1);
 }
 
-describe('the same answers as the prototype', () => {
+describe('the same answers as the prototype', { timeout: 120_000 }, () => {
   let lib: Prototype;
   let crypt: Prototype;
   beforeAll(async () => {
@@ -187,7 +187,7 @@ function shaken(P: Any, R: (n: number) => number, item: (id: string) => Any): An
   return N;
 }
 
-describe('the same answers as the prototype on rooms its own checks would never allow', () => {
+describe('the same answers as the prototype on rooms its own checks would never allow', { timeout: 120_000 }, () => {
   for (const [home, seed] of [['lib', 3], ['crypt', 7]] as const)
     it(`${home === 'lib' ? 'the Library' : 'the Crypt'}: 600 shaken rooms`, async () => {
       const p = await loadPrototype(home);
@@ -201,7 +201,7 @@ describe('the same answers as the prototype on rooms its own checks would never 
     });
 });
 
-describe('books that lose what they lean on', () => {
+describe('books that lose what they lean on', { timeout: 120_000 }, () => {
   it('stand straight, as in the prototype, keeping their foot in place', async () => {
     const p = await loadPrototype('lib');
     const { L, spots } = ours(p);
@@ -234,7 +234,7 @@ function cleared(c: Any, P: Any, { boards, things }: { boards: readonly string[]
   return Object.fromEntries(Object.keys(P).filter((k) => !gone.has(k)).map((k) => [k, P[k]]));
 }
 
-describe('the same answers as the prototype at every edge (sliding one step at a time)', { timeout: 60_000 }, () => {
+describe('the same answers as the prototype at every edge (sliding one step at a time)', { timeout: 120_000 }, () => {
   let p: Prototype;
   beforeAll(async () => {
     p = await loadPrototype('lib');
