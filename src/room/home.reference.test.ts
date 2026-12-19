@@ -7,7 +7,7 @@ import { layoutFor } from './carpentry';
 import { actedHere, carry, walk, type Home, type Walked } from './home';
 import { furnishedFrom, plainWalls } from './reference/carpentry';
 import { loadPrototype, ours, type Prototype } from './reference/prototype';
-import { numbers } from './reference/steps';
+import { numbers, toBoardTheirs } from './reference/steps';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the prototype is untyped JavaScript */
 type Any = any;
@@ -45,7 +45,7 @@ function homeStep(proto: Prototype, R: (n: number) => number): Step {
   const board = ours(proto).ids.get(b.id) ?? b.id;
   return {
     what: `unpack ${ids.join(' ')} to ${b.id}`,
-    theirs: () => c.toBoard(ids, b.id),
+    theirs: () => toBoardTheirs(proto, ids, b.id),
     mine: (h) => {
       const o = toBoard(layoutFor(h.here), h.here.state, { ids, board });
       return { home: actedHere(h, o.state), say: o.say, changed: o.changed };

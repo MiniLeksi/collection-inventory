@@ -30,12 +30,13 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | The rooms' data (P4a) | Built 2026-12-18 (decision 121, ADR 0009): database version 5, the rooms saved as parts in the change log, in backups, and only fetched by a device that shows them. Nothing shows the rooms yet; the rules are P4b |
 | The room rules (P4b) | Built 2026-12-19 (decisions 122 to 126) in `src/room/`: what stands on what, placing and taking, sizes, carpentry, bookcases and shelves along the wall, the two rooms and their shared box, bookcase looks. Each rule is checked step by step against the approved prototype; the stages and the traps are below under "How P4b is built" |
 | Find a picture (P1a and P1b) | Built 2026-12-17 (decisions 115 and 116): a **Find a picture** button on the book, manga and CD form searches Open Library, AniList and MusicBrainz with the Cover Art Archive, and a tapped match is kept as a photo with its credit |
-| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P4c, the promises over all room actions (Opus)**; the owner's shop test of the phone (milestone M1) can happen any time |
+| The rooms' promises (P4c) | Built 2026-12-19 (decisions 127 to 129, spec R1 to R10): random lists of every room action in both rooms, with undo, redo and saving, checked after every step by a checker written apart from the rules; the edge cases tried on purpose. Found and fixed seven bugs (B-008 to B-014). Also new app code the promises needed: the undo history (`src/room/history.ts`) and rooms to saved parts and back (`src/room/saving.ts`). How it is built is below |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P5a, the Library view (Sonnet)**; the owner's shop test of the phone (milestone M1) can happen any time |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress
 
-Nothing. The next package is P4c.
+Nothing. The next package is P5a.
 
 ### How P4b is built
 
@@ -51,6 +52,17 @@ Nothing. The next package is P4c.
    - Where each case of the prototype's own test files went: [room-tests-map.md](../reference/room-tests-map.md).
 
 How each stage is proven: `src/room/reference/prototype.ts` loads the approved prototype itself (`steps.ts` makes the same move on both sides, `compare.ts` compares the rooms after it), and the `*.reference.test.ts` files compare its answers with ours on its own rooms, on its random moves, on shaken rooms it would never allow, and on scenes slid one step at a time across every edge. Then rules are broken on purpose to see the comparison catch them: stage 1, 27 of 27 caught; stage 2, 36 of 36; stage 3, 30 of 30; stage 4a, 36 of 37 (the one left changes "That is as far as it can go." to "Changed." only when a divider is made thicker into a gap a fraction of a unit too narrow, which no test builds); stages 4b and 4c, 36 of 39 (the three left cannot change any result: the prototype checks the window and its sill or tomb, which cover the same stretch, and two lines of Compact give the same answer either way) (each miss on the way showed a gap in the tests, and was closed). The lists were throwaway scripts; P4c brings StrykerJS to do this properly.
+
+### How P4c is built
+
+**P4c, the rooms' promises** (2026-12-19, decisions 127 to 129, spec R1 to R10):
+
+- `src/room/reference/promises.ts` (with `geometry.ts` and `wallPromises.ts`) is the checker: it measures the rooms again from plain sizes, apart from the rules, and lists every broken promise in words. `reference/promises.test.ts` shows it finds nothing wrong in the approved rooms and finds each of 28 mistakes planted on purpose.
+- `src/room/reference/moves.ts` and `woodwork.ts` turn plain numbers into every action the owner can do; `run.ts` is the fast-check model: each command (an action, undo, redo, undo all the way and back, save and reopen through the database) is run on the real rules and then checked. The model is the list of rooms undo can reach, as text.
+- `src/room/promises.test.ts` runs 30 lists of up to 40 commands per test in the normal checks (about 12 seconds). For a long hunt: `ROOM_RUNS=150 npx vitest run src/room/promises.test.ts` (about two minutes). `src/room/edges.test.ts` tries the plan's edge cases on purpose.
+- Bugs found: B-008 to B-014 in [bugs.md](bugs.md). B-009 to B-012 and B-014 are in the prototype too: the app now deliberately differs there, and the prototype side of the comparison tests is adjusted to match (`reference/steps.ts`, `reference/wallcuts.ts`), as for decision 123.
+- StrykerJS (decision 130) breaks the room rules on purpose, one small change at a time, and counts how many the tests notice: `npm run mutate:room`, by hand, not part of `check:all` (it takes about two and a half hours here). It reads `stryker.config.json` and `vitest.stryker.config.ts` (the room tests only); the report goes to `reports/mutation/room.html`, which git ignores. The score is in [status](status.md).
+- The checker was wrong twice, and corrected: two things may stand side by side on one lying book (the approved design allows it), and a book may lean on a pile that reaches further than the book under it.
 
 ## 4. Read in this order
 
@@ -106,6 +118,10 @@ The name the owner sees is Nevermore; these inside names stay as they are (decis
 - **Run `npm run check` before every push and look at its exit code**, not only at the warning count: the linter also reports *errors* (2026-12-18, two P4b pushes went red on GitHub that way). And read what the GitHub run says (`gh run view <id> --json conclusion`): a finished wait is not a green run.
 - **No code formatter** is part of the project; the style is by hand (single quotes, lines up to about 160). `npx prettier` would download it first.
 - **The prototype's room code remembers piles per room object.** In reference tests, never delete from the prototype's `state.P` in place: build a new object, or its answers come from the old room.
+- **A room's `thing` must be rebuilt with the owner's looks after every action** (`withLooks(base, state.looks)`, as `reference/moves.ts` `after` does), or a resized book keeps its old size on screen while its saved look is new. The two rooms share the box and the looks (B-008): always go through `actedHere`, never set one room's state alone.
+- **A new bookcase or wall shelf gets its name from `newId(home, start)`** (decision 129). Both rooms are saved side by side by name; the same name in both rooms keeps only one when saved.
+- **fast-check's `fc.commands` makes short lists unless told otherwise**: with no `size` the lists average about 4 steps whatever `maxCommands` says. The room promises use `size: 'max'`. Commands come wrapped (`.cmd`) when sampled, and `fc.sample` is async in fast-check 5.
+- **To repeat a failing random room run**, build its printed list of commands by hand (`Act`, `SaveReopen` from `reference/run.ts`) and run it with `fc.asyncModelRun`; `ROOM_SEED` repeats a whole test, `ROOM_DEBUG=1` prints the room before and after the step that broke a promise.
 
 ## 7. The brief for the next phase
 

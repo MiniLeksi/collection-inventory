@@ -111,3 +111,4 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 105 | 2026-12-18 | From the owner: "Start P4a", and mid-way "explain whats left to do" (answered in the chat: what remains of P4a, then M1, P4b, P4c, P5 to P14) | done: P4a built on Opus | Decision 121 |
 
 | 106 | 2026-12-18 | From the owner: "Start P4b", then "continue" in a new session | done: P4b built on Opus in four stages, each checked step by step against the prototype | Decisions 122 to 126 |
+| 107 | 2026-12-19 | From the owner: "Start P4c" and "decide whats best and do it"; then, asked in plain words whether StrykerJS (a free testing tool with no key that breaks the room rules on purpose to score the tests) may be downloaded: "download it" | done: P4c built on Opus; StrykerJS installed (only `@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, as tools for this computer, not part of the app) | Decisions 127 to 130 |

@@ -29,3 +29,7 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+
+# StrykerJS (P4c): its working copy and reports
+.stryker-tmp/
+reports/

@@ -3,7 +3,7 @@
 // `wallClumps`, `compact`, `caseDown`, and `caseNew`). Nothing here happens by itself: a bookcase taken away leaves
 // its gap until the owner presses Compact.
 import { rowBoardId, shapeOf, type Bookcase } from './bookcase';
-import { bookcaseIn, emptied, goesWhere, kept, layoutFor, postersOf, refused, roomWidth, sound, tell, thingsOn, withBookcase, type Built, type Furnished, type Made } from './carpentry';
+import { bookcaseIn, emptied, wallHolds, goesWhere, kept, layoutFor, postersOf, refused, roomWidth, sound, tell, thingsOn, withBookcase, type Built, type Furnished, type Made } from './carpentry';
 import { onTop, rectOf, rootOf } from './support';
 import type { Spot } from './things';
 import { CRATE, obstaclesOfWall, ROOMS, type Obstacle } from './wall';
@@ -52,17 +52,6 @@ export function stripsFor(room: Furnished, id: string): Array<[number, number]> 
   return out;
 }
 
-/** The name of what stands on the floor where the wall would end, so the wall cannot end there; '' when nothing. */
-function wallHolds(room: Furnished): string {
-  const W = roomWidth(room);
-  const L = layoutFor(room);
-  const spots = room.state.spots;
-  const k = onTop(spots, 'floor').find((q) => {
-    const r = rectOf(L, spots, q);
-    return r.x + r.w > W - 19;
-  });
-  return k ? room.thing(k).name : '';
-}
 
 /** The bookcase moved to x, if it may stand there. */
 function bookcaseAt(room: Furnished, { id, x }: { id: string; x: number }): Made<Furnished> {

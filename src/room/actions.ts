@@ -46,6 +46,9 @@ export function toBoard(L: Layout, state: RoomState, { ids, board, how }: { ids:
   const standing = (k: string) => (ids.length > 1 && !L.thing(k).views ? STANDING : was[k]!);
   const r = placer.putAll(taken.spots, { ids, how: how ?? standing, on: board, x: placer.end(taken.spots, b), up: placer.up });
   if (!r.done.length) return refused(state, 'No gap wide enough on that one.');
+  // A decoration or a kept place never goes into the box (bug B-009): if one does not fit, nothing moves.
+  const homeless = r.rest.find((k) => L.thing(k).shape === 'decoration' || L.thing(k).placeOnly);
+  if (homeless) return refused(state, `${L.thing(homeless).name} does not fit on that one, so nothing moved.`);
   const box = [...state.box.filter((k) => !r.done.includes(k)), ...r.rest.filter((k) => !state.box.includes(k))];
   const rest = r.rest.length ? ` ${r.rest.length} did not fit and ${plural(r.rest.length, 'is', 'are')} in the box.` : '';
   return saved(L, { ...state, spots: r.spots, box }, `${r.done.length === 1 ? 'It is' : `${r.done.length} books are`} on: ${b.name}.${rest}`);
@@ -274,6 +277,7 @@ const DROP_REFUSED: Record<string, string> = {
  * `reach` to find room. From the box, it leaves the box.
  */
 export function drop(L: Layout, state: RoomState, { id, how, on, x, reach }: { id: string; how: How; on: string; x: number; reach?: number }): Outcome {
+  if (reshapedUnderLoad(L, state.spots, { id, how })) return refused(state, 'Take off what lies on top first.'); // B-011
   const placer = new Placer(L);
   const taken = state.spots[id] ? placer.take(state.spots, [id]) : { spots: state.spots };
   if (!taken.spots) return refused(state, taken.say!);
@@ -282,6 +286,14 @@ export function drop(L: Layout, state: RoomState, { id, how, on, x, reach }: { i
   const why = placer.why;
   if (!N) return refused(state, DROP_REFUSED[why] ?? `There it would cover ${why}, so nothing moved.`);
   return saved(L, { ...state, spots: N, box: state.box.filter((k) => k !== id) }, 'Moved.');
+}
+
+/** True when a thing with something on it would land in another pose or size, which its load could not follow. */
+export function reshapedUnderLoad(L: Layout, P: Spots, { id, how }: { id: string; how: How }): boolean {
+  const c = P[id];
+  if (!c || !(onTop(P, id).length || restingOn(L, P, id).length)) return false;
+  const [i, n] = [L.thing(id), posed({ ...c, ...how })];
+  return n.pose !== c.pose || sizeOf(i, n).join() !== sizeOf(i, c).join();
 }
 
 /** How far from the middle of the view a thing may be put by settleIn. */

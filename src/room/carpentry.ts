@@ -184,7 +184,28 @@ export function bumps(room: Furnished, id: string): string {
   const me: Box[] = [{ x: b.x - 8, y: b.y, w: b.w + 16, h: (b.plinth ? 0 : 26) + depthOf(b) }, ...all.filter((r) => on.has(r.k))];
   const others: Obstacle[] = [...all.filter((r) => !on.has(r.k)), ...obstaclesOfWall(room.wall).filter((o) => o.id !== id), holeOf(room.wall)];
   const hit = others.find((o) => me.some((r) => overlaps(r, o))) ?? postersOf(room).find((o) => overlaps(me[0]!, o));
-  return hit?.name ?? '';
+  if (hit) return hit.name;
+  // The shelf and its things keep the room under the ceiling that placing leaves (bug B-010).
+  return me.some((r) => r.y < CEILING + UNDER_CEILING - 0.01) ? 'the ceiling' : '';
+}
+
+/** What a wall shelf's things keep free under the ceiling, as `boardsOfWall` gives their clear height. */
+const UNDER_CEILING = 14;
+
+/**
+ * The name of what stands on the floor where the wall would end, so the wall cannot end there; '' when nothing.
+ * Measured by the wall itself, as the floor is, not by the posters past it (B-012; the prototype used both). Used
+ * for bookcases (along.ts) and wall shelves (B-014).
+ */
+export function wallHolds(room: Furnished): string {
+  const W = wallWidth(room.wall);
+  const L = layoutFor(room);
+  const spots = room.state.spots;
+  const k = onTop(spots, 'floor').find((q) => {
+    const r = rectOf(L, spots, q);
+    return r.x + r.w > W - 20 + 0.01; // past the floor's end (the prototype allowed 1 more)
+  });
+  return k ? room.thing(k).name : '';
 }
 
 /** How long the wall is, posters included. */

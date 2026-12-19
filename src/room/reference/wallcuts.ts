@@ -2,6 +2,7 @@
 // Where the prototype acts through a drag or a button that check.mjs does not reach, the few lines that glue its
 // rules together are copied here, and the rules themselves are still the prototype's.
 import { compact, dropBookcase, newBookcase, stepBookcase, takeAway, trade } from '../along';
+import { CEILING } from '../wall';
 import { moveShelf, newPlinth, newShelf, putAwayShelf, shelfHeight, shelfLength, shelfThickness } from '../shelves';
 import type { Cut } from './carpentry';
 import { pick } from './cuts';
@@ -40,9 +41,22 @@ function shelfDropTheirs(proto: Prototype, { id, x, y }: { id: string; x: number
   const X = Math.max(10, Math.min(c.W() - b.w - 10, x));
   const Y = b.k === 'plinth' ? b.y : Math.max(Math.min(130, c.roof() + 74), Math.min(700, y));
   const sh = c.state.sh.map((s: Any) => (s.id === id ? { ...s, x: X, y: Y } : s));
-  const h = c.bump(sh, id);
+  const h = c.bump(sh, id) || (aboveCeiling(proto, { sh, id, y: Y }) ? 'the ceiling' : '');
   if (h) c.setState({ say: `There the shelf would cover ${h}, so it went back.` });
   else c.save({ sh });
+}
+
+/**
+ * The prototype lets a dragged shelf rise past its own last height again and again, through the ceiling. The app
+ * keeps a shelf and its things under the ceiling, as placing does (bug B-010), and so the prototype is told to.
+ */
+function aboveCeiling(proto: Prototype, { sh, id, y }: { sh: Any[]; id: string; y: number }): boolean {
+  const c = proto.c;
+  return c.as({ ...c.state, sh }, () => {
+    const P = c.state.P;
+    const tops = Object.keys(P).filter((k) => c.root(P, P[k].s)[0] === id).map((k) => c.rect(P, k).y as number);
+    return [y, ...tops].some((v) => v < CEILING + 14 - 0.01);
+  });
 }
 
 /** The prototype's `shelfNew` and `keepShelf`, which check.mjs does not export. */

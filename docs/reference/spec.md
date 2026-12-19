@@ -124,6 +124,25 @@ The Library and the Crypt are saved as parts: each bookcase, wall shelf, decorat
 | RD7 | Backups keep the rooms | Given a backup, then it holds the rooms, readable in `data.json`, and their own pictures; importing it brings them back and never undoes a later move |
 | RD8 | Room pictures where they are used | Given an own sticker, poster or photo of a spine, then every device sends it, a device that shows the rooms fetches it, and the phone does not |
 
+### The rooms' promises (package P4c, decision 127)
+
+What is always true in the Library and the Crypt, whatever the owner does and in whatever order. Checked after every action of random lists of every room action in both approved rooms, with undo, redo and saving mixed in (`src/room/promises.test.ts`), and on purpose in the hard corners (`src/room/edges.test.ts`). The checker (`src/room/reference/promises.ts`) is written apart from the rules, from plain sizes, so a mistake in the rules is not repeated in it.
+
+| # | Promise | Check |
+|---|---|---|
+| R1 | Nothing floats | Given any action, then every thing stands on a shelf, a wall shelf, a built-in part, the floor or a thing that holds it up, within its ends; a leaning one leans on a neighbour (or a pile) at least 78 % as tall, a divider or the side of its bookcase |
+| R2 | Nothing overlaps | Given any action, then no two things fill the same place, and nothing covers wood, a divider, the window or a built-in part. Two things may stand side by side on one lying book, as in the approved design |
+| R3 | Nothing tips | Given any action, then every pile's weight is over what holds it up, and a book lying across others rests on straight books |
+| R4 | Nothing sticks out | Given any action, then nothing goes through the ceiling, out of its bookcase or out of a coffin's outline |
+| R5 | The wood is sound | Given any carpentry, then every bookcase, row, divider, wall shelf and poster keeps to its limits and stays under the ceiling, and nothing fixed covers anything else fixed |
+| R6 | Nothing lost or doubled | Given any action, then each thing the owner has is in exactly one place: in one room or in the unpacking box. A decoration or a kept place (a wish) never goes into the box. Both rooms see the same box and the same looks. No bookcase or wall shelf has a name used in the other room |
+| R7 | No means nothing changed | Given an action that is refused or asks first, then the rooms are exactly as before. An action in one room never changes the other, except the box and looks they share |
+| R8 | Earlier rooms stay as they were | Given any action, then the rooms before it are left untouched, so undo can bring them back |
+| R9 | Undo and redo | Given up to 100 changes, then undo goes back one change at a time, undo all the way gives the start exactly, and redo all the way gives the last change again. A refused action adds nothing to undo |
+| R10 | Save and reopen | Given any rooms, when they are saved to the database and opened again, then they are exactly the same (the "press again to go further" memory is not saved). A room saved by an older version opens with the first sizes. A saved part this version cannot read is left out of the rooms and kept in the database untouched |
+
+Edge cases tried on purpose: a bookcase made narrower, lower or with a thicker board than its books allow; a row and a whole bookcase taken away from under books (the books go into the box, after asking; the last bookcase always stays); a wall shelf with a book on it put away (refused); a divider moved through a book; two things dropped on one spot; the largest and smallest sizes of a book and a bookcase; 2,000 books in one room and the box; a room saved by an older version.
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

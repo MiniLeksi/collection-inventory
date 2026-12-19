@@ -2,7 +2,7 @@
 // `plinthNew`, `keepShelf`, `sized2`, `roof` and the drop of a dragged shelf). What stands on a shelf moves with it.
 // A shelf may go anywhere it covers nothing: no bookcase, window, poster, other shelf, or thing.
 import { shapeOf } from './bookcase';
-import { bumps, kept, layoutFor, postersOf, reach, refused, roomWidth, tell, type Built, type Furnished, type Made } from './carpentry';
+import { bumps, kept, wallHolds, layoutFor, postersOf, reach, refused, roomWidth, tell, type Built, type Furnished, type Made } from './carpentry';
 import { onTop, rectOf, rowOn } from './support';
 import { overlaps, type Box } from './things';
 import { FLOOR, obstaclesOfWall, ROOMS, type WallShelf } from './wall';
@@ -56,8 +56,13 @@ export function newPlinth(room: Furnished, { id, middle }: { id: string; middle:
 export function putAwayShelf(room: Furnished, { id }: { id: string }): Built {
   const b = shelfIn(room, id);
   if (onTop(room.state.spots, id).length) return refused(room, 'Take the things off it first.');
-  return kept(withShelves(room, room.wall.shelves.filter((q) => q.id !== id)), `${b.plinth ? 'The plinth' : 'The shelf'} is put away. Decorate brings another one.`);
+  const after = withShelves(room, room.wall.shelves.filter((q) => q.id !== id));
+  if (wallHolds(after)) return atTheEnd(room, after); // B-014
+  return kept(after, `${b.plinth ? 'The plinth' : 'The shelf'} is put away. Decorate brings another one.`);
 }
+
+/** Refused: the wall would end where something stands on the floor (B-014). */
+const atTheEnd = (room: Furnished, after: Furnished) => refused(room, `${wallHolds(after)} stands on the floor at the end of the wall. Move that first.`);
 
 /** The highest anything reaches on the wall: a shelf dragged up stops a little below it, or at 130. */
 function roof(room: Furnished): number {
@@ -75,6 +80,7 @@ export function moveShelf(room: Furnished, { id, x: wantX, y: wantY }: { id: str
   const after = withShelves(room, room.wall.shelves.map((s) => (s.id === id ? { ...s, x, y } : s)));
   const h = bumps(after, id);
   if (h) return refused(room, `There the shelf would cover ${h}, so it went back.`);
+  if (wallHolds(after)) return atTheEnd(room, after); // B-014
   return kept(after, 'Moved.');
 }
 
@@ -82,7 +88,7 @@ export function moveShelf(room: Furnished, { id, x: wantX, y: wantY }: { id: str
 function shelfMeasure(room: Furnished, { id, now, want, set }: { id: string; now: number; want: number; set: (b: WallShelf, v: number) => WallShelf }): Built {
   const r = reach({ now, want, step: 1 }, (v): Made<Furnished> => {
     const after = withShelves(room, room.wall.shelves.map((b) => (b.id === id ? set(b, v) : b)));
-    const h = bumps(after, id);
+    const h = bumps(after, id) || wallHolds(after); // B-014: nor the floor's end in under what stands there
     return h ? { why: h[0]!.toUpperCase() + h.slice(1) } : { o: after };
   });
   if (!r) return refused(room, '');

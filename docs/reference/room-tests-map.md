@@ -6,7 +6,7 @@ The approved prototype has three test files of its own for the rooms: `prototype
 
 Most of the prototype's cases are random runs that check what must always be true: nothing floats, nothing overlaps, nothing is lost. P4b does something stronger for the rules. Each `*.reference.test.ts` in `src/room/` loads the prototype itself, makes the same change on both sides, and checks that the room and the sentence come out exactly the same, step by step.
 
-The always-true checks over all actions together are package P4c ("the promises"). Cases about screens, search or other rooms belong to the package that builds those.
+The always-true checks over all actions together are package P4c ("the promises", spec R1 to R10): `promises.test.ts`, `edges.test.ts` and the checker in `reference/promises.ts`. Cases about screens, search or other rooms belong to the package that builds those.
 
 ## unit.mjs
 
@@ -44,13 +44,13 @@ The always-true checks over all actions together are package P4c ("the promises"
 
 | Case in the prototype | Where it is now |
 |---|---|
-| The rooms start with no mistake | P4c (the promises), over both rooms |
+| The rooms start with no mistake | `reference/promises.test.ts` (the checker finds nothing wrong in either approved room, and finds each of 28 mistakes planted on purpose) |
 | A kept place lights up when found, can be kept again, is never packed | `actions.reference.test.ts`; "found it" is the item's status |
 | Poses: another picture, the same spot, or a clear no | `actions.reference.test.ts` (pose) |
 | Through the door, carrying things over | `home.reference.test.ts` (stage 4c) |
-| Search hops to the other room; undo across rooms | Search package; undo is P4c and P6 |
+| Search hops to the other room; undo across rooms | Search package; undo: `history.test.ts` and the random lists in `promises.test.ts` (walking and carrying are among the actions undone); the buttons are P6 |
 | Every look of every bookcase; a new plinth takes the big figure | `look.reference.test.ts`, `along.reference.test.ts` |
 | Own photos lose their background | The picture packages (P1) |
 | What each kind of thing is found by | Search package |
-| Room for 150 figures | P4c and P5b (speed) |
-| Everything at random in both rooms | P4c |
+| Room for 150 figures | `edges.test.ts` (2,000 books in one room and the box, checked and saved quickly); drawing speed is P5b |
+| Everything at random in both rooms | `promises.test.ts` (every action, undo, redo and saving, in both rooms) |

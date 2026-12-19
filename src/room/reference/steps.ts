@@ -1,6 +1,6 @@
 // Test helpers only (package P4b): the owner's actions as steps both the approved prototype and the new room rules
 // can take, chosen at random the way the prototype's own unit.mjs does, or listed one by one; and rooms to try them in.
-import { drop, lean, nudge, pack, pose, settleIn, toBoard, type Outcome, type PoseChange, type RoomState } from '../actions';
+import { drop, lean, nudge, pack, pose, reshapedUnderLoad, settleIn, toBoard, type Outcome, type PoseChange, type RoomState } from '../actions';
 import { STANDING, type How } from '../place';
 import type { Layout } from '../support';
 import { plain, resize, type SizeKey } from '../size';
@@ -109,6 +109,18 @@ export function plainTheirs(proto: Prototype, id: string) {
   if (k && c.state.look[id]) c.save({ look: { ...c.state.look, [id]: { ...c.state.look[id], k } } }, c.state.say);
 }
 
+/**
+ * The prototype's "to a shelf". It puts a decoration or a kept place that does not fit into the box; the app moves
+ * nothing then (bug B-009), and so the prototype is told to do the same.
+ */
+export function toBoardTheirs(proto: Prototype, ids: readonly string[], board: string): void {
+  const c = proto.c;
+  const before = c.state;
+  c.toBoard(ids, board);
+  const homeless = (c.state.box as string[]).find((k) => !before.box.includes(k) && (proto.item(k).deco || c.stat(k) !== 'own'));
+  if (homeless) c.state = { ...before, say: `${proto.item(homeless).n} does not fit on that one, so nothing moved.` };
+}
+
 /** One to five things moved to a random board. */
 export function boardStep(proto: Prototype, R: (n: number) => number, { id, pool }: { id: string; pool: string[] }): Step {
   const c = proto.c;
@@ -120,7 +132,7 @@ export function boardStep(proto: Prototype, R: (n: number) => number, { id, pool
   const boards = c.boards();
   const b = boards[R(boards.length)];
   const { ids: names } = ours(proto);
-  return { what: `to ${b.id}: ${ids.join(' ')}`, theirs: () => c.toBoard(ids, b.id), mine: (L, s) => toBoard(L, s, { ids, board: names.get(b.id) ?? b.id }) };
+  return { what: `to ${b.id}: ${ids.join(' ')}`, theirs: () => toBoardTheirs(proto, ids, b.id), mine: (L, s) => toBoard(L, s, { ids, board: names.get(b.id) ?? b.id }) };
 }
 
 /** A real drop, as the prototype's drag ends: on a board or a thing, landing or refused with the same words. */
@@ -129,6 +141,12 @@ export function dropOf(proto: Prototype, { id, on, x, reach, pick }: Drop): Step
   const { ids } = ours(proto);
   const theirs = () => {
     const P = c.state.P;
+    const mirror = ours(proto);
+    // B-011: the app refuses to drop a thing with a load in another shape; the prototype's drag never asks it to
+    if (pick && reshapedUnderLoad(mirror.L, mirror.spots, { id, how: pick[1] })) {
+      c.state = { ...c.state, say: 'Take off what lies on top first.' };
+      return;
+    }
     const R0 = P[id] ? c.take(P, [id]) : P;
     if (!R0) return;
     c.why = '';
@@ -175,7 +193,7 @@ export function everyAction(proto: Prototype, { id, boards }: { id: string; boar
     ...near.slice(0, 3).map((k): Step[] => [{ what: `pack ${id} ${k}`, theirs: () => c.pack([id, k]), mine: (L, s) => pack(L, s, [id, k]) }]),
     ...nudges.map((one) => [one, one, one]),
     ...leans.map((one) => [one, one]),
-    ...boards.map((b): Step[] => [{ what: `${id} to ${b}`, theirs: () => c.toBoard([id], b), mine: (L, s) => toBoard(L, s, { ids: [id], board: ids.get(b) ?? b }) }]),
+    ...boards.map((b): Step[] => [{ what: `${id} to ${b}`, theirs: () => toBoardTheirs(proto, [id], b), mine: (L, s) => toBoard(L, s, { ids: [id], board: ids.get(b) ?? b }) }]),
     ...poses.map(([theirs, change]): Step[] => [{ what: `pose ${id} ${JSON.stringify(change)}`, theirs: sel(() => c.pose(theirs)), mine: (L, s) => pose(L, s, { id, change }) }]),
     ...near.flatMap((on) => [-20, 0, 20].map((x) => [dropOf(proto, { id, on, x, reach: 40, pick: DROP_POSES[3]! })])),
   ];

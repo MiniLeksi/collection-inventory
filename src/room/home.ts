@@ -1,6 +1,6 @@
 // The two rooms and the unpacking box they share (package P4b stage 4c, carried over from the prototype's rooms.js:
 // `OWN`, `around`, `enter` and `carry`). Each room keeps its own wall, bookcases, shelves and what stands where; the
-// box goes with the owner through the door. Stickers on things in the box coming along wait for P13a (decision 124).
+// box and the owner's looks (a book's own size) go with the owner through the door (bug B-008). Stickers on things in the box coming along wait for P13a (decision 124).
 import { pack, type RoomState } from './actions';
 import { layoutFor, type Furnished } from './carpentry';
 
@@ -16,17 +16,25 @@ export interface Walked {
   changed: boolean;
 }
 
-const withBox = (room: Furnished, box: readonly string[]): Furnished => ({ ...room, state: { ...room.state, box, push: '' } });
+/** What both rooms share: the unpacking box and the owner's looks. The prototype keeps both outside its rooms. */
+type Shared = Pick<RoomState, 'box' | 'looks'>;
+const sharedOf = ({ box, looks }: RoomState): Shared => ({ box, ...(looks ? { looks } : {}) });
 
-/** The room here after an action in it; the other room sees the same box. */
+const withShared = (room: Furnished, shared: Shared): Furnished => {
+  const { looks: _, ...state } = room.state;
+  return { ...room, state: { ...state, ...shared, push: '' } };
+};
+
+/** The room here after an action in it; the other room sees the same box and looks. */
 export function actedHere(home: Home, state: RoomState): Home {
-  return { here: { ...home.here, state }, there: { ...home.there, state: { ...home.there.state, box: state.box } } };
+  const { looks: _, ...there } = home.there.state;
+  return { here: { ...home.here, state }, there: { ...home.there, state: { ...there, ...sharedOf(state) } } };
 }
 
-/** Through the door: the other room is where the owner is now. The box comes along; nothing in either room moves. */
+/** Through the door: the other room is where the owner is now. The box and looks come along; nothing moves. */
 export function walk(home: Home): Home {
-  const box = home.here.state.box;
-  return { here: withBox(home.there, box), there: withBox(home.here, box) };
+  const shared = sharedOf(home.here.state);
+  return { here: withShared(home.there, shared), there: withShared(home.here, shared) };
 }
 
 /**
@@ -41,4 +49,14 @@ export function carry(home: Home, ids: readonly string[]): Walked {
   if (!ids.every((k) => packed.state.box.includes(k))) return { home: now, say: packed.say, changed: packed.changed };
   const one = ids.length === 1;
   return { home: walk(now), say: `${one ? 'It is' : 'They are'} in the unpacking box. Drag ${one ? 'it' : 'them'} to a place here.`, changed: true };
+}
+
+/**
+ * A name for a new bookcase or wall shelf: the start and one more than the highest number either room uses with it.
+ * Both rooms are saved side by side under these names, so the same name in both would keep only one.
+ */
+export function newId(home: Home, start: string): string {
+  const used = [home.here, home.there].flatMap((r) => [...r.wall.bookcases, ...r.wall.shelves].map((o) => o.id));
+  const numbers = used.filter((id) => id.startsWith(start)).map((id) => Number(id.slice(start.length)) || 0);
+  return `${start}${Math.max(0, ...numbers) + 1}`;
 }

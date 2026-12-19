@@ -26,7 +26,9 @@ export function closeGaps(room: Furnished, { board }: { board: string }): Built 
   const b = L.board(board)!;
   const l = lined(L, spots, b);
   const N: Record<string, Spot> = { ...spots };
-  const walls = [[-1, 0] as const, ...(b.blocked ?? [])];
+  // B-013: the floor's strips are taken in order along it; a bookcase row keeps the prototype's order, as approved
+  const strips = b.bookcase ? (b.blocked ?? []) : [...(b.blocked ?? [])].sort((p, q) => p[0] - q[0]);
+  const walls = [[-1, 0] as const, ...strips];
   let n = 0;
   walls.forEach((w, i) => {
     const [a, z] = [w[1], walls[i + 1]?.[0] ?? b.w];
