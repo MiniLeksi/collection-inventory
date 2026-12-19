@@ -27,6 +27,7 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 | App icon, banners, brand colours (approved pictures live here, not in a cache) | [docs/reference/brand/README.md](docs/reference/brand/README.md) |
 | Bugs found, causes, fixes and their regression tests | [docs/project/bugs.md](docs/project/bugs.md) |
 | How the owner installs the app (Windows, iPhone) and checks offline | [docs/how-to/install.md](docs/how-to/install.md) |
+| Where each of the prototype's own room tests went | [docs/reference/room-tests-map.md](docs/reference/room-tests-map.md) |
 | Every keyboard shortcut, in the app and in the prototype | [docs/reference/keyboard-shortcuts.md](docs/reference/keyboard-shortcuts.md) |
 | One-line log of every important choice | [docs/project/decisions.md](docs/project/decisions.md) |
 | Tradeoffs, one decision per file (ADR) | [docs/explanation/adr/](docs/explanation/adr/) |

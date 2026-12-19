@@ -17,7 +17,7 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 - MiniLeksi is "she" (as Stefan refers to her); use "they" for Stefan unless told otherwise.
 - A start page for MiniLeksi's first session (which files to read, in which order, and the first prompt) mirrors section 4 of this page and section 10 of [the implementation plan](implementation-plan.md).
 
-## 3. Where it stands (2026-12-17)
+## 3. Where it stands (2026-12-19)
 
 | Part | State |
 |---|---|
@@ -28,23 +28,29 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | The phone's pages (P2a) | Built 2026-12-17 (decision 118): under 700 px wide the app is the look-only phone: Books, CDs, Figures and Search, Show, Group, Sort, the item page, Search with its categories, Settings for Dropbox. P2b added 2026-12-18 (decision 119): each page's own search, Filter, and "All of ..." from an item. The template screens followed in P3b |
 | Own templates (P3a, P3b) | Data built 2026-12-17 (decision 117, ADR 0008): templates sync in the change log, database version 4, six at most, the per-device choice. Screens built 2026-12-18 (decision 120): the Look part of the phone's Settings and "Phone templates" in the laptop's Settings |
 | The rooms' data (P4a) | Built 2026-12-18 (decision 121, ADR 0009): database version 5, the rooms saved as parts in the change log, in backups, and only fetched by a device that shows them. Nothing shows the rooms yet; the rules are P4b |
+| The room rules (P4b) | Built 2026-12-19 (decisions 122 to 126) in `src/room/`: what stands on what, placing and taking, sizes, carpentry, bookcases and shelves along the wall, the two rooms and their shared box, bookcase looks. Each rule is checked step by step against the approved prototype; the stages and the traps are below under "How P4b is built" |
 | Find a picture (P1a and P1b) | Built 2026-12-17 (decisions 115 and 116): a **Find a picture** button on the book, manga and CD form searches Open Library, AniList and MusicBrainz with the Cover Art Archive, and a tapped match is kept as a photo with its credit |
-| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: the owner tries the phone in a shop (milestone M1); then P4b, the room rules (Opus)** |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P4c, the promises over all room actions (Opus)**; the owner's shop test of the phone (milestone M1) can happen any time |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress
 
-**P4b, the room rules** (2026-12-18, decision 122), built in stages, each committed green:
+Nothing. The next package is P4c.
+
+### How P4b is built
+
+**P4b, the room rules** (2026-12-18 to 2026-12-19, decisions 122 to 126), built in stages, each committed green:
 
 1. Done: sizes, bookcase shape (stepped rows, dividers, the coffin), the wall's boards and obstacles, and what stands on what (piles, books across books, balance, leaning, straightening up). In `src/room/things.ts`, `bookcase.ts`, `wall.ts`, `support.ts`.
 2. Done: placing and taking, and the owner's actions (to a shelf, drop, pack, pose, lean, nudge with "press again to go past", settle in from the box). In `src/room/place.ts` and `actions.ts`. Not yet: the drag itself (where the pointer is, "too far" and "nothing under it") and the room's picture; those come with the room screen.
 3. Done: changing sizes (a book's width and height, anything else's scale), the row above as the ceiling, and back to the first look. In `src/room/size.ts`. Asked for more than fits, a thing grows or shrinks as far as it can and the sentence says what stopped it. One change from the prototype: decision 123.
 4. Carpentry and the rooms, in three parts:
    - 4a. Done: one bookcase's carpentry. Rows higher, lower, thicker, shorter, cut at the other end, added, taken out (asking first when things stand on it), the board between two rows dragged; the bookcase wider, narrower, higher, lower; dividers put in, moved, longer, thicker, stood on another row, taken out, and "make room" for one that did not fit; the gaps on a row closed, or one opened after a thing. In `src/room/carpentry.ts` (the shared check `sound`, "as far as it goes", what goes in the box), `rows.ts`, `dividers.ts` and `gaps.ts`. Decision 124.
-   - 4b. Next: along the wall: moving a bookcase (and "press again to go past"), two trading places, taking one away, Compact, wall shelves and plinths (`cases.js`, `furniture.js`).
-   - 4c. Then: the rooms' own rules (`rooms.js`: carrying to the other room, kept places).
+   - 4b. Done: along the wall. A bookcase moved a step (it stops at what it touches; pressed again it goes past, or trades places with the next bookcase), dropped, trading places, taken away (asking first; one has to stay), new; Compact; and wall shelves and plinths new, dropped, put away, higher, longer, thicker. In `src/room/along.ts` and `shelves.ts`. Decision 125. Trap: the wall's length leaves the floor out, so a thing on the floor at the very end stops anything that would make the wall shorter.
+   - 4c. Done: the two rooms and the one unpacking box they share: walking through the door, and carrying things over (`src/room/home.ts`). Also a bookcase's look, where only a coffin has a rule (everything must fit inside first; `src/room/look.ts`). Kept places were done in stage 2. The rest of `rooms.js` is screens and search, for later packages. Decision 126.
+   - Where each case of the prototype's own test files went: [room-tests-map.md](../reference/room-tests-map.md).
 
-How each stage is proven: `src/room/reference/prototype.ts` loads the approved prototype itself (`steps.ts` makes the same move on both sides, `compare.ts` compares the rooms after it), and the `*.reference.test.ts` files compare its answers with ours on its own rooms, on its random moves, on shaken rooms it would never allow, and on scenes slid one step at a time across every edge. Then rules are broken on purpose to see the comparison catch them: stage 1, 27 of 27 caught; stage 2, 36 of 36; stage 3, 30 of 30; stage 4a, 36 of 37 (the one left changes "That is as far as it can go." to "Changed." only when a divider is made thicker into a gap a fraction of a unit too narrow, which no test builds) (each miss on the way showed a gap in the tests, and was closed). The lists were throwaway scripts; P4c brings StrykerJS to do this properly.
+How each stage is proven: `src/room/reference/prototype.ts` loads the approved prototype itself (`steps.ts` makes the same move on both sides, `compare.ts` compares the rooms after it), and the `*.reference.test.ts` files compare its answers with ours on its own rooms, on its random moves, on shaken rooms it would never allow, and on scenes slid one step at a time across every edge. Then rules are broken on purpose to see the comparison catch them: stage 1, 27 of 27 caught; stage 2, 36 of 36; stage 3, 30 of 30; stage 4a, 36 of 37 (the one left changes "That is as far as it can go." to "Changed." only when a divider is made thicker into a gap a fraction of a unit too narrow, which no test builds); stages 4b and 4c, 36 of 39 (the three left cannot change any result: the prototype checks the window and its sill or tomb, which cover the same stretch, and two lines of Compact give the same answer either way) (each miss on the way showed a gap in the tests, and was closed). The lists were throwaway scripts; P4c brings StrykerJS to do this properly.
 
 ## 4. Read in this order
 

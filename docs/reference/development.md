@@ -39,6 +39,9 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/room/place.ts`, `actions.ts` | The room rules, stage 2 (P4b): placing and taking (`Placer`), and what the owner does: to a shelf, drop, pack, pose, lean, nudge, settle in. Each action gives the room after it and the sentence to show, and never changes the room it was given |
 | `src/room/size.ts` | The room rules, stage 3 (P4b): changing a thing's size (`resize`, as far as it fits, with what stopped it) and going back to its first look (`plain`) |
 | `src/room/carpentry.ts`, `rows.ts`, `dividers.ts`, `gaps.ts` | The room rules, stage 4a (P4b): carpentry on one bookcase. `carpentry.ts` holds what every change shares (the wood's limits, the check `sound`, "as far as it goes", what goes in the box); the others are the rows and the bookcase's size, the dividers, and the gaps on a row |
+| `src/room/along.ts`, `shelves.ts` | The room rules, stage 4b (P4b): bookcases along the wall (a step, going past, trading places, taking away, Compact) and wall shelves and plinths |
+| `src/room/home.ts`, `look.ts` | The room rules, stage 4c (P4b): the two rooms and their shared box (walking, carrying over), and a bookcase's look (a coffin only when everything fits) |
+| `src/room/reference/wallcuts.ts` | Tests only: the changes along the wall made on the prototype and on ours |
 | `src/room/reference/carpentry.ts`, `cuts.ts` | Tests only: the same carpentry made on the prototype and on ours, and the room, sentence, question and wished divider compared after each |
 | `src/room/reference/prototype.ts`, `steps.ts`, `compare.ts` | Tests only: loads the approved prototype so the room rules can be compared with it; `steps.ts` makes the same move on both sides, `compare.ts` compares the rooms and sentences after each move |
 | `src/room/parts.ts` | The rooms' saved parts and their ids, and the edits that turn one set of parts into another (ADR 0009). No placing rules yet (P4b) |

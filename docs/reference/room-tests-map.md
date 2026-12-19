@@ -1,0 +1,56 @@
+# Where the prototype's room tests went
+
+The approved prototype has three test files of its own for the rooms: `prototypes/round-4/unit.mjs`, `unit-cases.mjs` and `unit-rooms.mjs`. The plan (P4b) says every case in them becomes a test. This page shows where each one is.
+
+## How the rules are proven here
+
+Most of the prototype's cases are random runs that check what must always be true: nothing floats, nothing overlaps, nothing is lost. P4b does something stronger for the rules. Each `*.reference.test.ts` in `src/room/` loads the prototype itself, makes the same change on both sides, and checks that the room and the sentence come out exactly the same, step by step.
+
+The always-true checks over all actions together are package P4c ("the promises"). Cases about screens, search or other rooms belong to the package that builds those.
+
+## unit.mjs
+
+| Case in the prototype | Where it is now |
+|---|---|
+| Random moves and poses, books straightened, things carried on top | `placing.reference.test.ts`, `actions.reference.test.ts` (P4b stage 2) |
+| Search answers, the phone's look-only screen | Not room rules: search and the phone screen packages |
+| The chest pile dragged, its top book dragged off | `placing.reference.test.ts` (drops) |
+| A potion on a pile, every book under it taken away seven ways | `support.reference.test.ts`, `actions.reference.test.ts` |
+| The outline shows where it lands; no place: drawn faint and sent back | P6 (moving things on screen) |
+| Sizes at random, the limit, refused | `size.reference.test.ts` (stage 3) |
+| Roman numerals on spines | P5a (drawing spines) |
+| Books lying across books, and changes around them | `support.reference.test.ts`, `size.reference.test.ts` |
+| Small steps, past a neighbour on the second press | `actions.reference.test.ts` (nudge) |
+| The wall at random: posters | Posters moving and sticking to things: P13a. The carpentry tests check that wood never covers a poster |
+| Nine rows at four screen sizes | P5 (the room view) |
+| Calm mode and dust | P13 (atmosphere) |
+| Dividers through one row or all; books slide only after asking | `rows.reference.test.ts` (stage 4a) |
+| A wall shelf at random | `along.reference.test.ts` (stage 4b) |
+| Wood at random | `rows.reference.test.ts` |
+
+## unit-cases.mjs
+
+| Case in the prototype | Where it is now |
+|---|---|
+| Rows: a new one anywhere, any one out | `rows.reference.test.ts` |
+| A bookcase along the wall, past others, trading places; a gap stays until Compact | `along.reference.test.ts` |
+| The order in the box, deleting with a question | P6 (the box on screen) |
+| "I don't have it" keeps the place | Kept places: `actions.reference.test.ts` (they never go in the box); the owned or wanted status is the item's own data |
+| Request 70: things stand in front of the wall and do not stop a poster | P13a (posters) |
+| The Choir and its box | The Choir package (CDs) |
+| At random | `rows.reference.test.ts`, `along.reference.test.ts`, `look.reference.test.ts` |
+
+## unit-rooms.mjs
+
+| Case in the prototype | Where it is now |
+|---|---|
+| The rooms start with no mistake | P4c (the promises), over both rooms |
+| A kept place lights up when found, can be kept again, is never packed | `actions.reference.test.ts`; "found it" is the item's status |
+| Poses: another picture, the same spot, or a clear no | `actions.reference.test.ts` (pose) |
+| Through the door, carrying things over | `home.reference.test.ts` (stage 4c) |
+| Search hops to the other room; undo across rooms | Search package; undo is P4c and P6 |
+| Every look of every bookcase; a new plinth takes the big figure | `look.reference.test.ts`, `along.reference.test.ts` |
+| Own photos lose their background | The picture packages (P1) |
+| What each kind of thing is found by | Search package |
+| Room for 150 figures | P4c and P5b (speed) |
+| Everything at random in both rooms | P4c |

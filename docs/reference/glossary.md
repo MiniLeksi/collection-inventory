@@ -37,7 +37,9 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
 | Room | Prototype only: a place of its own for part of the collection. You arrange the Library (books) and the Crypt (figures and Funko Pops) by hand, the Choir holds the CDs, and Summoning is for searching |
 | Choir | Prototype only: the room for CDs. The cases stand on a wheel you turn; a click takes one apart |
-| Compact | Prototype only: the button that closes gaps between bookcases. Without it, gaps stay |
+| Compact | The button that closes the empty stretches along the wall: everything slides left, keeps its order, and keeps 60 apart. Nothing closes a gap by itself (P4b, in `src/room/along.ts`) |
+| Wall shelf | A board on the wall, not part of a bookcase. It may go anywhere it covers nothing |
+| Plinth | A stone stand on the floor for one big piece. It moves only along the wall |
 | Put away | Prototype only: what happens to a decoration you take off. It is gone; Decorate brings a new one. Things from the collection go in the unpacking box instead |
 | Order list | Prototype only: in the Choir, all CDs in wheel order in one column, to drag up or down. The wheel follows |
 | Preview card | Prototype only: the card above the unpacking box that shows the one thing you clicked in it, with buttons to move it one place |

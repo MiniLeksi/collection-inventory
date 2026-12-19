@@ -21,7 +21,7 @@ export function hangingsFrom(proto: Prototype, hang: Any[] = proto.c.state.hang)
   const P = proto as Any;
   return hang.map((h) => {
     const b = P.hangBox(h);
-    return { id: h.id, name: b.n, box: { x: b.x, y: b.y, w: b.w, h: b.h }, ...(P.HANG[h.k].web ? { web: true } : {}), ...(h.on ? { on: String(h.on.id ?? h.on) } : {}) };
+    return { id: h.id, name: b.n, box: { x: b.x, y: b.y, w: b.w, h: b.h }, top: h.y, ...(P.HANG[h.k].web ? { web: true } : {}), ...(h.on ? { on: String(h.on.id ?? h.on) } : {}) };
   });
 }
 
@@ -64,7 +64,6 @@ export interface Seen {
 export function compareCut(proto: Prototype, seen: Seen, { cut, t }: { cut: Cut; t: number }): Seen & { say: string } {
   const c = proto.c;
   c.state = { ...c.state, say: '', ask: null };
-  c.push = '';
   cut.theirs();
   const got = cut.mine(seen.room);
   const wish = wishAfter(got, seen.wish);
@@ -72,6 +71,6 @@ export function compareCut(proto: Prototype, seen: Seen, { cut, t }: { cut: Cut;
   const theirs: Furnished = { wall: wallFrom(s), state: { spots: spotsFrom(s.P, idsOf(s)), box: [...s.box] }, hangings: hangingsFrom(proto), thing: seen.room.thing };
   const where = `step ${t}: ${cut.what}`;
   expect([where, picture(got.room)]).toEqual([where, picture(theirs)]);
-  expect([where, got.say, got.ask?.question ?? '', r2(wish)]).toEqual([where, s.say, s.ask?.t ?? '', r2(theirWish(s))]);
+  expect([where, got.say, got.ask?.question ?? '', r2(wish), got.room.state.push ?? '']).toEqual([where, s.say, s.ask?.t ?? '', r2(theirWish(s)), c.push ?? '']);
   return { room: got.room, wish, say: got.say || (got.ask?.question ?? '') };
 }

@@ -17,6 +17,8 @@ export interface Hanging {
   id: string;
   name: string;
   box: Box;
+  /** The top of its picture before it is turned: the highest a wall shelf may be dragged depends on it. */
+  top: number;
   web?: boolean;
   /** The thing or wood it is stuck to (P13a). */
   on?: string;

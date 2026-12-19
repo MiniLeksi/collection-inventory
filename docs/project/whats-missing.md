@@ -51,7 +51,8 @@ In the design but not built: the keys `/` (go to search) and `N` (add an item). 
 - **No tutorial** in the docs yet: a first-steps guide for the owner would be the first.
 - **The phone does not yet show "where it stands at home"** (the rooms come later), and cannot sort figures by year (figures have no year in the app).
 - **The template screens have not been tried on a real iPhone** (P3b): its own colour picker and photo picker are what will show there. The offline copy leaves out the Cyrillic and Greek letters of the fonts (as before, decision 53): offline, such letters show in the iPhone's font.
-- **The rooms are saved but not shown** (P4a): nothing draws them until P5, and nothing checks what may stand where until P4b. The undo history that survives closing the app (decision 76) also comes with P4b.
+- **The rooms are saved and have their rules, but are not shown** (P4a, P4b): nothing draws them until P5, and the owner cannot move anything until P6. The undo history that survives closing the app (decision 76) comes with P6, as the plan says (an older note here said P4b), and P4c checks that undoing all the way gives the start.
+- **Room rules left for later packages** (P4b, decision 124): cobwebs and stickers that follow wood and posters moving come with P13a; the checks over all actions together (nothing lost, doubled or floating) are P4c. Four of the 76 deliberate breaks in stage 4 are not caught: one needs a divider squeezed into a gap a fraction of a unit too narrow, and three cannot change any result. Each is written in the handoff with why.
 - **Find a picture on a CD can be slow when the music service is busy** (8 seconds seen, after one retry). It still works and says "Looking for pictures…" meanwhile. Only the first 4 albums' pictures are asked (decision 115).
 
 ## Rough edges (known, small)
