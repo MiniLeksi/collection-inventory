@@ -152,7 +152,7 @@ function leaning(s: Seen, k: string): void {
   const right = spot.angle > 0;
   const gap = (o: Rect) => (right ? o.x - (r.x + r.w) : r.x - (o.x + o.w));
   const tall = (o: Rect) => o.y <= r.y + r.h - thingOf(s, k).h * 0.78 + 0.01;
-  const near = (o: Rect) => gap(o) > -0.6 && gap(o) <= 6 && tall(o);
+  const near = (o: Rect) => gap(o) >= -1 && gap(o) <= 6 && tall(o); // -1: two things overlap only past 1 (meet), B-019
   const neighbours = Object.keys(s.spots).filter((q) => q !== k && s.spots[q]!.on === spot.on && thingOf(s, q).shape !== 'decoration');
   const piles = neighbours.map((q) => outline(towerOf(s, q).map((t) => rectOf(s, t)!))); // a whole pile, as wide as any of it
   const wood = stand?.bookcase ? woodOf(stand.bookcase).filter((_o, i) => i !== 0 && i !== 3 + rowsOf(stand.bookcase!).rows.findIndex((q) => `${stand.bookcase!.id}:${q.id}` === spot.on)) : [];

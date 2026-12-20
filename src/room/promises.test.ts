@@ -3,9 +3,10 @@
 // both approved rooms, with undo, redo and saving through the database mixed in. After every command: nothing
 // floats, overlaps, tips or sticks out of wood, a coffin or the ceiling; nothing is lost or doubled; a refusal
 // changes nothing; save and reopen gives the same home; undo reaches each earlier step exactly.
-import { beforeAll, describe, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { prototypeStart, type Start } from './reference/homes';
 import { THING_MOVES } from './reference/moves';
+import { brokenPromises } from './reference/promises';
 import { checkRuns } from './reference/run';
 import { WOOD_MOVES } from './reference/woodwork';
 
@@ -21,7 +22,30 @@ beforeAll(async () => {
   [lib, crypt] = await Promise.all([prototypeStart('lib'), prototypeStart('crypt')]);
 }, 60_000);
 
+/** The home after making these moves one after the other. */
+function replayed(start: Start, moves: ReadonlyArray<readonly [string, ...number[]]>): Start['home'] {
+  let home = start.home;
+  for (const [kind, ...n] of moves) home = { ...THING_MOVES, ...WOOD_MOVES }[kind]!(home, n, { base: start.base })?.home ?? home;
+  return home;
+}
+
 describe('R1–R10 the promises, after every action', { timeout: 900_000 }, () => {
+  // B-019, found by a random run (seed 46593960): a figure's head reaches 0.8 over the one leaning beside it, which is
+  // no overlap (that starts at 1), yet the leaning check allowed only 0.6 and called it "leaning on nothing".
+  it('B-019: a neighbour’s pile reaching a hair over a leaning figure still holds it', () => {
+    const none = [0, 0, 0, 0] as const;
+    const home = replayed(crypt, [
+      ['toBoard', 0, 900, 0, 0, ...none],
+      ['toBoard', 0, 0, 0, 0, ...none],
+      ['lean', 7577, 0, 0, 0, ...none],
+      ['nudge', 9827, 4993, 0, 7070, ...none],
+    ]);
+    expect(brokenPromises(home, crypt.owned)).toEqual([]);
+    // The check still notices: with the neighbour (and what stands on it) taken away, the figure leans on nothing.
+    const { p_suku: _neighbour, p_yuji: _onIt, ...spots } = home.here.state.spots;
+    const alone = { ...home, here: { ...home.here, state: { ...home.here.state, spots } } };
+    expect(brokenPromises(alone, crypt.owned)).toContain('crypt: p_gojo leans on nothing');
+  });
   it('in the Library: everything done to things, and walking and carrying', async () => {
     await checkRuns(lib, { kinds: THINGS, numRuns: RUNS, longest: LONGEST });
   });
