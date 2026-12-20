@@ -16,7 +16,7 @@ export function Door({ to, end, viewTop, onOpen }: { to: 'Crypt' | 'Library'; en
 
 function Window({ x, viewTop }: { x: number; viewTop: number }) {
   return (
-    <svg aria-hidden="true" className="room__built" style={{ left: x + 260, top: -viewTop }} width={1000} height={848}>
+    <svg aria-hidden="true" className="room__built room__window" style={{ left: x + 260, top: -viewTop }} width={1000} height={848}>
       <path d="M574 452V214Q580 138 690 92Q800 138 806 214V452Z" fill="#0c0b0d" />
       <path d="M584 442V216Q590 148 690 104Q790 148 796 216V442Z" fill="#3a343a" />
       <path d="M590 442V217Q596 152 690 110Q784 152 792 217V442Z" fill="#36404d" />
@@ -76,10 +76,35 @@ interface Props {
   viewTop: number;
 }
 
+/** The Crypt's own: a rose window high on the wall and the stone tomb below it, moved along the wall with `x` (spec CR9). */
+function Tomb({ x, viewTop }: { x: number; viewTop: number }) {
+  const spokes = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    return `M1020 292L${(1020 + 138 * Math.cos(a)).toFixed(1)} ${(292 + 138 * Math.sin(a)).toFixed(1)}`;
+  }).join('');
+  return (
+    <svg aria-hidden="true" className="room__built room__tomb" style={{ left: x, top: -viewTop }} width={1400} height={848}>
+      <circle cx="1020" cy="292" r="154" fill="#0c0b0d" />
+      <circle cx="1020" cy="292" r="144" fill="#2c3340" />
+      <circle cx="1020" cy="292" r="138" fill="#36404d" />
+      <path d={spokes} stroke="#3a343a" strokeWidth="8" fill="none" />
+      <circle cx="1020" cy="292" r="92" fill="none" stroke="#3a343a" strokeWidth="8" />
+      <circle cx="1020" cy="292" r="40" fill="none" stroke="#3a343a" strokeWidth="8" />
+      <circle cx="1020" cy="292" r="144" fill="none" stroke="#3a343a" strokeWidth="9" />
+      <path d="M820 690H1220V838H820Z" fill="#3b3a40" />
+      <path d="M810 676H1230V696H810Z" fill="#59575f" />
+      <path d="M810 696H1230V702H810Z" fill="#1c1b20" />
+      <path d="M846 722H950V814H846ZM1090 722H1194V814H1090Z" fill="#2a292e" />
+      <path d="M965 818V754Q965 716 1020 716Q1075 716 1075 754V818Z" fill="#0f0f13" />
+      <path d="M1020 728V808M994 758H1046" stroke="#59575f" strokeWidth="7" />
+    </svg>
+  );
+}
+
 export function Scenery({ wall, viewTop }: Props) {
   return (
     <>
-      <Window x={wall.built.bay} viewTop={viewTop} />
+      {wall.room === 'crypt' ? <Tomb x={wall.built.bay} viewTop={viewTop} /> : <Window x={wall.built.bay} viewTop={viewTop} />}
       <Crate x={CRATE.x + wall.built.box} viewTop={viewTop} />
     </>
   );

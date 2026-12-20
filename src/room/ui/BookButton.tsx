@@ -7,6 +7,7 @@ import { usePhotoUrl } from '../../ui/photoUrl';
 import type { LibraryThing } from '../library';
 import { lettering } from '../spines';
 import { faceWidth } from '../things';
+import { FigureArt } from './FigureArt';
 
 /** The picture's own size, before it is turned. */
 function pictureSize({ spot, size, item }: LibraryThing): [number, number] {
@@ -58,22 +59,18 @@ function CoverFront({ thing, url }: { thing: LibraryThing; url?: string }) {
   );
 }
 
-/** A figure or a Pop carried into the Library: its name until its own drawing comes (P10). */
-function Figure({ item }: { item: Item }) {
-  return <span className="book__figure">{item.names[0]}</span>;
-}
-
 /** Drawn only near the window, so its picture is read only then (spec L12). */
 export function Picture({ thing }: { thing: LibraryThing }) {
-  const cover = thing.spot.pose === 'face';
-  const url = usePhotoUrl(cover ? thing.item.photos?.[0] : thing.spine.ownPhoto);
-  const [w, h] = pictureSize(thing);
-  const style = { width: w, height: h, left: (thing.box.w - w) / 2, top: (thing.box.h - h) / 2, transform: `rotate(${turnOf(thing)}deg)`, background: thing.spine.colour, color: thing.spine.ink };
   const figure = thing.item.type === 'Figure' || thing.item.type === 'Funko Pop';
+  const cover = thing.spot.pose === 'face';
+  const url = usePhotoUrl(cover || figure ? thing.item.photos?.[0] : thing.spine.ownPhoto);
+  const [w, h] = pictureSize(thing);
+  const placed = { width: w, height: h, left: (thing.box.w - w) / 2, top: (thing.box.h - h) / 2, transform: `rotate(${turnOf(thing)}deg)` };
+  const style = figure ? placed : { ...placed, background: thing.spine.colour, color: thing.spine.ink };
   return (
     // A drawing: the button's own name says what it is, in words that read in order.
-    <span className="book__body" style={style} aria-hidden="true">
-      {figure ? <Figure item={thing.item} /> : cover ? <CoverFront thing={thing} url={url} /> : <Spine thing={thing} url={url} />}
+    <span className={`book__body ${figure ? 'book__body--figure' : ''}`} style={style} aria-hidden="true">
+      {figure ? <FigureArt thing={thing} url={url} /> : cover ? <CoverFront thing={thing} url={url} /> : <Spine thing={thing} url={url} />}
     </span>
   );
 }

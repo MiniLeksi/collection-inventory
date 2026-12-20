@@ -231,16 +231,26 @@
   object-fit: cover;
 }
 
-.book__figure {
+/* A figure or a Pop is drawn as itself, with no spine behind it (P10b, spec CR9). */
+.book__body--figure {
+  background: none;
+  box-shadow: none;
+}
+
+.book__body--figure::after {
+  content: none;
+}
+
+.figure__drawing,
+.figure__photo {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 4px;
-  overflow: hidden;
-  text-align: center;
-  font-size: 13px;
+  width: 100%;
+  height: 100%;
+}
+
+.figure__photo {
+  object-fit: contain;
 }
 
 /* A wished book whose place is kept: pale and dashed, so it never looks like one that is owned. */

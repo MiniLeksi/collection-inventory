@@ -240,7 +240,7 @@ New things wait in the unpacking box until the owner puts them on a shelf. Still
 | U7 | Never by accident | Apart from **Delete** (U6) and its own undo and redo, nothing in the rooms writes an item. An item that is gone already is not deleted again ("It is no longer in your collection.") |
 | U8 | Quick and accessible | Given 2,000 books with 1,000 in the box, opening the box, moving one a place, putting one on a shelf and deleting one each show within 300 ms. axe finds nothing with the box, the card or the question open; every control has a name and is at least 44 pixels; keyboard and finger work (a finger held 0.3 s picks a thing up, a swipe scrolls the box); nothing spills sideways at a narrow window, and the page still fits 1280 by 720 with a book chosen |
 
-### The Crypt (package P10a, decisions 163 to 166)
+### The Crypt (packages P10a and P10b, decisions 163 to 167)
 
 Behind the same switch as the Library. The figures and Funko Pops the owner has stand in the Crypt, on the same rules as the books in the Library (the rooms' promises R1 to R10 hold in both). The furniture's drawings come with P10b: until then a figure is shown by its name.
 
@@ -253,6 +253,9 @@ Behind the same switch as the Library. The figures and Funko Pops the owner has 
 | CR5 | Carrying between rooms | Given a chosen thing, then **Take to the Crypt** (in the Library) or **Take to the Library** (in the Crypt) puts it in the unpacking box, after the same question as **In the unpacking box** (and what lies on it goes along), and walks through the door, saying "It is in the unpacking box. Drag it to a place here.". Answering No stays in the room and changes nothing. The box is one for both rooms: what waits in it is shown in both, and there it goes on a shelf as any other thing |
 | CR6 | The box in the Crypt | Given the Crypt, then the box holds, in the order of U1, what was put in it, what cannot stand where it was saved, and the figures and Pops I own with no place in either room (oldest first), unless the other room was never arranged and would shelve it on the spot |
 | CR7 | Room for 150 | Given 150 figures and 40 Pops, then each has a place in the first Crypt, none waits in the box, and no promise is broken (checked by the promises' checker) |
+| CR8 | Quick | Given 150 figures and 300 Pops, then opening the Crypt, and a step in it, are as quick as the Library's with its books (F6, M1) |
+| CR9 | How a figure looks | Given a figure or a Funko Pop in the Crypt, then it is drawn as itself, not as a book: with its own photo (the first one) shown whole in its box when it has one, else a drawn figure (a standing figure with a base, or a Pop's big head on a small body) in the colour of its series; never a spine with letters. It is still one button, named as before, and turns as it stands (lying, leaning). A wished one keeps its dashed, pale look |
+| CR10 | How the Crypt looks | The Crypt has its own rose window high on the wall and the stone tomb below it (the Library has its window and sill); the same for both rooms: the chest and the door |
 | CR8 | Quick | Given 150 figures and 300 Pops, then opening the Crypt, and a step in it, are as quick as the Library's with its books (F6, M1) |
 
 ## 4. Tech (details in ADRs 0004 to 0006)

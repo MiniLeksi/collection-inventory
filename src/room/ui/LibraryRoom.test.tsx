@@ -199,6 +199,34 @@ describe('the Library on screen', () => {
     expect(screen.queryByRole('button', { name: 'Take to the Crypt' })).not.toBeInTheDocument();
   });
 
+  it('CR9: a figure and a Pop are drawn as themselves, with no spine lettering, and with a photo the photo is shown', async () => {
+    const user = userEvent.setup();
+    await db.photos.put({ hash: 'h1', type: 'image/png', data: new ArrayBuffer(4) });
+    show([item('f1', { type: 'Figure', names: ['Gojo'], photos: ['h1'] }), item('p1', { type: 'Funko Pop', names: ['Ryuk'], series: 'Death Note' }), item('f2', { type: 'Figure', names: ['Nue'] })]);
+    await user.click(await screen.findByRole('button', { name: 'Door to the Crypt' }));
+    const gojo = await screen.findByRole('button', { name: /Gojo, / });
+    await waitFor(() => expect(gojo.querySelector('img.figure__photo')).not.toBeNull());
+    const ryuk = screen.getByRole('button', { name: /Ryuk, / });
+    expect(ryuk.querySelector('svg.figure__drawing--pop')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /Nue, / }).querySelector('svg.figure__drawing--figure')).not.toBeNull();
+    for (const b of [gojo, ryuk]) {
+      expect(b.querySelector('.spine, .book__cover')).toBeNull();
+      expect(b.querySelector('.book__body')).toHaveClass('book__body--figure');
+    }
+  });
+
+  it('CR10: the Crypt has its rose window and tomb where the Library has its window, and each room only its own', async () => {
+    const user = userEvent.setup();
+    const view = show([item('f1', { type: 'Figure', names: ['Gojo'] })]);
+    await bookButton(/Berserk|Door to the Crypt/);
+    expect(view.container.querySelector('.room__window')).not.toBeNull();
+    expect(view.container.querySelector('.room__tomb')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Door to the Crypt' }));
+    await screen.findByRole('region', { name: 'The Crypt' });
+    expect(view.container.querySelector('.room__tomb')).not.toBeNull();
+    expect(view.container.querySelector('.room__window')).toBeNull();
+  });
+
   it('L8: looking, opening, Tab, Enter and the door save nothing', async () => {
     const user = userEvent.setup();
     show(two);
