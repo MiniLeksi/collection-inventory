@@ -97,6 +97,24 @@ describe('drawable with many books (L11)', () => {
     expect(drawable(L, { 'a-book': stand(25000), 'b-wide': stand(0) }).hidden).toEqual([]);
   });
 
+  it('L3: a leaning book counts with its full height against what is tried after it (decision 162 keeps its box)', () => {
+    // A thin book leaning on a low board: its leaning box ends at y 333.3, its full height at 330. Something standing
+    // on a board just above (y 332) covers the full height by 2 units, and the leaning box not at all.
+    const low = { id: 'low', x: 0, y: 500, w: 1000, c: 1000, name: 'Low board' };
+    const high = { id: 'high', x: 0, y: 332, w: 100, c: 1000, name: 'High board' };
+    const sizes: Record<string, [number, number]> = { a: [2, 170], b: [20, 50] };
+    const L: Layout = {
+      boards: [low, high],
+      board: (id) => [low, high].find((b) => b.id === id),
+      thing: (id) => ({ id, shape: 'book', name: id, w: sizes[id]![0], h: sizes[id]![1] }),
+      obstacles: [],
+      posters: [],
+    };
+    const spots: Spots = { a: { on: 'low', x: 0, pose: 'stand', angle: 12 }, b: { on: 'high', x: 5, pose: 'stand' } };
+    expect(drawable(L, spots).hidden).toEqual(['b']);
+    expect(drawable(L, spots)).toEqual(everyAgainstEvery(L, spots));
+  });
+
   it('L11: the work per book stays the same from 200 to 2,000 books (it grew with the square before)', () => {
     const perBook = (n: number) => {
       const { L, spots } = shelved(n);

@@ -6,7 +6,7 @@
 // Safe to stop at any point: if sending fails, nothing is marked as sent and the next round sends it again;
 // receiving the same change twice does no harm (changes have unique ids and merging ignores repeats).
 import Dexie, { type Transaction } from 'dexie';
-import { getDevice, type CollectionDb, type MetaRow, type SyncState } from '../data/db';
+import { getDevice, markRoomParts, type CollectionDb, type MetaRow, type SyncState } from '../data/db';
 import { isRoomKind, type RoomKind } from '../room/parts';
 import { isItemChange, TEMPLATE_ENTITY, type Change } from './change';
 import { parseStamp, receive } from './clock';
@@ -118,6 +118,7 @@ async function rebuildTouched(db: CollectionDb, received: Change[]): Promise<voi
 export async function mergeChanges(db: CollectionDb, tx: Pick<Transaction, 'table'>, received: Change[]): Promise<void> {
   await db.changes.bulkPut(received);
   await rebuildTouched(db, received);
+  if (received.some((c) => isRoomKind(c.entity))) await markRoomParts(tx); // the rooms in memory are old now (decision 162)
 
   // Move this device's clock past everything received, so its next edit counts as later.
   const device = await getDevice(tx);

@@ -51,9 +51,12 @@ export interface BackgroundState {
 }
 
 export interface MetaRow {
-  /** `roomUndo`: this device's undo steps of the rooms (package P6, decision 76); checked when read, never synced. */
-  key: 'device' | 'sync' | 'backup' | 'background' | 'dropbox' | 'roomUndo';
-  value: DeviceState | SyncState | BackupState | BackgroundState | import('../sync/dropboxAuth').DropboxToken | import('../room/undoSteps').Steps;
+  /**
+   * `roomUndo`: this device's undo steps of the rooms (package P6, decision 76); checked when read, never synced.
+   * `roomMark`: a new random text at every write of the `roomParts` table (decision 162); never synced.
+   */
+  key: 'device' | 'sync' | 'backup' | 'background' | 'dropbox' | 'roomUndo' | 'roomMark';
+  value: DeviceState | SyncState | BackupState | BackgroundState | import('../sync/dropboxAuth').DropboxToken | import('../room/undoSteps').Steps | string;
 }
 
 export class CollectionDb extends Dexie {
@@ -101,7 +104,29 @@ export class CollectionDb extends Dexie {
           if (part) await tx.table('roomParts').put(part);
         }
       });
+    // Version 6 (decision 162): no new table. The rooms' table gets its first mark (markRoomParts), so that a copy kept
+    // in memory can be trusted from the first read on; and an older app still open elsewhere is closed by the upgrade,
+    // so nothing writes the rooms without changing the mark.
+    this.version(6)
+      .stores({})
+      .upgrade((tx) => markRoomParts(tx).then(() => undefined));
+    // A new database is made at the latest version, without the upgrades: it gets its first mark here.
+    this.on('populate', (tx) => markRoomParts(tx).then(() => undefined));
   }
+}
+
+/** Where the mark of the rooms' table is kept. A name of stored data: never change it (handoff). */
+export const ROOM_MARK_KEY = 'roomMark';
+
+/**
+ * Gives the `roomParts` table a new mark, so that a copy of it kept in memory (data/roomRepo.ts) is known to be old
+ * (decision 162). Every write of `roomParts` must call it in the same transaction, which must include `meta`.
+ * Returns the new mark.
+ */
+export async function markRoomParts(tx: Pick<Transaction, 'table'>): Promise<string> {
+  const mark = crypto.randomUUID();
+  await tx.table('meta').put({ key: ROOM_MARK_KEY, value: mark } satisfies MetaRow);
+  return mark;
 }
 
 /** An item's fields as a field → value list, without the id. */

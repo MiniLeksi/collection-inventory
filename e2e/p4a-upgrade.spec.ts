@@ -69,7 +69,7 @@ test('a version-4 database upgrades with its item and template kept and its rece
         };
       }),
   );
-  expect(after.version).toBe(50);
+  expect(after.version).toBeGreaterThanOrEqual(50); // later versions (6: the rooms' mark, decision 162) upgrade on top
   expect(after.templates).toBe(1);
   expect(after.changes).toBe(23); // 6 book + 10 template + 6 bookcase + 1 place
   expect(after.rooms).toEqual(

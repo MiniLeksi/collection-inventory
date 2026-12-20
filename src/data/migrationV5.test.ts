@@ -67,6 +67,6 @@ it('upgrades an empty version 4 database', async () => {
   v4.close();
   const db = new CollectionDb(name);
   expect(await loadRoom(db)).toEqual([]);
-  expect(db.verno).toBe(5);
+  expect(db.verno).toBeGreaterThanOrEqual(5); // later versions (6: the rooms' mark, decision 162) upgrade on top
   db.close();
 });

@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createItem, emptyInput } from '../domain/item';
 import { isRoomKind, lookId, placeId, type RoomKind, type RoomPart } from '../room/parts';
 import { materializeRoomPart } from '../sync/merge';
-import { CollectionDb, recordEntityChanges, recordManyChanges } from './db';
+import { CollectionDb, recordEntityChanges, recordManyChanges, ROOM_MARK_KEY } from './db';
 import { addItem, listItems } from './itemsRepo';
 import { listTemplates } from './templatesRepo';
 import { loadRoom, roomStore, saveRooms } from './roomRepo';
 import { parseStamp } from '../sync/clock';
+import { anotherDeviceChanges } from '../room/reference/otherDevice';
+import type { Steps } from '../room/undoSteps';
 
 let db: CollectionDb;
 beforeEach(() => {
@@ -151,5 +153,70 @@ describe('saving the rooms', () => {
     const { saved } = await store.change((s) => ({ write: { before: s.parts, after }, result: null }));
     expect(saved.parts).toEqual(await loadRoom(db));
     expect(byId(saved.parts)).toEqual(byId(after));
+  });
+});
+
+describe('decision 162: the parts kept in memory while the table is unchanged', () => {
+  const start = [bookcase, place('b1', 10), place('b2', 50)];
+  const read = async (store: ReturnType<typeof roomStore>) => (await store.read()).parts;
+
+  it('reading twice with nothing written in between gives the very same list, as stored', async () => {
+    await saveRooms(db, [], start);
+    const store = roomStore(db);
+    const first = await read(store);
+    expect(await read(store)).toBe(first);
+    expect(first).toEqual(await loadRoom(db));
+  });
+
+  it('after a change, the next read gives the list the change gave back, as stored', async () => {
+    await saveRooms(db, [], start);
+    const store = roomStore(db);
+    const { saved } = await store.change((s) => ({ write: { before: s.parts, after: [bookcase, place('b1', 20), place('b2', 50)] }, result: null }));
+    expect(await read(store)).toBe(saved.parts);
+    expect(saved.parts).toEqual(await loadRoom(db));
+  });
+
+  it("another device's change arriving by sync is read, not the copy in memory", async () => {
+    await saveRooms(db, [], start);
+    const store = roomStore(db);
+    await store.change((s) => ({ write: { before: s.parts, after: [bookcase, place('b1', 20), place('b2', 50)] }, result: null }));
+    await anotherDeviceChanges(db, placeId('b2'), () => place('b2', 80));
+    expect(await read(store)).toEqual(await loadRoom(db));
+    expect((await read(store)).find((p) => p.id === placeId('b2'))).toEqual(place('b2', 80));
+  });
+
+  it('a change made in another window of the app on this device is read, not the copy in memory', async () => {
+    await saveRooms(db, [], start);
+    const [here, there] = [roomStore(db), roomStore(db)];
+    await read(here);
+    await there.change((s) => ({ write: { before: s.parts, after: [bookcase, place('b1', 30)] }, result: null }));
+    const seen = await here.change((s) => ({ result: s.parts }));
+    expect(seen.result).toEqual(await loadRoom(db));
+    expect(byId(seen.result)).toEqual(byId([bookcase, place('b1', 30)]));
+  });
+
+  it('a change that fails writes nothing, and what is read afterwards is what is stored, not what it would have made', async () => {
+    await saveRooms(db, [], start);
+    const store = roomStore(db);
+    await read(store);
+    const markBefore = (await db.meta.get(ROOM_MARK_KEY))?.value;
+    const cannotBeStored = { past: [() => 1], future: [] } as unknown as Steps; // a function cannot be stored: the transaction fails
+    const failing = store.change((s) => ({ write: { before: s.parts, after: [bookcase] }, steps: cannotBeStored, result: null }));
+    await expect(failing).rejects.toThrow();
+    expect((await db.meta.get(ROOM_MARK_KEY))?.value).toBe(markBefore);
+    expect(byId(await read(store))).toEqual(byId(start));
+    expect(byId(await loadRoom(db))).toEqual(byId(start));
+  });
+
+  it('every write of the rooms gives the table a new mark, by this device or by sync; adding an item does not', async () => {
+    const marks = [(await db.meta.get(ROOM_MARK_KEY))?.value];
+    await saveRooms(db, [], start);
+    marks.push((await db.meta.get(ROOM_MARK_KEY))?.value);
+    await anotherDeviceChanges(db, placeId('b1'), () => place('b1', 70));
+    marks.push((await db.meta.get(ROOM_MARK_KEY))?.value);
+    expect(marks.every((m) => typeof m === 'string')).toBe(true);
+    expect(new Set(marks).size).toBe(3);
+    await addItem(db, createItem({ ...emptyInput('Book'), names: ['Dune'], creator: 'Frank Herbert' }, new Date('2026-12-20T10:00:00Z'), 'b9'));
+    expect((await db.meta.get(ROOM_MARK_KEY))?.value).toBe(marks[2]);
   });
 });

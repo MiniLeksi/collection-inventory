@@ -68,8 +68,15 @@ interface Shelf {
   items: readonly Item[];
 }
 
+const seriesKnown = new WeakMap<readonly Item[], ReadonlyMap<string, Series>>();
+
+/** Each manga's series, worked out once per list of items: a change of the rooms leaves the items as they were (decision 162). */
 function seriesByItem(items: readonly Item[]): ReadonlyMap<string, Series> {
-  return new Map(buildSeries(items).flatMap((s) => s.manga.map((m) => [m.id, s] as const)));
+  const known = seriesKnown.get(items);
+  if (known) return known;
+  const series = new Map(buildSeries(items).flatMap((s) => s.manga.map((m) => [m.id, s] as const)));
+  seriesKnown.set(items, series);
+  return series;
 }
 
 /** Alphabetical by series or title, the volumes of a series in order. */
@@ -112,11 +119,17 @@ function roomOf(shelf: Shelf, home: Home): Room {
 
 function seriesLooks(shelf: Shelf, parts: readonly RoomPart[]): (id: string) => InSeries | undefined {
   const romans = new Set(parts.filter((p) => p.kind === 'series' && p.roman === true).map((p) => p.id));
+  // Worked out once per series, not once per volume: with 2,000 books in series of 30 that was most of libraryOf (decision 162).
+  const found = new Map<Series, InSeries>();
   return (id) => {
     const s = shelf.series.get(id);
     if (!s) return undefined;
+    const known = found.get(s);
+    if (known) return known;
     const names = [s.name, ...s.manga.flatMap((m) => m.names)];
-    return { key: s.key, name: s.name, names, roman: names.some((n) => romans.has(seriesLookId(n))) };
+    const look = { key: s.key, name: s.name, names, roman: names.some((n) => romans.has(seriesLookId(n))) };
+    found.set(s, look);
+    return look;
   };
 }
 

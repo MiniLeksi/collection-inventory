@@ -51,6 +51,21 @@ describe('R10 save and reopen', () => {
     expect(again.here.thing('b2').w).toBe(40);
   });
 
+  it('the same parts opened again give the same home, each with places of its own (decision 162 reads a place once)', () => {
+    const parts = partsOf(small());
+    const [first, second] = [homeFrom(parts, { here: 'lib', base }), homeFrom(parts, { here: 'lib', base })];
+    expect(pictureOf(second)).toEqual(pictureOf(first));
+    const id = Object.keys(first.here.state.spots)[0]!;
+    expect(second.here.state.spots[id]).not.toBe(first.here.state.spots[id]);
+    (first.here.state.spots[id] as { x: number }).x += 500; // a careless change of one answer does not reach the next
+    expect(pictureOf(homeFrom(parts, { here: 'lib', base }))).toEqual(pictureOf(second));
+  });
+
+  it('a place that cannot be read stays unread when the same parts are opened again', () => {
+    const parts = [...partsOf(small()), { id: placeId('b9'), kind: 'place', at: { room: 'lib', on: 'c1:s1', x: 'far', pose: 'stand' } } as RoomPart];
+    for (let i = 0; i < 2; i++) expect(homeFrom(parts, { here: 'lib', base }).here.state.spots.b9).toBeUndefined();
+  });
+
   it('the room the owner is in is the device’s own: the same parts open in the other room', () => {
     const home = small();
     const there = homeFrom(partsOf(home), { here: 'crypt', base });

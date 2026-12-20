@@ -13,7 +13,7 @@ import type { RoomStore } from '../room/session';
 import { stepsFrom, touchedOf, type Mine, type Steps } from '../room/undoSteps';
 import type { Change } from '../sync/change';
 import { materialize, materializeRoomPart } from '../sync/merge';
-import { recordManyChanges, type CollectionDb, type DeviceState } from './db';
+import { markRoomParts, recordManyChanges, ROOM_MARK_KEY, type CollectionDb, type DeviceState } from './db';
 import { removeItem, restoreItem } from './itemsRepo';
 
 /** Where this device keeps its undo steps of the rooms. A name of stored data: never change it (handoff). */
@@ -27,11 +27,11 @@ export async function loadRoom(db: CollectionDb): Promise<RoomPart[]> {
 /**
  * Records edits in the change log and rebuilds each touched part from it. Must run inside a transaction with roomParts,
  * changes and meta. The log of every touched part is asked for at once, not one after the other (decision 143). Returns each
- * touched part as rebuilt, or null where it is gone.
+ * touched part as rebuilt, or null where it is gone, and the table's new mark (decision 162).
  */
-async function recordRoomEdits(db: CollectionDb, tx: Pick<Transaction, 'table'>, edits: readonly RoomEdit[]): Promise<Map<string, RoomPart | null>> {
+async function recordRoomEdits(db: CollectionDb, tx: Pick<Transaction, 'table'>, edits: readonly RoomEdit[]): Promise<{ rebuilt: Map<string, RoomPart | null>; mark?: string }> {
   const rebuilt = new Map<string, RoomPart | null>();
-  if (!edits.length) return rebuilt;
+  if (!edits.length) return { rebuilt };
   await recordManyChanges(tx, edits.map(({ kind, id, details }) => ({ target: { id, entity: kind }, fields: details })));
   // Asked all at once: the database answers them together instead of one after the other.
   const logs = await Promise.all(edits.map(({ id }) => db.changes.where('itemId').equals(id).toArray()));
@@ -39,7 +39,7 @@ async function recordRoomEdits(db: CollectionDb, tx: Pick<Transaction, 'table'>,
   const kept = [...rebuilt.values()].filter((p): p is RoomPart => !!p);
   await db.roomParts.bulkPut(kept);
   await db.roomParts.bulkDelete([...rebuilt].filter(([, p]) => !p).map(([id]) => id));
-  return rebuilt;
+  return { rebuilt, mark: await markRoomParts(tx) };
 }
 
 /** The stored parts after `rebuilt`, in the order the table gives them (by id), without reading the table again. */
@@ -86,9 +86,30 @@ async function readItems(db: CollectionDb, steps: Steps, wanted: readonly string
   return new Map(found.flatMap((item) => (item ? [[item.id, item] as const] : [])));
 }
 
-async function readSaved(db: CollectionDb, wanted: readonly string[] = []): Promise<Saved> {
+async function readSaved(db: CollectionDb, parts: () => Promise<readonly RoomPart[]>, wanted: readonly string[] = []): Promise<Saved> {
   const steps = stepsFrom((await db.meta.get(ROOM_UNDO_KEY))?.value);
-  return { parts: await db.roomParts.toArray(), steps, mine: await ownerOf(db, steps), items: await readItems(db, steps, wanted) };
+  return { parts: await parts(), steps, mine: await ownerOf(db, steps), items: await readItems(db, steps, wanted) };
+}
+
+/** The room parts as last read or written, and the table's mark at that moment (decision 162). */
+interface Known {
+  mark: string;
+  parts: readonly RoomPart[];
+}
+
+/**
+ * The stored parts, read inside the transaction: the copy kept in memory while the table's mark is still the one it
+ * was kept with, else the whole table (2,000 books: about 40 ms, the largest part of a step). The same list comes back
+ * as long as nothing was written, so what was worked out from it is known without comparing (room/library.ts).
+ */
+function partsReader(db: CollectionDb, known: { now: Known | null }): () => Promise<readonly RoomPart[]> {
+  return async () => {
+    const mark = (await db.meta.get(ROOM_MARK_KEY))?.value;
+    if (known.now && mark === known.now.mark) return known.now.parts;
+    const parts = await db.roomParts.toArray();
+    known.now = typeof mark === 'string' ? { mark, parts } : null; // a table never marked is read every time
+    return parts;
+  };
 }
 
 /**
@@ -115,18 +136,26 @@ async function writeItems(db: CollectionDb, { remove = [], restore = [] }: ItemE
  * it in one transaction. An item is written only when the plan says so (**Delete** in the box, its undo and redo).
  */
 export function roomStore(db: CollectionDb): RoomStore {
+  const known: { now: Known | null } = { now: null };
+  const parts = partsReader(db, known);
   return {
-    read: () => db.transaction('r', db.roomParts, db.changes, db.meta, db.items, () => readSaved(db)),
-    change: <T>(plan: (saved: Saved) => Plan<T>, wanted?: readonly string[]) =>
-      db.transaction('rw', db.roomParts, db.changes, db.meta, db.items, async (tx) => {
-        const saved = await readSaved(db, wanted);
+    read: () => db.transaction('r', db.roomParts, db.changes, db.meta, db.items, () => readSaved(db, parts)),
+    change: async <T>(plan: (saved: Saved) => Plan<T>, wanted?: readonly string[]) => {
+      const done = await db.transaction('rw', db.roomParts, db.changes, db.meta, db.items, async (tx) => {
+        const saved = await readSaved(db, parts, wanted);
         const { write, steps, items, result } = plan(saved); // pure and synchronous, so the transaction stays open
         const edits = write ? roomEdits(write.before, write.after) : [];
-        const rebuilt = await recordRoomEdits(db, tx, edits);
+        const { rebuilt, mark } = await recordRoomEdits(db, tx, edits);
         const written = items ? await writeItems(db, items) : undefined;
         if (steps) await db.meta.put({ key: ROOM_UNDO_KEY, value: steps });
-        const parts = edits.length ? partsAfter(saved.parts, rebuilt) : saved.parts;
-        return { saved: { ...saved, parts, steps: steps ?? saved.steps }, result, ...(written ? { written } : {}) };
-      }),
+        const after = edits.length ? partsAfter(saved.parts, rebuilt) : saved.parts;
+        return { mark, saved: { ...saved, parts: after, steps: steps ?? saved.steps }, result, ...(written ? { written } : {}) };
+      });
+      // Kept only once the transaction is stored, with the mark it wrote. Should another window have written since,
+      // the mark is no longer this one and the table is read again.
+      const { mark, ...answer } = done;
+      if (mark) known.now = { mark, parts: answer.saved.parts };
+      return answer;
+    },
   };
 }

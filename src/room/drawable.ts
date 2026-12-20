@@ -4,8 +4,8 @@
 // Each place is checked only against the things standing near it (package P5b, spec L11), so 2,000 books take about
 // as long per book as 20 do; the answer is the same as checking against every other thing (drawable.test.ts).
 import { Placer } from './place';
-import type { Layout } from './support';
-import type { Box, Spot, Spots } from './things';
+import { rootOf, type Layout } from './support';
+import { overlaps, type Box, type Spot, type Spots } from './things';
 
 /** The highest pile looked into, as a guard against a loop in damaged data. */
 const DEEPEST = 40;
@@ -67,6 +67,19 @@ function withWhatHoldsThem(shown: Spots, ids: Iterable<string>): Record<string, 
 }
 
 /**
+ * Placer.fits for one thing among things already shown, given their solid boxes, which never change once they are
+ * shown: what they stand on is shown too, and stays (decision 162). The same answer as `fits` on the shown things
+ * `others` with the thing added (drawable.test.ts), without working out their boxes again for every thing tried.
+ */
+function fitsAmong(placer: Placer, { shown, solids }: { shown: Spots; solids: ReadonlyMap<string, Box> }, { spot, box, others }: { spot: Spot; box: Box; others: Iterable<string> }): boolean {
+  const { L } = placer;
+  const B = L.board(rootOf(L, shown, spot.on)[0])!; // what it stands on is shown, so this is where `fits` ends too
+  if (B.bookcase && !placer.inside(B, box)) return false;
+  for (const k of others) if (overlaps(box, solids.get(k)!)) return false;
+  return !!B.bookcase || !L.obstacles.some((o) => overlaps(box, o));
+}
+
+/**
  * The places that can be drawn, and what was left out: what stands on nothing, and what would cover another thing,
  * the wood or the side of its bookcase. Of two on one spot the one lower in its pile stays, then the first by id.
  */
@@ -76,6 +89,7 @@ export function drawable(L: Layout, spots: Spots): { spots: Spots; hidden: strin
   const placer = new Placer(L);
   const nearby = new Nearby();
   const shown: Record<string, Spot> = {};
+  const solids = new Map<string, Box>();
   const hidden: string[] = [];
   for (const id of order) {
     const spot = spots[id]!;
@@ -84,14 +98,15 @@ export function drawable(L: Layout, spots: Spots): { spots: Spots; hidden: strin
       continue;
     }
     const box = placer.solid({ ...withWhatHoldsThem(shown, [spot.on]), [id]: spot }, id);
-    const near = nearby.around(box);
-    // Only the things near it, and what they stand on, so that their boxes come out as in the whole room.
-    const trial = { ...(near ? withWhatHoldsThem(shown, [spot.on, ...near]) : shown), [id]: spot };
-    if (!placer.fits(trial, [id])) {
+    // Only the things near it: whatever it could cover shares a stretch of wall with it. Their boxes are known already,
+    // so what they stand on is not needed to work them out (decision 162).
+    const others = nearby.around(box) ?? Object.keys(shown);
+    if (!fitsAmong(placer, { shown, solids }, { spot, box, others })) {
       hidden.push(id);
       continue;
     }
     shown[id] = spot;
+    solids.set(id, box);
     nearby.add(id, box);
   }
   return { spots: shown, hidden };

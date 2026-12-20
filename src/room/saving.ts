@@ -115,8 +115,23 @@ function shelfFrom(p: RoomPart): WallShelf | null {
 
 const isView = (v: unknown) => num(v) && Number.isInteger(v) && v > 0;
 
+/**
+ * Each saved place read once (decision 162): the rooms are read again after every change, and the parts not changed
+ * are the same objects as before (data/roomRepo.ts); within one reading each place was also read six times. A part is
+ * never changed in place, so its answer stays true. Callers never change the answer either: they copy it.
+ */
+const spotsRead = new WeakMap<object, (Spot & { room: RoomName }) | null>();
+
 function spotFrom(at: unknown): (Spot & { room: RoomName }) | null {
-  if (!obj(at) || !isRoom(at.room) || !str(at.on) || !num(at.x) || !POSES.includes(at.pose)) return null;
+  if (!obj(at)) return null;
+  if (spotsRead.has(at)) return spotsRead.get(at) ?? null;
+  const spot = readSpot(at);
+  spotsRead.set(at, spot);
+  return spot;
+}
+
+function readSpot(at: Record<string, unknown>): (Spot & { room: RoomName }) | null {
+  if (!isRoom(at.room) || !str(at.on) || !num(at.x) || !POSES.includes(at.pose)) return null;
   if (!maybe(at.angle, num) || !maybe(at.flipped, yes) || !maybe(at.view, isView)) return null;
   return defined({ room: at.room, on: at.on, x: at.x, pose: at.pose as Pose, angle: at.angle || undefined, flipped: at.flipped, view: at.view }) as unknown as Spot & { room: RoomName };
 }
