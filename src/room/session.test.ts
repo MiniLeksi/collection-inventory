@@ -125,7 +125,7 @@ describe('M3 a failed save', () => {
     const session = await opened();
     await session.act(right('b3'));
     const [partsBefore, changesBefore, undoBefore] = [await stored(), await db.changes.count(), await db.meta.get(ROOM_UNDO_KEY)];
-    vi.spyOn(db.roomParts, 'put').mockRejectedValueOnce(new Error('QuotaExceededError')); // after the changes are recorded: all must go
+    vi.spyOn(db.roomParts, 'bulkPut').mockRejectedValueOnce(new Error('QuotaExceededError')); // after the changes are recorded: all must go
     expect(await session.act(right('b3'))).toEqual({ say: SAVE_FAILED, changed: false, push: '' });
     expect(session.current).toMatchObject({ kind: 'open', failed: true, say: SAVE_FAILED, parts: partsBefore });
     expect([await stored(), await db.changes.count(), await db.meta.get(ROOM_UNDO_KEY)]).toEqual([partsBefore, changesBefore, undoBefore]);

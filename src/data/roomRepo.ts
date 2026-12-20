@@ -11,7 +11,7 @@ import type { RoomStore } from '../room/session';
 import { stepsFrom, touchedOf, type Mine, type Steps } from '../room/undoSteps';
 import type { Change } from '../sync/change';
 import { materializeRoomPart } from '../sync/merge';
-import { recordEntityChanges, type CollectionDb, type DeviceState } from './db';
+import { recordManyChanges, type CollectionDb, type DeviceState } from './db';
 
 /** Where this device keeps its undo steps of the rooms. A name of stored data: never change it (handoff). */
 export const ROOM_UNDO_KEY = 'roomUndo';
@@ -21,14 +21,32 @@ export async function loadRoom(db: CollectionDb): Promise<RoomPart[]> {
   return db.roomParts.toArray();
 }
 
-/** Records edits in the change log and rebuilds each touched part from it. Must run inside a transaction with roomParts, changes and meta. */
-async function recordRoomEdits(db: CollectionDb, tx: Pick<Transaction, 'table'>, edits: readonly RoomEdit[]): Promise<void> {
-  for (const { kind, id, details } of edits) await recordEntityChanges(tx, { id, entity: kind }, details);
-  for (const { kind, id } of edits) {
-    const part = materializeRoomPart(kind, id, await db.changes.where('itemId').equals(id).toArray());
-    if (part) await db.roomParts.put(part);
-    else await db.roomParts.delete(id);
+/**
+ * Records edits in the change log and rebuilds each touched part from it. Must run inside a transaction with roomParts,
+ * changes and meta. The log of every touched part is asked for at once, not one after the other (decision 143). Returns each
+ * touched part as rebuilt, or null where it is gone.
+ */
+async function recordRoomEdits(db: CollectionDb, tx: Pick<Transaction, 'table'>, edits: readonly RoomEdit[]): Promise<Map<string, RoomPart | null>> {
+  const rebuilt = new Map<string, RoomPart | null>();
+  if (!edits.length) return rebuilt;
+  await recordManyChanges(tx, edits.map(({ kind, id, details }) => ({ target: { id, entity: kind }, fields: details })));
+  // Asked all at once: the database answers them together instead of one after the other.
+  const logs = await Promise.all(edits.map(({ id }) => db.changes.where('itemId').equals(id).toArray()));
+  edits.forEach(({ kind, id }, i) => rebuilt.set(id, materializeRoomPart(kind, id, logs[i]!)));
+  const kept = [...rebuilt.values()].filter((p): p is RoomPart => !!p);
+  await db.roomParts.bulkPut(kept);
+  await db.roomParts.bulkDelete([...rebuilt].filter(([, p]) => !p).map(([id]) => id));
+  return rebuilt;
+}
+
+/** The stored parts after `rebuilt`, in the order the table gives them (by id), without reading the table again. */
+function partsAfter(parts: readonly RoomPart[], rebuilt: ReadonlyMap<string, RoomPart | null>): RoomPart[] {
+  const all = new Map(parts.map((p) => [p.id, p]));
+  for (const [id, part] of rebuilt) {
+    if (part) all.set(id, part);
+    else all.delete(id);
   }
+  return [...all.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 /**
@@ -75,9 +93,9 @@ export function roomStore(db: CollectionDb): RoomStore {
         const saved = await readSaved(db);
         const { write, steps, result } = plan(saved); // pure and synchronous, so the transaction stays open
         const edits = write ? roomEdits(write.before, write.after) : [];
-        await recordRoomEdits(db, tx, edits);
+        const rebuilt = await recordRoomEdits(db, tx, edits);
         if (steps) await db.meta.put({ key: ROOM_UNDO_KEY, value: steps });
-        const parts = edits.length ? await db.roomParts.toArray() : saved.parts;
+        const parts = edits.length ? partsAfter(saved.parts, rebuilt) : saved.parts;
         return { saved: { parts, steps: steps ?? saved.steps, mine: saved.mine }, result };
       }),
   };

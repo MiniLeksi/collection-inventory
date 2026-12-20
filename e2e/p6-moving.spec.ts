@@ -56,9 +56,9 @@ test.describe('on the laptop', () => {
   });
 
   test('M1: pressed past its neighbour, a book keeps the focus though it moves on in reading order', async ({ page }) => {
-    page.once('dialog', (d) => void d.accept());
     await books(page).nth(3).focus();
     await page.keyboard.press('Delete'); // a gap two books on from book 1
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Put it in' }).click();
     await expect(books(page)).toHaveCount(23);
     const book = books(page).nth(1);
     const id = (await book.getAttribute('data-book'))!;
@@ -71,18 +71,19 @@ test.describe('on the laptop', () => {
     await expect(page.locator(`[data-book="${id}"]`)).toBeFocused();
   });
 
-  test('M4: Delete asks first; Cancel leaves the book, OK puts it in the unpacking box, and Ctrl Z brings it back', async ({ page }) => {
+  test('M4, M15: Delete asks first in the room; Keep it here leaves the book, Put it in puts it in the box, Ctrl Z brings it back', async ({ page }) => {
     const book = books(page).nth(3);
     const id = (await book.getAttribute('data-book'))!;
     const name = (await book.getAttribute('aria-label'))!.split(',')[0]!;
     await book.focus();
-    const asked: string[] = [];
-    page.once('dialog', (d) => void (asked.push(d.message()), d.dismiss()));
     await page.keyboard.press('Delete');
-    await expect.poll(() => asked).toEqual([`Put ${name} in the unpacking box?`]);
+    const asked = page.getByRole('alertdialog', { name: `Put ${name} in the unpacking box?` });
+    await asked.getByRole('button', { name: 'Keep it here' }).click();
+    await expect(asked).toHaveCount(0);
     await expect(books(page)).toHaveCount(24);
-    page.once('dialog', (d) => void d.accept());
+    await book.focus();
     await page.keyboard.press('Delete');
+    await asked.getByRole('button', { name: 'Put it in' }).click();
     await expect(books(page)).toHaveCount(23);
     await expect(page.locator(`[data-book="${id}"]`)).toHaveCount(0);
     await expect(page.getByText('23 books on the shelves · 1 waiting in the unpacking box', { exact: false })).toBeVisible();

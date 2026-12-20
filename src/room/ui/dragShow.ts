@@ -1,0 +1,37 @@
+// What a drag shows while a book is carried (package P6 stage 2, spec M9 and M10): the book (with what lies on it)
+// under the pointer, and the outline where it would land, or the unpacking box lit up. Kept apart from the room's
+// state, in a small store, so that following the pointer redraws only the drag, never the 2,000 books (decision 140).
+import type { LibraryThing } from '../library';
+import type { Box } from '../things';
+
+export interface DragShow {
+  /** The carried things as they were drawn when picked up, the first one the book held. */
+  things: readonly LibraryThing[];
+  /** Where the held book's top left corner is now, in room units. */
+  at: { x: number; y: number };
+  /** Where it would land (it, then what lies on it), or null when it cannot land there. */
+  outline: readonly Box[] | null;
+  /** Over the unpacking box: letting go puts it in. */
+  toBox: boolean;
+}
+
+/** One value that changes, and who wants to know. */
+export class DragStore {
+  private value: DragShow | null = null;
+  private readonly listeners = new Set<() => void>();
+
+  get current(): DragShow | null {
+    return this.value;
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  set(value: DragShow | null): void {
+    if (value === this.value) return;
+    this.value = value;
+    for (const listener of this.listeners) listener();
+  }
+}

@@ -1,6 +1,6 @@
 // One thing on a shelf, as a button: a spine, or a cover when it faces out (spec L4 to L6). Its picture is turned to
-// match how it stands: lying, leaning, upside down. Only looking: pressing it opens the item's details. Far from the
-// window it is the button alone, with nothing drawn and no picture read (spec L12, decision 134).
+// match how it stands: lying, leaning, upside down. Pressing it opens the item's details; dragging it moves it
+// (useBookDrag). Far from the window it is the button alone, with nothing drawn and no picture read (spec L12, decision 134).
 import { memo, type FocusEvent } from 'react';
 import type { Item } from '../../domain/item';
 import { usePhotoUrl } from '../../ui/photoUrl';
@@ -64,7 +64,7 @@ function Figure({ item }: { item: Item }) {
 }
 
 /** Drawn only near the window, so its picture is read only then (spec L12). */
-function Picture({ thing }: { thing: LibraryThing }) {
+export function Picture({ thing }: { thing: LibraryThing }) {
   const cover = thing.spot.pose === 'face';
   const url = usePhotoUrl(cover ? thing.item.photos?.[0] : thing.spine.ownPhoto);
   const [w, h] = pictureSize(thing);
@@ -84,6 +84,8 @@ interface Props {
   selected: boolean;
   /** Near the window: its spine or cover is drawn. Otherwise only the button is there, for Tab and screen readers. */
   drawn: boolean;
+  /** Carried by the pointer: what follows the pointer is drawn instead, and the button stays here, faint (spec M9). */
+  held: boolean;
   onOpen: (item: Item) => void;
 }
 
@@ -96,15 +98,38 @@ const wholeInView = (e: FocusEvent<HTMLButtonElement>) => e.currentTarget.scroll
 /** What is written on the spine, as it is said aloud: the name, then the number ("Berserk 1"). */
 export const writtenOn = (thing: LibraryThing) => [thing.spine.name, thing.spine.number].filter(Boolean).join(' ');
 
-/** Drawn again only when one of its props changes, not each time the drawn stretch of the wall moves. */
-export const BookButton = memo(function BookButton({ thing, viewTop, selected, drawn, onOpen }: Props) {
+/** True when two flat records hold the same values (the item itself is compared as the same object). */
+const sameFlat = (a: object, b: object) => {
+  const [x, y] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  const keys = Object.keys(x);
+  return keys.length === Object.keys(y).length && keys.every((k) => x[k] === y[k]);
+};
+
+/**
+ * True when a thing looks and is named the same: its place, pose, shelf, lettering and size. Every change of the room
+ * makes all things anew, so without this all 2,000 books would be drawn again after each step (decision 143).
+ */
+export function sameThing(a: LibraryThing, b: LibraryThing): boolean {
+  if (a === b) return true;
+  if (a.id !== b.id || a.item !== b.item || a.board !== b.board || a.owned !== b.owned) return false;
+  return sameFlat(a.box, b.box) && sameFlat(a.spot, b.spot) && sameFlat(a.spine, b.spine) && sameFlat(a.size, b.size);
+}
+
+const sameProps = (a: Props, b: Props) => {
+  const { thing, ...rest } = a;
+  const { thing: other, ...others } = b;
+  return sameThing(thing, other) && sameFlat(rest, others);
+};
+
+/** Drawn again only when what it shows changes, not each time the drawn stretch of the wall moves or the room is read again. */
+export const BookButton = memo(function BookButton({ thing, viewTop, selected, drawn, held, onOpen }: Props) {
   const { box, board, owned, item } = thing;
   // The name starts with what is written on the spine, so that saying it aloud finds the book (WCAG 2.5.3).
   const label = `${writtenOn(thing)}, ${board}${owned ? '' : ', on your wishlist'}`;
   return (
     <button
       type="button"
-      className={`book ${owned ? '' : 'book--wished'}`}
+      className={`book ${owned ? '' : 'book--wished'} ${held ? 'book--held' : ''}`}
       data-book={thing.id}
       aria-label={label}
       title={label}
@@ -116,4 +141,4 @@ export const BookButton = memo(function BookButton({ thing, viewTop, selected, d
       {drawn && <Picture thing={thing} />}
     </button>
   );
-});
+}, sameProps);

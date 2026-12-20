@@ -15,6 +15,7 @@ The always-true checks over all actions together are package P4c ("the promises"
 | Random moves and poses, books straightened, things carried on top | `placing.reference.test.ts`, `actions.reference.test.ts` (P4b stage 2) |
 | Search answers, the phone's look-only screen | Not room rules: search and the phone screen packages |
 | The chest pile dragged, its top book dragged off | `placing.reference.test.ts` (drops) |
+| Where a carried thing would land while dragging (`begin`, `spots`, `track` in `drag.js`) | `aim.reference.test.ts` (P6 stage 2): the prototype's own code against `src/room/aim.ts` on thousands of points |
 | A potion on a pile, every book under it taken away seven ways | `support.reference.test.ts`, `actions.reference.test.ts` |
 | The outline shows where it lands; no place: drawn faint and sent back | P6 (moving things on screen) |
 | Sizes at random, the limit, refused | `size.reference.test.ts` (stage 3) |

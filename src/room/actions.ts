@@ -272,6 +272,9 @@ const DROP_REFUSED: Record<string, string> = {
   '': 'No gap wide enough there, so nothing moved.',
 };
 
+/** Why a drop was refused, in the prototype's words, from what stopped it ('far', 'air', 'tall', 'wide', '' or what it would cover). */
+export const dropRefusal = (why: string): string => DROP_REFUSED[why] ?? `There it would cover ${why}, so nothing moved.`;
+
 /**
  * Drops one thing (with what lies on it) on a board or a thing, as near to x as it may stand, moving at most
  * `reach` to find room. From the box, it leaves the box.
@@ -284,7 +287,7 @@ export function drop(L: Layout, state: RoomState, { id, how, on, x, reach }: { i
   placer.why = '';
   const N = placer.put(taken.spots, { id, how, on, x, up: placer.up, reach });
   const why = placer.why;
-  if (!N) return refused(state, DROP_REFUSED[why] ?? `There it would cover ${why}, so nothing moved.`);
+  if (!N) return refused(state, dropRefusal(why));
   return saved(L, { ...state, spots: N, box: state.box.filter((k) => k !== id) }, 'Moved.');
 }
 

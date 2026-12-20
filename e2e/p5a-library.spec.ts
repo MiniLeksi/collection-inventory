@@ -110,15 +110,16 @@ test.describe('on the laptop', () => {
     await expect(page.getByText('The Crypt comes later.')).toBeVisible();
   });
 
-  // The arrow keys, Delete and Ctrl Z move things since P6 (e2e/p6-moving.spec.ts); dragging comes in P6 stage 2.
-  test('L8: dragging a book, Tab and opening it move nothing and save nothing', async ({ page }) => {
+  // The arrow keys, Delete and Ctrl Z move things since P6 (e2e/p6-moving.spec.ts), and so does dragging a book
+  // since P6 stage 2 (e2e/p6-dragging.spec.ts). Dragging across the bare wall still moves nothing.
+  test('L8: dragging across the wall, Tab and opening a book move nothing and save nothing', async ({ page }) => {
     await openLibrary(page);
     const before = await stored(page);
     const book = books(page).nth(2);
     const at = (await book.boundingBox())!;
     const inRoom = async () => (await book.boundingBox())!.y - (await region(page).boundingBox())!.y;
     const stood = await inRoom();
-    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.move(at.x + 20, at.y - 60); // the wall above the bookcase
     await page.mouse.down();
     await page.mouse.move(at.x + 220, at.y + 150, { steps: 8 });
     await page.mouse.up();

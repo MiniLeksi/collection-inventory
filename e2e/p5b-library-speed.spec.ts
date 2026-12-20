@@ -1,6 +1,6 @@
 // The Library's speed with many books (package P5b, spec L11, plan section 7): opening it, walking along the wall,
 // and jumping to its far end, with 200, 1,000 and 2,000 books, first as nobody has arranged them and then as a saved
-// room. Dragging is measured when things can be moved (P6). The numbers are written to the test's log.
+// room. Dragging is measured in e2e/p6-dragging-speed.spec.ts. The numbers are written to the test's log.
 import { expect, test, type Page } from '@playwright/test';
 import { openWithManyBooks } from './helpers/manyBooks';
 import { addStopwatch, inWords, judged } from './helpers/stopwatch';

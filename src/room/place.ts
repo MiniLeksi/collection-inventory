@@ -192,7 +192,7 @@ export class Placer {
     return !hit && this.firm(N, t.B.id);
   }
 
-  /** The first of these spots that may stand. */
+  /** The first of these spots that may stand. Each is made only when tried: a copy of a big room costs (decision 143). */
   private first(t: Try, tries: Iterable<Spots>): Spots | null {
     for (const N of tries) if (this.ok(t, N)) return N;
     return null;
@@ -222,7 +222,7 @@ export class Placer {
     if (!range) return this.refused('wide');
     const { lo, hi, X } = range;
     const tries = [...outwards(X, { step: 4, most: Math.min(t.reach, hi - lo + 4) })].filter((q) => q >= lo - 0.01 && q <= hi + 0.01);
-    return this.first(t, tries.map((q) => this.at(t, q)));
+    return this.first(t, lazily(tries, (q) => this.at(t, q)));
   }
 
   /** Where on top of a thing it may go, and where to start: on a Pop's box it settles in the middle when close. */
@@ -245,7 +245,7 @@ export class Placer {
     const want = t.x + t.extent.l;
     const tries = gapsOn(this.L, t.spots, b).flatMap((gap) => this.candidates(t, { b, gap, want }));
     tries.sort((a, z) => a[0] - z[0]);
-    return this.first(t, tries.map(([, X]) => this.at(t, X - t.extent.l)));
+    return this.first(t, lazily(tries, ([, X]) => this.at(t, X - t.extent.l)));
   }
 
   /** Where in one gap to try, each with how far it is from where it was wanted (less is tried first). */
@@ -313,4 +313,9 @@ function* outwards(x: number, { step, most }: { step: number; most: number }): G
 function snapped(X: number, [a, e]: readonly [number, number]): number {
   if (X - a < 9) return a;
   return e - X < 9 ? e : X;
+}
+
+/** Each value turned into a try only when it is reached, in the same order (a copy of 2,000 spots is not free). */
+function* lazily<T>(values: readonly T[], make: (value: T) => Spots): Generator<Spots> {
+  for (const v of values) yield make(v);
 }

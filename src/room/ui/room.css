@@ -8,7 +8,8 @@
 }
 
 .room {
-  height: clamp(340px, calc(100vh / var(--zoom) - 240px), 900px);
+  /* The window less the header, the count and the buttons for the chosen book (P6 stage 2). */
+  height: clamp(340px, calc(100vh / var(--zoom) - 300px), 900px);
   overflow: auto hidden;
   border-radius: var(--radius-md);
   background: var(--room-wall);
@@ -227,4 +228,111 @@
 
 .book--wished .book__photo {
   filter: grayscale(1) brightness(0.6);
+}
+
+/* Books can be pressed and held on a touch screen without the phone's own menu or text selection (spec M11). */
+.book {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* A carried book: its button stays in its place for Tab and the focus, faint; the drawing follows the pointer (M9). */
+.book--held .book__body {
+  opacity: 0.25;
+}
+
+.drag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.drag__carried {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.drag__book {
+  cursor: grabbing;
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.6));
+}
+
+/* Where it would land: a dashed outline in the focus colour. */
+.drag__outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px dashed var(--room-focus);
+  background: var(--room-glow);
+}
+
+/* Over the unpacking box: the box lights up, as in the prototype. */
+.drag__box {
+  position: absolute;
+  border-radius: 8px;
+  box-shadow: 0 0 0 4px var(--room-focus), 0 0 24px 10px var(--room-glow);
+}
+
+/* The buttons for the chosen book (M14). */
+.arrange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.arrange__name {
+  font-weight: 700;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrange__history {
+  display: flex;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+/* The room's own question (M15), over the Library. */
+.library {
+  position: relative;
+}
+
+.ask {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(11 10 12 / 0.72);
+}
+
+.ask__box {
+  width: 380px;
+  max-width: 86%;
+  box-sizing: border-box;
+  padding: var(--sp-5);
+  border-top: 8px solid var(--room-floor-edge);
+  background: var(--room-plate);
+  color: var(--room-plate-text);
+}
+
+.ask__text {
+  margin: 0 0 var(--sp-4);
+  font-family: var(--room-font);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.ask__answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
 }

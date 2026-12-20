@@ -1,5 +1,5 @@
 // The Library on screen, used the way the owner does (spec L3 to L9, package P5a).
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionDb } from '../../data/db';
@@ -24,10 +24,9 @@ const onOpen = vi.fn();
 const onClose = vi.fn();
 beforeEach(() => vi.clearAllMocks());
 
-const confirm = vi.fn<(question: string) => boolean>();
 const room = (items: Item[], selectedId?: string) => (
   <DbContext.Provider value={db}>
-    <LibraryRoom items={items} selectedId={selectedId} onOpen={onOpen} onClose={onClose} confirm={confirm} />
+    <LibraryRoom items={items} selectedId={selectedId} onOpen={onOpen} onClose={onClose} />
   </DbContext.Provider>
 );
 const show = (items: Item[], selectedId?: string) => render(room(items, selectedId));
@@ -230,16 +229,17 @@ describe('moving books with the keys (P6)', () => {
     expect(await db.changes.count()).toBe(0);
   });
 
-  it('M4: Delete asks first; no leaves the book, yes puts it in the unpacking box', async () => {
+  it('M4, M15: Delete asks first, in the room’s own question; no leaves the book, yes puts it in the unpacking box', async () => {
     const user = userEvent.setup();
     show(three);
     (await bookButton(/Berserk 2,/)).focus();
-    confirm.mockReturnValueOnce(false);
     await user.keyboard('{Delete}');
-    expect(confirm).toHaveBeenCalledExactlyOnceWith('Put Berserk 2 in the unpacking box?');
+    const asked = await screen.findByRole('alertdialog', { name: 'Put Berserk 2 in the unpacking box?' });
+    await user.click(within(asked).getByRole('button', { name: 'Keep it here' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(await db.changes.count()).toBe(0);
-    confirm.mockReturnValueOnce(true);
     await user.keyboard('{Backspace}');
+    await user.click(await screen.findByRole('button', { name: 'Put it in' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /Berserk 2,/ })).not.toBeInTheDocument());
     expect(screen.getByText(/^2 books on the shelves · 1 waiting in the unpacking box ·$/)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('It is in the unpacking box.');
@@ -278,7 +278,7 @@ describe('moving books with the keys (P6)', () => {
     show(three);
     const b3 = await bookButton(/Berserk 3,/);
     const x = left(b3);
-    vi.spyOn(db.roomParts, 'put').mockRejectedValue(new Error('QuotaExceededError'));
+    vi.spyOn(db.roomParts, 'bulkPut').mockRejectedValue(new Error('QuotaExceededError'));
     b3.focus();
     await user.keyboard('{ArrowRight}');
     expect(await screen.findByRole('alert')).toHaveTextContent('That change could not be saved, so it was not made. Nothing was lost. Please try again.');

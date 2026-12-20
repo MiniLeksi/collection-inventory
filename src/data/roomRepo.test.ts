@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createItem, emptyInput } from '../domain/item';
 import { isRoomKind, lookId, placeId, type RoomKind, type RoomPart } from '../room/parts';
 import { materializeRoomPart } from '../sync/merge';
-import { CollectionDb } from './db';
+import { CollectionDb, recordEntityChanges, recordManyChanges } from './db';
 import { addItem, listItems } from './itemsRepo';
 import { listTemplates } from './templatesRepo';
-import { loadRoom, saveRooms } from './roomRepo';
+import { loadRoom, roomStore, saveRooms } from './roomRepo';
+import { parseStamp } from '../sync/clock';
 
 let db: CollectionDb;
 beforeEach(() => {
@@ -118,5 +119,37 @@ describe('saving the rooms', () => {
       }),
       { numRuns: 25 },
     );
+  });
+
+  it('decision 143: recording many edits at once writes what recording them one by one writes, in the same order', async () => {
+    const edits = [
+      { target: { id: 'p1', entity: 'place' }, fields: { at: 1, look: 'x' } },
+      { target: { id: 'p2', entity: 'place' }, fields: {} },
+      { target: { id: 'p3', entity: 'bookcase' }, fields: { x: 3 } },
+    ];
+    const shape = (cs: Array<{ itemId: string; entity?: string; field: string; value: unknown; seq: number; stamp: string }>) => cs.map(({ itemId, entity, field, value, seq }) => ({ itemId, entity, field, value, seq }));
+    await db.transaction('rw', db.changes, db.meta, async (tx) => {
+      for (const e of edits) await recordEntityChanges(tx, e.target, e.fields);
+    });
+    const oneByOne = await db.changes.orderBy('[deviceId+seq]').toArray();
+    const device = (await db.meta.get('device'))!.value as { seq: number };
+    const written = await db.transaction('rw', db.changes, db.meta, (tx) => recordManyChanges(tx, edits));
+    const atOnce = (await db.changes.orderBy('[deviceId+seq]').toArray()).slice(oneByOne.length);
+    expect(atOnce).toEqual(written);
+    expect(shape(atOnce)).toEqual(shape(oneByOne).map((c) => ({ ...c, seq: c.seq + device.seq })));
+    // Each edit its own stamp, later than every one before it, as when recorded one by one.
+    const stamps = [...oneByOne, ...atOnce].map((c) => c.stamp);
+    expect(new Set(atOnce.map((c) => c.stamp)).size).toBe(2);
+    for (let i = 1; i < stamps.length; i++) expect(stamps[i]! >= stamps[i - 1]!).toBe(true);
+    expect(parseStamp(stamps.at(-1)!)).toBeTruthy();
+  });
+
+  it('decision 143: after a change the store gives the parts exactly as reading the table again would', async () => {
+    await saveRooms(db, [], [bookcase, place('b1', 10), place('b2', 50), place('b9', 90)]);
+    const store = roomStore(db);
+    const after = [bookcase, place('b1', 20), place('b0', 5), place('b9', 90)]; // one moved, one gone, one new
+    const { saved } = await store.change((s) => ({ write: { before: s.parts, after }, result: null }));
+    expect(saved.parts).toEqual(await loadRoom(db));
+    expect(byId(saved.parts)).toEqual(byId(after));
   });
 });

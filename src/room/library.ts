@@ -10,6 +10,7 @@ import { drawable } from './drawable';
 import type { Home } from './home';
 import { thingOfItem } from './itemThings';
 import { seriesLookId, thingOf, type RoomPart } from './parts';
+import { sameData } from './sameData';
 import { homeFrom } from './saving';
 import { shelve } from './shelving';
 import { spineOf, type SeriesLook, type SpineLook } from './spines';
@@ -126,13 +127,27 @@ function boxedCount(shelf: Shelf, home: Home, room: Room): number {
 }
 
 /** The collection and the saved rooms, opened: the home as saved and the Library as it is shown. */
-function opened(items: readonly Item[], parts: readonly RoomPart[]) {
+function openedNow(items: readonly Item[], parts: readonly RoomPart[]) {
   const shelf: Shelf = { items, series: seriesByItem(items) };
   const byId = new Map(items.map((i) => [i.id, i]));
   // A place of a thing that is not an item (deleted, or a decoration not drawn yet) is left out.
   const known = parts.filter((p) => p.kind !== 'place' || byId.has(thingOf(p.id)));
   const home = homeFrom(known, { here: 'lib', base: (id) => thingOfItem(byId.get(id)!) });
   return { shelf, byId, home, room: roomOf(shelf, home) };
+}
+
+type Opened = ReturnType<typeof openedNow>;
+let lastOpened: { items: readonly Item[]; parts: readonly RoomPart[]; value: Opened } | null = null;
+
+/**
+ * As openedNow, but the last answer is kept: the screen opens the rooms after each change, and the next change reads
+ * the same rooms again from the database (a new list with the same data). With 2,000 books that saves about a quarter
+ * of each step (decision 143). Nothing opened is ever changed in place, so sharing it is safe.
+ */
+function opened(items: readonly Item[], parts: readonly RoomPart[]): Opened {
+  if (lastOpened?.items === items && (lastOpened.parts === parts || sameData(lastOpened.parts, parts))) return lastOpened.value;
+  lastOpened = { items, parts, value: openedNow(items, parts) };
+  return lastOpened.value;
 }
 
 /** The home the owner acts on in the Library (package P6): as saved, and as shown (room/arranged.ts). */

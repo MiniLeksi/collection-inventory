@@ -1,18 +1,25 @@
-// The Library (spec L1 to L12 and M1 to M8, packages P5a, P5b and P6): the owner's manga and books on the bookcases of
-// the gothic room. It draws what room/library.ts makes of the stored rooms; every change goes through the state layer
-// (room/session.ts), which saves it. Every book is a button on the page, but only the bookcases near the window are
-// drawn (decision 134).
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+// The Library (spec L1 to L12 and M1 to M16, packages P5a, P5b and P6): the owner's manga and books on the bookcases
+// of the gothic room. It draws what room/library.ts makes of the stored rooms; every change goes through the state
+// layer (room/session.ts), which saves it. Every book is a button on the page, but only the bookcases near the window
+// are drawn (decision 134). Books are moved with the keys, the Move buttons, or dragged (decisions 137 and 139 to 142).
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
+import { crateOf } from '../aim';
 import { shapeOf } from '../bookcase';
-import { libraryOf, type Library } from '../library';
-import type { RoomView } from '../session';
+import { libraryOf, type Library, type LibraryThing } from '../library';
+import { stepAlong } from '../moving';
+import type { RoomSession, RoomView } from '../session';
 import { FLOOR, wallWidth } from '../wall';
-import { BookButton } from './BookButton';
+import { ArrangeBar } from './ArrangeBar';
+import { BookButton, writtenOn } from './BookButton';
 import { BookcaseArt } from './BookcaseArt';
+import { DragLayer } from './DragLayer';
+import type { DragStore } from './dragShow';
 import { isNear } from './near';
+import { useQuestion } from './RoomQuestion';
 import { RoomStage } from './RoomStage';
 import { Door, DOOR, Scenery } from './Scenery';
+import { useBookDrag } from './useBookDrag';
 import { useRoomKeys } from './useRoomKeys';
 import { useRoomSession } from './useRoomSession';
 import './room.css';
@@ -45,6 +52,9 @@ interface RoomProps {
   selectedId?: string;
   onOpen: (item: Item) => void;
   onDoor: () => void;
+  /** The book being carried and what lies on it: drawn faint in their places. */
+  held: ReadonlySet<string>;
+  drag: DragStore;
 }
 
 /** The same function on every draw, calling the latest one given: so a book is not drawn again just because its parent was. */
@@ -56,10 +66,11 @@ function useSteady<T extends unknown[]>(f: (...args: T) => void): (...args: T) =
   return useCallback((...args: T) => latest.current(...args), []);
 }
 
-function Room({ library, selectedId, onOpen, onDoor }: RoomProps) {
+function Room({ library, selectedId, onOpen, onDoor, held, drag }: RoomProps) {
   const viewTop = topOf(library);
   const end = wallWidth(library.wall);
   const open = useSteady(onOpen);
+  const door = useSteady(onDoor);
   return (
     <RoomStage width={end + DOOR} height={FLOOR + 32 - viewTop}>
       {(near) => (
@@ -73,9 +84,10 @@ function Room({ library, selectedId, onOpen, onDoor }: RoomProps) {
               <BookcaseArt key={c.id} bookcase={c} viewTop={viewTop} />
             ))}
           {library.things.map((t) => (
-            <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} drawn={isNear(near, t.box.x, t.box.w)} onOpen={open} />
+            <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} drawn={isNear(near, t.box.x, t.box.w)} held={held.has(t.id)} onOpen={open} />
           ))}
-          <Door end={end} viewTop={viewTop} onOpen={onDoor} />
+          <Door end={end} viewTop={viewTop} onOpen={door} />
+          <DragLayer store={drag} viewTop={viewTop} crate={crateOf(library.wall)} />
         </>
       )}
     </RoomStage>
@@ -88,19 +100,21 @@ export interface LibraryRoomProps {
   selectedId?: string;
   onOpen: (item: Item) => void;
   onClose: () => void;
-  /** Asks the owner a yes-or-no question, before a book goes into the unpacking box. */
-  confirm?: (question: string) => boolean;
 }
 
 const DOOR_SAYS = 'The Crypt comes later. Your figures and Funko Pops are safe in their own tabs.';
 
-/** What the room says beside the count: the door's answer, or what the last change did. */
-function said(view: RoomView, door: boolean): string {
-  if (door) return DOOR_SAYS;
-  return view.kind === 'open' && !view.failed ? view.say : '';
+/** Something the room says that the session does not: the door's answer, a drag stopped. It holds until the next change. */
+interface Note {
+  in: RoomView;
+  text: string;
 }
 
-const askTheBrowser = (question: string) => window.confirm(question);
+/** What the room says beside the count: a note of the view shown now, or what the last change did. */
+function said(view: RoomView, note: Note | null): string {
+  if (note?.in === view) return note.text;
+  return view.kind === 'open' && !view.failed ? view.say : '';
+}
 
 function Broken({ onRetry }: { onRetry: () => void }) {
   return (
@@ -113,38 +127,77 @@ function Broken({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-export function LibraryRoom({ items, selectedId, onOpen, onClose, confirm = askTheBrowser }: LibraryRoomProps) {
+/** The book chosen for the buttons: the last one pressed or reached by Tab, while it is still on the shelves. */
+function useChosen(library: Library | null) {
+  const [chosen, setChosen] = useState<string>();
+  const thing = library?.things.find((t) => t.id === chosen) ?? null;
+  const choose = (e: FocusEvent | PointerEvent) => {
+    const id = (e.target as HTMLElement).closest?.<HTMLElement>('[data-book]')?.dataset.book;
+    if (id && id !== chosen) setChosen(id);
+  };
+  return { thing, choose };
+}
+
+/** The buttons for the chosen book, on the same session as the keys and the drag (spec M14). */
+function Arrange({ session, open, thing, intoTheBox }: { session: RoomSession; open: Extract<RoomView, { kind: 'open' }> | null; thing: LibraryThing | null; intoTheBox: (id: string) => void }) {
+  return (
+    <ArrangeBar
+      chosen={thing && writtenOn(thing)}
+      canUndo={!!open?.canUndo}
+      canRedo={!!open?.canRedo}
+      onStep={(d, held) => (thing ? session.act(stepAlong({ id: thing.id, d, held })) : Promise.resolve())}
+      onBox={() => thing && intoTheBox(thing.id)}
+      onUndo={() => void session.undo()}
+      onRedo={() => void session.redo()}
+    />
+  );
+}
+
+/** The buttons, the keys and the drag, all on one session. */
+function useArranging(root: RefObject<HTMLDivElement | null>, { session, view, items, library }: { session: RoomSession; view: RoomView; items: readonly Item[]; library: Library | null }) {
+  const [note, setNote] = useState<Note | null>(null);
+  const say = useCallback((text: string) => setNote({ in: session.current, text }), [session]);
+  const { question, ask } = useQuestion();
+  const drag = useBookDrag(root, { session, view, items, library, viewTop: library ? topOf(library) : 0, say });
+  const keys = useRoomKeys({ session, view, items, library, ask, dragging: drag.dragging });
+  return { note, say, question, drag, keys };
+}
+
+export function LibraryRoom({ items, selectedId, onOpen, onClose }: LibraryRoomProps) {
   const { session, view } = useRoomSession(items);
-  // The door's answer belongs to the view it was pressed in: the next change says something else.
-  const [doorIn, setDoorIn] = useState<RoomView | null>(null);
-  const door = doorIn === view;
   const ref = useRef<HTMLDivElement>(null);
   useFocusBack(ref, selectedId);
   const library = useMemo(() => (view.kind === 'open' ? libraryOf(items, view.parts) : null), [items, view]);
-  const onBookKey = useRoomKeys({ session, view, items, library, confirm });
+  const { note, say, question, drag, keys } = useArranging(ref, { session, view, items, library });
+  const { thing, choose } = useChosen(library);
   if (view.kind === 'broken') return <Broken onRetry={() => void session.open()} />;
   if (!library) return <p className="muted">Opening the Library…</p>;
+  const open = view.kind === 'open' ? view : null;
   return (
     <div
       ref={ref}
       className="library"
+      onFocus={choose}
+      onPointerDown={choose}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && selectedId) onClose();
-        else onBookKey(e);
+        else keys.onKey(e);
       }}
     >
       {/* What the door or a change says stands beside the count, so the room does not move and nothing drops below the fold. */}
       <p className="muted">
         {summary(library)}
-        {said(view, door) && ' · '}
-        <span role="status">{said(view, door)}</span>
+        {said(view, note) && ' · '}
+        <span role="status">{said(view, note)}</span>
       </p>
-      {view.kind === 'open' && view.failed && (
+      {open?.failed && (
         <p className="field__error" role="alert">
-          {view.say}
+          {open.say}
         </p>
       )}
-      <Room library={library} selectedId={selectedId} onOpen={onOpen} onDoor={() => setDoorIn(view)} />
+      <Arrange session={session} open={open} thing={thing} intoTheBox={keys.intoTheBox} />
+      <Room library={library} selectedId={selectedId} onOpen={onOpen} onDoor={() => say(DOOR_SAYS)} held={drag.held} drag={drag.store} />
+      {question}
     </div>
   );
 }

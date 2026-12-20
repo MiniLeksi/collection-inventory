@@ -133,15 +133,34 @@ export interface ChangeTarget {
 
 /** recordChanges for an item, a template or a room part. Item changes get no `entity` field at all, exactly as before. */
 export async function recordEntityChanges(tx: Pick<Transaction, 'table'>, target: ChangeTarget, fields: Record<string, unknown>): Promise<void> {
+  await recordManyChanges(tx, [{ target, fields }]);
+}
+
+/** One edit to record: what it is about, and its fields. */
+export interface EntityEdit {
+  target: ChangeTarget;
+  fields: Record<string, unknown>;
+}
+
+/**
+ * Records several edits in order, exactly as one recordEntityChanges after another would (each edit its own later
+ * stamp, the device's numbers in order), but reading and writing the device and the change log once: saving a whole
+ * Library of 2,000 places this way takes a fraction of the time (decision 143). Returns the changes written.
+ */
+export async function recordManyChanges(tx: Pick<Transaction, 'table'>, edits: readonly EntityEdit[]): Promise<Change[]> {
   const device = await getDevice(tx);
-  const clock = tick(device.clock, Date.now());
-  const stamp = formatStamp(clock, device.deviceId);
-  let seq = device.seq;
-  const changes: Change[] = Object.entries(fields).map(([field, value]) => {
-    seq += 1;
+  let { seq, clock } = device;
+  const changes: Change[] = [];
+  for (const { target, fields } of edits) {
+    clock = tick(clock, Date.now());
+    const stamp = formatStamp(clock, device.deviceId);
     const entity = target.entity ? { entity: target.entity } : {};
-    return { id: crypto.randomUUID(), itemId: target.id, ...entity, field, value: value ?? null, stamp, deviceId: device.deviceId, seq };
-  });
+    for (const [field, value] of Object.entries(fields)) {
+      seq += 1;
+      changes.push({ id: crypto.randomUUID(), itemId: target.id, ...entity, field, value: value ?? null, stamp, deviceId: device.deviceId, seq });
+    }
+  }
   await tx.table('changes').bulkAdd(changes);
   await tx.table('meta').put({ key: 'device', value: { ...device, seq, clock } } satisfies MetaRow);
+  return changes;
 }
