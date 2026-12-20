@@ -66,17 +66,19 @@ export function middleOfView(room: HTMLElement | null | undefined): number {
 interface Props {
   width: number;
   height: number;
+  /** The room's name for the screen reader. */
+  name: string;
   /** What stands on the wall, given the stretch of it that is near the window. */
   children: (near: Span) => ReactNode;
 }
 
-export function RoomStage({ width, height, children }: Props) {
+export function RoomStage({ width, height, name, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const scale = useScale(ref, height);
   const near = useNear(ref, scale);
   useWheelWalk(ref);
   return (
-    <div ref={ref} className="room" role="region" aria-label="The Library" data-scale={scale}>
+    <div ref={ref} className="room" role="region" aria-label={name} data-scale={scale}>
       <div className="room__size" style={{ width: width * scale, height: height * scale }}>
         <div className="room__wall" style={{ width, height, transform: `scale(${scale})` }}>
           {children(near)}

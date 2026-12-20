@@ -1,13 +1,14 @@
 // What the Library shows, from the collection and the saved rooms (spec L2 to L5, package P5a). Pure: it reads, and
 // changes nothing. A room nobody has arranged yet is shelved on the spot (room/shelving.ts); a saved one is shown as
 // saved (room/saving.ts), except what can no longer stand there (room/drawable.ts).
-import type { Item } from '../domain/item';
+import type { Item, ItemType } from '../domain/item';
 import { buildSeries, type Series } from '../domain/series';
 import { arrangedHome, type Arranged } from './arranged';
 import { boxThing } from './boxThings';
 import type { Board } from './bookcase';
 import { layoutFor } from './carpentry';
 import { drawable } from './drawable';
+import { fillCrypt, FIRST_CRYPT } from './firstCrypt';
 import type { Home } from './home';
 import { thingOfItem } from './itemThings';
 import { seriesLookId, thingOf, type RoomPart } from './parts';
@@ -16,8 +17,8 @@ import { homeFrom, unreadCount } from './saving';
 import { shelve } from './shelving';
 import { spineOf, type SeriesLook, type SpineLook } from './spines';
 import { rectOf, rootOf, type Layout } from './support';
-import type { Box, Look, Spot, Spots } from './things';
-import type { Wall } from './wall';
+import type { Box, Look, Spot, Spots, Thing } from './things';
+import type { RoomName, Wall } from './wall';
 
 export interface LibraryThing {
   id: string;
@@ -56,7 +57,10 @@ export interface Library {
   unread: number;
 }
 
-const inLibrary = (i: Item) => (i.type === 'Manga' || i.type === 'Book') && i.status === 'Owned';
+/** What each room is for (spec CR2): the owner's manga and books in the Library, figures and Pops in the Crypt. */
+const KINDS: Record<RoomName, readonly ItemType[]> = { lib: ['Manga', 'Book'], crypt: ['Figure', 'Funko Pop'] };
+const inRoom = (room: RoomName, i: Item) => KINDS[room].includes(i.type) && i.status === 'Owned';
+const inLibrary = (i: Item) => inRoom('lib', i);
 
 // The same order on every device, whatever its language.
 const words = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
@@ -105,12 +109,28 @@ interface Room {
   hidden: readonly string[];
 }
 
-/** The Library as saved, or shelved for the first time when no bookcase of it was ever saved. */
+const kindFirst = (i: Item) => (i.type === 'Figure' ? 0 : 1);
+const seriesOf = (i: Item) => i.series ?? '';
+
+/** The things for a first Crypt: figures, then Pops, a series together, in alphabetical order (spec CR3). */
+function toFill(shelf: Shelf, home: Home): Thing[] {
+  const elsewhere = new Set([...Object.keys(home.there.state.spots), ...home.here.state.box]);
+  const found = shelf.items.filter((i) => inRoom('crypt', i) && !elsewhere.has(i.id));
+  const ordered = found.toSorted((a, b) => kindFirst(a) - kindFirst(b) || words.compare(seriesOf(a), seriesOf(b)) || words.compare(a.names[0] ?? '', b.names[0] ?? '') || words.compare(a.id, b.id));
+  return ordered.map((i) => home.here.thing(i.id));
+}
+
+/** The room as saved, or for the first time when no bookcase of it was ever saved: the Library shelved, the Crypt furnished. */
 function roomOf(shelf: Shelf, home: Home): Room {
   const { here } = home;
   if (here.wall.bookcases.length) {
     const layout = layoutFor(here);
     return { wall: here.wall, layout, ...drawable(layout, here.state.spots) };
+  }
+  if (here.wall.room === 'crypt') {
+    const wall = { ...here.wall, bookcases: [...FIRST_CRYPT.bookcases], shelves: [...FIRST_CRYPT.shelves], built: FIRST_CRYPT.built };
+    const layout = layoutFor({ ...here, wall });
+    return { wall, layout, spots: fillCrypt(layout, toFill(shelf, home)), hidden: [] };
   }
   const { bookcases, spots } = shelve(toShelve(shelf, home));
   const wall = { ...here.wall, bookcases };
@@ -149,42 +169,45 @@ const byKey = (a: readonly number[], b: readonly number[]) => a.reduce((found, v
 const oldestFirst = (a: Item, b: Item) => words.compare(a.createdAt, b.createdAt) || words.compare(a.id, b.id);
 
 /**
- * The owner's books with no place, which wait in the box, oldest first (spec U1): in an arranged Library those added or
- * bought since. A Library never arranged shelves every one of them on the spot (room), so none is left there.
+ * The owner's things with no place, which wait in the box, oldest first (spec U1, CR6): this room's own, and those of
+ * the other room once that one was arranged (until then it shelves them on the spot). In an arranged Library the
+ * books added or bought since; in a Crypt the figures and Pops that found no place.
  */
-function newBooks(shelf: Shelf, home: Home, room: Room): string[] {
+function newThings(shelf: Shelf, home: Home, room: Room): string[] {
   const placed = new Set([...Object.keys(room.spots), ...Object.keys(home.there.state.spots)]);
-  return shelf.items.filter((i) => inLibrary(i) && !placed.has(i.id)).sort(oldestFirst).map((i) => i.id);
+  const theirs = home.there.wall.bookcases.length > 0;
+  const wanted = (i: Item) => inRoom(home.here.wall.room, i) || (theirs && inRoom(home.there.wall.room, i));
+  return shelf.items.filter((i) => wanted(i) && !placed.has(i.id)).sort(oldestFirst).map((i) => i.id);
 }
 
 /** The collection and the saved rooms, opened: the home as saved and the Library as it is shown. */
-function openedNow(items: readonly Item[], parts: readonly RoomPart[]) {
+function openedNow(items: readonly Item[], parts: readonly RoomPart[], name: RoomName) {
   const shelf: Shelf = { items, series: seriesByItem(items) };
   const byId = new Map(items.map((i) => [i.id, i]));
   // A place of a thing that is not an item (deleted, or a decoration not drawn yet) is left out.
   const known = parts.filter((p) => p.kind !== 'place' || byId.has(thingOf(p.id)));
-  const home = homeFrom(known, { here: 'lib', base: (id) => thingOfItem(byId.get(id)!) });
+  const home = homeFrom(known, { here: name, base: (id) => thingOfItem(byId.get(id)!) });
   const room = roomOf(shelf, home);
-  return { shelf, byId, home, room, arranged: arrangedHome(home, { ...room, waiting: newBooks(shelf, home, room) }) };
+  return { shelf, byId, home, room, arranged: arrangedHome(home, { ...room, waiting: newThings(shelf, home, room) }) };
 }
 
 type Opened = ReturnType<typeof openedNow>;
-let lastOpened: { items: readonly Item[]; parts: readonly RoomPart[]; value: Opened } | null = null;
+let lastOpened: { items: readonly Item[]; parts: readonly RoomPart[]; name: RoomName; value: Opened } | null = null;
 
 /**
  * As openedNow, but the last answer is kept: the screen opens the rooms after each change, and the next change reads
  * the same rooms again from the database (a new list with the same data). With 2,000 books that saves about a quarter
  * of each step (decision 143). Nothing opened is ever changed in place, so sharing it is safe.
  */
-function opened(items: readonly Item[], parts: readonly RoomPart[]): Opened {
-  if (lastOpened?.items === items && (lastOpened.parts === parts || sameData(lastOpened.parts, parts))) return lastOpened.value;
-  lastOpened = { items, parts, value: openedNow(items, parts) };
+function opened(items: readonly Item[], parts: readonly RoomPart[], name: RoomName): Opened {
+  if (lastOpened?.items === items && lastOpened.name === name && (lastOpened.parts === parts || sameData(lastOpened.parts, parts))) return lastOpened.value;
+  lastOpened = { items, parts, name, value: openedNow(items, parts, name) };
   return lastOpened.value;
 }
 
-/** The home the owner acts on in the Library (package P6): as saved, and as shown (room/arranged.ts). */
-export function libraryHome(items: readonly Item[], parts: readonly RoomPart[]): Arranged {
-  return opened(items, parts).arranged;
+/** The home the owner acts on in the Library (package P6) or the Crypt (P10a): as saved, and as shown (room/arranged.ts). */
+export function libraryHome(items: readonly Item[], parts: readonly RoomPart[], room: RoomName = 'lib'): Arranged {
+  return opened(items, parts, room).arranged;
 }
 
 /** What the box shows: of its saved order the things the owner has (never a wish, a deleted item or a decoration). */
@@ -197,9 +220,9 @@ function boxThings({ byId, arranged }: Opened, series: (id: string) => InSeries 
   });
 }
 
-/** The Library: its wall, everything that stands in it, and what waits in the box. */
-export function libraryOf(items: readonly Item[], parts: readonly RoomPart[]): Library {
-  const found = opened(items, parts);
+/** The Library (or the Crypt): its wall, everything that stands in it, and what waits in the box. */
+export function libraryOf(items: readonly Item[], parts: readonly RoomPart[], name: RoomName = 'lib'): Library {
+  const found = opened(items, parts, name);
   const { shelf, byId, home, room } = found;
   const series = seriesLooks(shelf, parts);
   const read = Object.entries(room.spots).map(([id, spot]) => {

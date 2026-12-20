@@ -14,7 +14,7 @@ import { libraryOf, type Library, type LibraryThing } from '../library';
 import { stepAlong } from '../moving';
 import type { RoomSession, RoomView } from '../session';
 import type { WoodRef } from '../woodPanel';
-import { FLOOR, wallWidth } from '../wall';
+import { FLOOR, wallWidth, type RoomName } from '../wall';
 import { ArrangeBar, HistoryBar } from './ArrangeBar';
 import { BoxPanel } from './BoxPanel';
 import { BookButton, writtenOn } from './BookButton';
@@ -49,10 +49,13 @@ function useFocusBack(room: RefObject<HTMLDivElement | null>, selectedId: string
 }
 
 const books = (n: number) => `${n} ${n === 1 ? 'book' : 'books'} on the shelves`;
+const figures = (n: number) => `${n} ${n === 1 ? 'figure or Pop' : 'figures and Pops'} on the shelves`;
 
-function summary({ things, boxed }: Library): string {
-  if (!things.length && !boxed) return 'Your manga and books will stand here.';
-  return boxed ? `${books(things.length)} · ${boxed} waiting in the unpacking box` : books(things.length);
+function summary({ things, boxed, wall }: Library): string {
+  const crypt = wall.room === 'crypt';
+  if (!things.length && !boxed) return crypt ? 'Your figures and Funko Pops will stand here.' : 'Your manga and books will stand here.';
+  const count = (crypt ? figures : books)(things.length);
+  return boxed ? `${count} · ${boxed} waiting in the unpacking box` : count;
 }
 
 /** The highest point to show: the ceiling side of the tallest bookcase or pile. */
@@ -92,7 +95,7 @@ function Room({ library, selectedId, onOpen, onDoor, held, drag, wood, chest }: 
   const inCase = bookcaseChosen(wood);
   const shelf = wood?.kind === 'shelf' ? wood.id : undefined;
   return (
-    <RoomStage width={end + DOOR} height={FLOOR + 32 - viewTop}>
+    <RoomStage width={end + DOOR} height={FLOOR + 32 - viewTop} name={library.wall.room === 'lib' ? 'The Library' : 'The Crypt'}>
       {(near) => (
         <>
           <div className="room__dado" style={{ top: 420 - viewTop }} />
@@ -110,7 +113,7 @@ function Room({ library, selectedId, onOpen, onDoor, held, drag, wood, chest }: 
             return <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} drawn={isNear(near, t.box.x, t.box.w)} held={held.has(t.id)} onOpen={open} />;
           })}
           <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />
-          <Door end={end} viewTop={viewTop} onOpen={door} />
+          <Door to={library.wall.room === 'lib' ? 'Crypt' : 'Library'} end={end} viewTop={viewTop} onOpen={door} />
           <DragLayer store={drag} viewTop={viewTop} crate={crateOf(library.wall)} />
         </>
       )}
@@ -128,8 +131,6 @@ export interface LibraryRoomProps {
   onItemsChanged?: () => void;
 }
 
-const DOOR_SAYS = 'The Crypt comes later. Your figures and Funko Pops are safe in their own tabs.';
-
 /** Something the room says that the session does not: the door's answer, a drag stopped. It holds until the next change. */
 interface Note {
   in: RoomView;
@@ -142,10 +143,10 @@ function said(view: RoomView, note: Note | null): string {
   return view.kind === 'open' && !view.failed ? view.say : '';
 }
 
-function Broken({ onRetry }: { onRetry: () => void }) {
+function Broken({ room, onRetry }: { room: RoomName; onRetry: () => void }) {
   return (
     <div className="state state--error" role="alert">
-      <p className="state__title">The Library could not be opened. Nothing was lost.</p>
+      <p className="state__title">The {room === 'lib' ? 'Library' : 'Crypt'} could not be opened. Nothing was lost.</p>
       <button className="button button--primary" type="button" onClick={onRetry}>
         Retry
       </button>
@@ -213,13 +214,13 @@ const Failed = ({ text }: { text: string }) => (
 );
 
 /** The buttons, the keys, the drag and the carpentry, all on one session. */
-function useArranging(root: RefObject<HTMLDivElement | null>, { session, view, items, library }: { session: RoomSession; view: RoomView; items: readonly Item[]; library: Library | null }) {
+function useArranging(root: RefObject<HTMLDivElement | null>, { session, view, items, library, room }: { session: RoomSession; view: RoomView; items: readonly Item[]; library: Library | null; room: RoomName }) {
   const [note, setNote] = useState<Note | null>(null);
   const say = useCallback((text: string) => setNote({ in: session.current, text }), [session]);
   const { question, ask } = useQuestion();
   const drag = useBookDrag(root, { session, view, items, library, viewTop: library ? topOf(library) : 0, say });
   const keys = useRoomKeys({ session, view, items, library, ask, dragging: drag.dragging });
-  const carpentry = useCarpentry(root, { session, items, ask, dragging: drag.dragging });
+  const carpentry = useCarpentry(root, { session, items, room, ask, dragging: drag.dragging });
   return { note, say, question, ask, drag, keys, carpentry };
 }
 
@@ -254,17 +255,23 @@ function Beside({ box, library, drag, children }: { box: ReturnType<typeof useBo
   return <BoxPanel box={box} things={library.box} unread={library.unread} boards={boardsOfWall(library.wall)} held={drag.held} drag={drag.store} />;
 }
 
-export function LibraryRoom({ items: read, selectedId, onOpen, onClose, onItemsChanged }: LibraryRoomProps) {
-  const { session, view } = useRoomSession(read);
+/** The Library and the Crypt, and the door between them (spec CR1). Walking writes nothing; each room opens afresh. */
+export function LibraryRoom(props: LibraryRoomProps) {
+  const [room, setRoom] = useState<RoomName>('lib');
+  return <RoomScreen key={room} room={room} onDoor={() => setRoom(room === 'lib' ? 'crypt' : 'lib')} {...props} />;
+}
+
+function RoomScreen({ room, onDoor, items: read, selectedId, onOpen, onClose, onItemsChanged }: LibraryRoomProps & { room: RoomName; onDoor: () => void }) {
+  const { session, view } = useRoomSession(read, room);
   const items = useCollection(read, view, onItemsChanged);
   const ref = useRef<HTMLDivElement>(null);
   useFocusBack(ref, selectedId);
-  const library = useMemo(() => (view.kind === 'open' ? libraryOf(items, view.parts) : null), [items, view]);
-  const { note, say, question, ask, drag, keys, carpentry } = useArranging(ref, { session, view, items, library });
+  const library = useMemo(() => (view.kind === 'open' ? libraryOf(items, view.parts, room) : null), [items, view, room]);
+  const { note, say, question, ask, drag, keys, carpentry } = useArranging(ref, { session, view, items, library, room });
   const { thing, choose } = useChosen(library);
   const { look, box } = usePanels(ref, { session, library, ask, carpentry, thing, selectedId, onClose, dragging: drag.dragging });
-  if (view.kind === 'broken') return <Broken onRetry={() => void session.open()} />;
-  if (!library) return <p className="muted">Opening the Library…</p>;
+  if (view.kind === 'broken') return <Broken room={room} onRetry={() => void session.open()} />;
+  if (!library) return <p className="muted">Opening the {room === 'lib' ? 'Library' : 'Crypt'}…</p>;
   const open = view.kind === 'open' ? view : null;
   const pick = (e: FocusEvent | PointerEvent) => (choose(e), carpentry.chooseFrom(e));
   return (
@@ -283,7 +290,7 @@ export function LibraryRoom({ items: read, selectedId, onOpen, onClose, onItemsC
       {open?.failed && <Failed text={open.say} />}
       <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carpentry={carpentry} look={look} />
       <div className="library__body">
-        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => say(DOOR_SAYS)} held={drag.held} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} />
+        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={onDoor} held={drag.held} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} />
         <Beside box={box} library={library} drag={drag}>
           <SidePanel root={ref} library={library} look={look} carpentry={carpentry} say={say} said={open?.say ?? ''} />
         </Beside>

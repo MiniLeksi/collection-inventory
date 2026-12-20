@@ -76,7 +76,7 @@ function holdOf(now: Now, id: string, p: Point): Hold | null {
   const shelved = now.library?.things.find((t) => t.id === id);
   const thing = shelved ?? now.library?.box.find((t) => t.id === id);
   if (now.view.kind !== 'open' || !thing) return null;
-  const home = libraryHome(now.items, now.view.parts).shown;
+  const home = libraryHome(now.items, now.view.parts, now.library!.wall.room).shown;
   const L = layoutFor(home.here);
   const carried = shelved ? pickUp(L, home.here.state.spots, id) : outOfBox(home, id);
   if ('say' in carried) {

@@ -12,10 +12,12 @@ import { middleOfView } from './RoomStage';
 import { useShowMade, useWoodKeys, useWoodWork } from './useWoodWork';
 import { woodAt } from './WoodButtons';
 import { WoodPanel } from './WoodPanel';
+import type { RoomName } from '../wall';
 
 interface Kit {
   session: RoomSession;
   items: readonly Item[];
+  room: RoomName;
   ask: (q: Question) => Promise<boolean>;
   dragging: () => boolean;
 }
@@ -25,8 +27,8 @@ export const bookcaseChosen = (ref: WoodRef | null): string | undefined =>
   ref?.kind === 'bookcase' ? ref.id : ref?.kind === 'row' || ref?.kind === 'divider' ? ref.bookcase : undefined;
 
 /** The carpentry's state, keys and choosing, for the Library. */
-export function useCarpentry(root: RefObject<HTMLDivElement | null>, { session, items, ask, dragging }: Kit) {
-  const work = useWoodWork({ session, items, ask });
+export function useCarpentry(root: RefObject<HTMLDivElement | null>, { session, items, room, ask, dragging }: Kit) {
+  const work = useWoodWork({ session, items, room, ask });
   useShowMade(root, work.toShowRef);
   const onKey = useWoodKeys(work.run, dragging);
   const { wood, setWood } = work;

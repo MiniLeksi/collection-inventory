@@ -133,13 +133,18 @@ describe('the Library on screen', () => {
     await bookButton(/Berserk 1, Oak/);
   });
 
-  it('L7: the door stands at the end and says the Crypt comes later', async () => {
+  it('L7, CR1: the door stands at the end and walks to the Crypt, where its door walks back; the books are still where they were', async () => {
     const user = userEvent.setup();
-    show(two);
-    const door = await screen.findByRole('button', { name: 'Door to the Crypt' });
-    expect(screen.queryByText(/The Crypt comes later/)).not.toBeInTheDocument();
-    await user.click(door);
-    expect(screen.getByRole('status')).toHaveTextContent('The Crypt comes later. Your figures and Funko Pops are safe in their own tabs.');
+    show([...two, item('f1', { type: 'Figure', names: ['Gojo'] })]);
+    await user.click(await screen.findByRole('button', { name: 'Door to the Crypt' }));
+    expect(await screen.findByRole('region', { name: 'The Crypt' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Gojo, Behind glass/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Berserk/ })).not.toBeInTheDocument();
+    expect(screen.getByText('1 figure or Pop on the shelves')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Door to the Library' }));
+    expect(await screen.findByRole('region', { name: 'The Library' })).toBeInTheDocument();
+    expect(await bookButton(/Berserk 1,/)).toBeInTheDocument();
+    expect(screen.queryByText(/Crypt comes later/)).not.toBeInTheDocument();
   });
 
   it('L8: looking, opening, Tab, Enter and the door save nothing', async () => {
@@ -148,6 +153,9 @@ describe('the Library on screen', () => {
     await user.click(await bookButton(/Berserk 1,/));
     await user.keyboard('{Tab}{Enter}{Shift>}{Tab}{/Shift}{ArrowUp}{ArrowDown}{Escape}');
     await user.click(screen.getByRole('button', { name: 'Door to the Crypt' }));
+    await screen.findByRole('region', { name: 'The Crypt' });
+    await user.click(await screen.findByRole('button', { name: 'Door to the Library' }));
+    await screen.findByRole('region', { name: 'The Library' });
     expect(await db.changes.count()).toBe(0);
     expect(await db.roomParts.count()).toBe(0);
   });

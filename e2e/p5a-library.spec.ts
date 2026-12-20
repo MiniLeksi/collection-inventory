@@ -104,10 +104,12 @@ test.describe('on the laptop', () => {
     await expect(panel).toHaveCount(0);
   });
 
-  test('L7: the door says the Crypt comes later', async ({ page }) => {
+  test('L7, CR1: the door walks to the Crypt, and its door walks back', async ({ page }) => {
     await openLibrary(page);
     await page.getByRole('button', { name: 'Door to the Crypt' }).click();
-    await expect(page.getByText('The Crypt comes later.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'The Crypt' })).toBeVisible();
+    await page.getByRole('button', { name: 'Door to the Library' }).click();
+    await expect(page.getByRole('region', { name: 'The Library' })).toBeVisible();
   });
 
   // The arrow keys, Delete and Ctrl Z move things since P6 (e2e/p6-moving.spec.ts), and so does dragging a book

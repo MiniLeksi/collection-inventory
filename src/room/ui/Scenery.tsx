@@ -5,11 +5,11 @@ import { CRATE, type Wall } from '../wall';
 /** The doorway stands past the end of the wall, where nothing can be put. */
 export const DOOR = 260;
 
-/** The way to the Crypt. Drawn after the books, so Tab reaches it after them. */
-export function Door({ end, viewTop, onOpen }: { end: number; viewTop: number; onOpen: () => void }) {
+/** The way to the other room (spec CR1): the Crypt from the Library, the Library from the Crypt. Drawn after the books, so Tab reaches it after them. */
+export function Door({ to, end, viewTop, onOpen }: { to: 'Crypt' | 'Library'; end: number; viewTop: number; onOpen: () => void }) {
   return (
-    <button type="button" className="room__door" aria-label="Door to the Crypt" style={{ left: end, top: 180 - viewTop, width: DOOR - 60 }} onClick={onOpen}>
-      <span aria-hidden="true">Crypt</span>
+    <button type="button" className="room__door" aria-label={`Door to the ${to}`} style={{ left: end, top: 180 - viewTop, width: DOOR - 60 }} onClick={onOpen}>
+      <span aria-hidden="true">{to}</span>
     </button>
   );
 }

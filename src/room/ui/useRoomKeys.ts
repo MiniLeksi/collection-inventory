@@ -50,7 +50,7 @@ function useQueue() {
 async function askAndBox({ session, view, items, library, ask }: Omit<Keys, 'dragging'>, id: string): Promise<void> {
   if (view.kind !== 'open') return;
   const thing = library?.things.find((t) => t.id === id);
-  const question = thing && boxQuestion(libraryHome(items, view.parts).shown, { id, name: writtenOn(thing) });
+  const question = thing && boxQuestion(libraryHome(items, view.parts, library!.wall.room).shown, { id, name: writtenOn(thing) });
   if (!question || (await ask({ text: question }))) await session.act(intoBox(id));
 }
 

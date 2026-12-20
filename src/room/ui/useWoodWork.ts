@@ -8,6 +8,7 @@ import { moveWallShelf, putAwayWallShelf, stepTheBookcase, takeAwayBookcase } fr
 import type { Wish } from '../carpentry';
 import type { Act, Said } from '../editing';
 import { libraryOf } from '../library';
+import type { RoomName } from '../wall';
 import type { RoomSession } from '../session';
 import { refOf, type WoodRef } from '../woodPanel';
 import type { Question } from './RoomQuestion';
@@ -22,6 +23,7 @@ export type Make = (agreed?: string) => Act;
 interface Kit {
   session: RoomSession;
   items: readonly Item[];
+  room: RoomName;
   ask: (q: Question) => Promise<boolean>;
 }
 
@@ -40,24 +42,24 @@ async function madeAsked({ session, ask }: Kit, make: Make): Promise<Said> {
 
 /** The wood chosen, the wish, and `run`. A new bookcase or wall shelf is chosen and brought into view. */
 export function useWoodWork(kit: Kit) {
-  const { session, items, ask } = kit;
+  const { session, items, ask, room } = kit;
   const [wood, setWood] = useState<WoodRef | null>(null);
   const [wish, setWish] = useState<Wish | null>(null);
   const toShowRef = useRef<string | null>(null);
   const run = useCallback(
     async (make: Make): Promise<Said> => {
-      const said = await madeAsked({ session, items, ask }, make);
+      const said = await madeAsked({ session, items, room, ask }, make);
       if (said.wish !== undefined) setWish(said.wish);
       else if (said.changed) setWish(null);
       const view = session.current;
       if (said.made && view.kind === 'open') {
-        const wall = libraryOf(items, view.parts).wall;
+        const wall = libraryOf(items, view.parts, room).wall;
         setWood((now) => now && (refOf(wall, { made: said.made!, within: bookcaseOfRef(now) }) ?? now)); // a panel closed while saving stays closed (B-021)
         if (wall.bookcases.some((c) => c.id === said.made) || wall.shelves.some((b) => b.id === said.made)) toShowRef.current = said.made;
       }
       return said;
     },
-    [session, items, ask],
+    [session, items, room, ask],
   );
   return { wood, setWood, wish, run, toShowRef };
 }
