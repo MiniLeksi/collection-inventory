@@ -152,11 +152,17 @@ function leaning(s: Seen, k: string): void {
   const right = spot.angle > 0;
   const gap = (o: Rect) => (right ? o.x - (r.x + r.w) : r.x - (o.x + o.w));
   const tall = (o: Rect) => o.y <= r.y + r.h - thingOf(s, k).h * 0.78 + 0.01;
-  const near = (o: Rect) => gap(o) >= -1 && gap(o) <= 6 && tall(o); // -1: two things overlap only past 1 (meet), B-019
+  const touches = (o: Rect) => gap(o) >= -1 && gap(o) <= 6; // -1: two things overlap only past 1 (meet), B-019
   const neighbours = Object.keys(s.spots).filter((q) => q !== k && s.spots[q]!.on === spot.on && thingOf(s, q).shape !== 'decoration');
-  const piles = neighbours.map((q) => outline(towerOf(s, q).map((t) => rectOf(s, t)!))); // a whole pile, as wide as any of it
+  // A neighbour's pile is tall enough as a whole, and held against by any piece of it: its top may reach over the leaning
+  // one (nothing overlaps up there) while the piece beside it is what it leans on (B-032).
+  const piles = neighbours.map((q) => {
+    const pieces = towerOf(s, q).map((t) => rectOf(s, t)!);
+    return { tall: tall(outline(pieces)), pieces };
+  });
   const wood = stand?.bookcase ? woodOf(stand.bookcase).filter((_o, i) => i !== 0 && i !== 3 + rowsOf(stand.bookcase!).rows.findIndex((q) => `${stand.bookcase!.id}:${q.id}` === spot.on)) : [];
-  if (!stand || ![...piles, ...wood].some(near)) s.out.push(`${k} leans on nothing`);
+  const held = piles.some((p) => p.tall && p.pieces.some(touches)) || wood.some((o) => touches(o) && tall(o));
+  if (!stand || !held) s.out.push(`${k} leans on nothing`);
 }
 
 /** In a bookcase: inside it, clear of its wood, and in a coffin inside its outline. */

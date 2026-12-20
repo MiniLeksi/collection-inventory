@@ -8,6 +8,7 @@ import { prototypeStart, type Start } from './reference/homes';
 import { THING_MOVES } from './reference/moves';
 import { brokenPromises } from './reference/promises';
 import { checkRuns } from './reference/run';
+import { homeFrom, partsOf } from './saving';
 import { WOOD_MOVES } from './reference/woodwork';
 
 /** How many random runs per test, each up to 40 commands (about 12 s here). More by hand: ROOM_RUNS=300 npx vitest run src/room/promises.test.ts */
@@ -45,6 +46,22 @@ describe('R1–R10 the promises, after every action', { timeout: 900_000 }, () =
     const { p_suku: _neighbour, p_yuji: _onIt, ...spots } = home.here.state.spots;
     const alone = { ...home, here: { ...home.here, state: { ...home.here.state, spots } } };
     expect(brokenPromises(alone, crypt.owned)).toContain('crypt: p_gojo leans on nothing');
+  });
+  // B-032, found by a random run (seed -187986583): p_yogo, the top of the pile on p_gojo, made bigger, reaches 2 over
+  // p_suku, which leans on p_gojo beside it. It hangs above p_suku's head, so nothing overlaps, and p_suku still
+  // touches p_gojo itself; the checker measured the whole pile's outline and called it "leaning on nothing".
+  it('B-032: a pile’s top made wider, reaching over the leaning figure beside it, does not take away what that one leans on', () => {
+    const z = [0, 0, 0, 0, 0, 0, 0, 0];
+    let home = replayed(crypt, [['settleIn', ...z], ['lean', 5323, 1397, 0, 0, 0, 0, 0, 0], ['carry', 0, 4573, 0, 0, 0, 0, 0, 0], ['pack', ...z]]);
+    home = homeFrom(partsOf(home), { here: 'crypt', base: crypt.base }); // saved and opened again
+    expect(brokenPromises(home, crypt.owned)).toEqual([]);
+    home = replayed({ ...crypt, home }, [['size', 1015, 0, 0, 6423, 0, 0, 0, 0]]);
+    expect(home.here.thing('p_yogo').w).toBeGreaterThan(80); // it really was made bigger
+    expect(home.here.state.spots['p_yogo']!.x).toBeLessThan(-1); // and now reaches over p_suku
+    expect(brokenPromises(home, crypt.owned)).toEqual([]);
+    // The check still notices: with p_gojo taken away (and its pile), p_suku leans on nothing.
+    const { p_gojo: _gone, p_yogo: _top, ...spots } = home.here.state.spots;
+    expect(brokenPromises({ ...home, here: { ...home.here, state: { ...home.here.state, spots } } }, crypt.owned)).toContain('crypt: p_suku leans on nothing');
   });
   it('in the Library: everything done to things, and walking and carrying', async () => {
     await checkRuns(lib, { kinds: THINGS, numRuns: RUNS, longest: LONGEST });
