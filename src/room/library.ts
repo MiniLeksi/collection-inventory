@@ -3,6 +3,7 @@
 // saved (room/saving.ts), except what can no longer stand there (room/drawable.ts).
 import type { Item } from '../domain/item';
 import { buildSeries, type Series } from '../domain/series';
+import { arrangedHome, type Arranged } from './arranged';
 import type { Board } from './bookcase';
 import { layoutFor } from './carpentry';
 import { drawable } from './drawable';
@@ -124,14 +125,25 @@ function boxedCount(shelf: Shelf, home: Home, room: Room): number {
   return new Set([...packed, ...waiting, ...room.hidden.filter((id) => known.get(id)?.status === 'Owned')]).size;
 }
 
-/** The Library: its wall, everything that stands in it, and how much waits in the box. */
-export function libraryOf(items: readonly Item[], parts: readonly RoomPart[]): Library {
+/** The collection and the saved rooms, opened: the home as saved and the Library as it is shown. */
+function opened(items: readonly Item[], parts: readonly RoomPart[]) {
   const shelf: Shelf = { items, series: seriesByItem(items) };
   const byId = new Map(items.map((i) => [i.id, i]));
   // A place of a thing that is not an item (deleted, or a decoration not drawn yet) is left out.
   const known = parts.filter((p) => p.kind !== 'place' || byId.has(thingOf(p.id)));
   const home = homeFrom(known, { here: 'lib', base: (id) => thingOfItem(byId.get(id)!) });
-  const room = roomOf(shelf, home);
+  return { shelf, byId, home, room: roomOf(shelf, home) };
+}
+
+/** The home the owner acts on in the Library (package P6): as saved, and as shown (room/arranged.ts). */
+export function libraryHome(items: readonly Item[], parts: readonly RoomPart[]): Arranged {
+  const { home, room } = opened(items, parts);
+  return arrangedHome(home, room);
+}
+
+/** The Library: its wall, everything that stands in it, and how much waits in the box. */
+export function libraryOf(items: readonly Item[], parts: readonly RoomPart[]): Library {
+  const { shelf, byId, home, room } = opened(items, parts);
   const series = seriesLooks(shelf, parts);
   const read = Object.entries(room.spots).map(([id, spot]) => {
     const item = byId.get(id)!;

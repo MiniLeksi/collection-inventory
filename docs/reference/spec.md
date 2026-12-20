@@ -162,6 +162,23 @@ The laptop can show the collection's manga and books as spines and covers on boo
 | L11 | Quick with many books | With 200, 1,000 and 2,000 books, arranged or not: pressing **Library** shows every book in under 0.7 s, and so does jumping to the far end of the wall; walking along the wall keeps at least 45 frames a second, with no frame over 50 ms (one hiccup allowed). Working out a saved room takes about as long per book with 2,000 books as with 200 |
 | L12 | Drawn as it comes into view | Only the bookcases near the window (the window and half a window either side) are drawn, and only their pictures are read. Every book further away is still a button in reading order, so Tab and screen readers reach it; Tab or walking brings it into view, wholly, and drawn |
 
+L8 changes with P6: the arrow keys, Delete and Ctrl Z now move things (M1, M4, M5); looking, Tab, Enter, the door and dragging the mouse (until P6 stage 2) still change nothing.
+
+### Moving things (package P6, decisions 135 to 137)
+
+The owner moves things in the Library, and every change is saved by itself, synced, and can be undone, also after closing the app (decision 76). Stage 1 is the keyboard; stage 2 adds dragging with the mouse and touch, the outline where it lands, and the Move left and Move right buttons. Still behind **Try the new rooms**.
+
+| # | Rule | Check |
+|---|---|---|
+| M1 | The arrows move a book | Given a book has the focus, when I press → or ←, then it moves one small step (4 units) that way, is saved, and keeps the focus; stopped, it says why ("It touches Berserk. Press again to go past."), and pressing again goes past. Held down, it keeps going and never jumps. Given nothing was ever arranged, then my first change saves the whole first arrangement with it, so the books are never shelved anew around it; a book added later waits in the box |
+| M2 | Only what changed is saved | Given a change, then only the parts it changed are written, as room changes in the change log (they sync and go into backups); details and parts this version does not understand are kept as they are. A refused action, a refused undo and only looking write nothing |
+| M3 | A failed save | Given a change cannot be saved (storage full, a broken rule), then it says "That change could not be saved, so it was not made. Nothing was lost. Please try again.", nothing of it is written, and the room shows what is stored |
+| M4 | Delete asks first | Given a book I own has the focus, when I press Delete or Backspace, then it asks "Put Berserk 2 in the unpacking box?" (adding "What lies on top goes along." for a pile); No changes nothing, Yes puts it in the box. A kept place of a wish is freed without asking. Two quick presses are made one after the other, each on the result of the one before |
+| M5 | Undo and redo across a reload | Given changes, then Ctrl Z takes back the last one ("Put back as it was."), Ctrl Y or Ctrl Shift Z brings it back ("Done again."), from anywhere on the page but not while typing in a field. The last 100 are kept on this device, also after closing the app. A new change ends redo. Undo takes back only what I did, never the tidying of the room (M6) |
+| M6 | Another laptop's changes | Given a sync brought changes while the Library is open, then my next change is worked out on the room as it is stored now. Undo and redo never change a detail another laptop changed last: if one of mine was changed there since, undo says "Another device has changed this since, so undo cannot go further back." and forgets that far back. If undo would put a thing where another laptop has put something since, it says "Something else stands there now (moved on another device), so nothing changed." Things that cannot stand where they were saved are shown in the box (a wish without its kept place), and my next change writes that |
+| M7 | Never the collection | Given any change, undo or redo in the rooms, then no item of the collection is changed or deleted (a room change cannot write the items at all) |
+| M8 | Undo steps read back safely | Given the stored undo steps are damaged or from an unknown version, then the Library opens with nothing to undo |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

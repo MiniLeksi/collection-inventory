@@ -19,11 +19,15 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 
 | Key | What it does |
 |---|---|
-| `Tab`, `Shift` `Tab` | To the next or the previous book: bookcase by bookcase, shelf by shelf from the top, left to right. The room follows. After the last book comes the door |
+| `Tab`, `Shift` `Tab` | To the next or the previous book: bookcase by bookcase, shelf by shelf from the top, left to right. The room follows. After the last book comes the door. The book with the focus is the one the keys below move |
 | `Enter` | Opens the book's details |
 | `Esc` | Closes the details |
+| `←` `→` | Moves the book one small step (4 units) that way, and saves it. Stopped by something, it says what; press again to go past it. Hold to keep going (held, it never jumps past) |
+| `Delete` or `Backspace` | Puts the book in the unpacking box, after asking. A kept place of a wish is freed without asking |
+| `Ctrl` `Z` | Undo: takes back the last change. The last 100 are kept, also after you close the app. Works anywhere on the page, except while you type in a field. It never takes back a change made on your other laptop |
+| `Ctrl` `Y` or `Ctrl` `Shift` `Z` | Redo: brings back what you took back, until you change something new |
 
-The arrow keys do nothing to a book yet: moving things comes later.
+`↑` and `↓` do nothing to a book. Dragging with the mouse or a finger comes next (P6 stage 2).
 
 ## The room (prototype, round 4)
 

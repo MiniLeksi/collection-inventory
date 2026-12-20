@@ -24,9 +24,10 @@ const onOpen = vi.fn();
 const onClose = vi.fn();
 beforeEach(() => vi.clearAllMocks());
 
+const confirm = vi.fn<(question: string) => boolean>();
 const room = (items: Item[], selectedId?: string) => (
   <DbContext.Provider value={db}>
-    <LibraryRoom items={items} selectedId={selectedId} onOpen={onOpen} onClose={onClose} />
+    <LibraryRoom items={items} selectedId={selectedId} onOpen={onOpen} onClose={onClose} confirm={confirm} />
   </DbContext.Provider>
 );
 const show = (items: Item[], selectedId?: string) => render(room(items, selectedId));
@@ -136,11 +137,11 @@ describe('the Library on screen', () => {
     expect(screen.getByRole('status')).toHaveTextContent('The Crypt comes later. Your figures and Funko Pops are safe in their own tabs.');
   });
 
-  it('L8: looking, opening and pressing keys save nothing', async () => {
+  it('L8: looking, opening, Tab, Enter and the door save nothing', async () => {
     const user = userEvent.setup();
     show(two);
     await user.click(await bookButton(/Berserk 1,/));
-    await user.keyboard('{ArrowRight}{ArrowLeft}{Delete}{Backspace}{Control>}z{/Control}');
+    await user.keyboard('{Tab}{Enter}{Shift>}{Tab}{/Shift}{ArrowUp}{ArrowDown}{Escape}');
     await user.click(screen.getByRole('button', { name: 'Door to the Crypt' }));
     expect(await db.changes.count()).toBe(0);
     expect(await db.roomParts.count()).toBe(0);
@@ -187,5 +188,101 @@ describe('the Library on screen', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     await bookButton(/Berserk 1,/);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('moving books with the keys (P6)', () => {
+  const left = (b: HTMLElement) => parseFloat(b.style.left);
+  const three = [...two, item('b3', { volume: 3 })];
+
+  it('M1: → moves the book that has the focus a small step, saves it, says so, and keeps the focus on it', async () => {
+    const user = userEvent.setup();
+    show(three);
+    const b3 = await bookButton(/Berserk 3,/);
+    const x = left(b3);
+    b3.focus();
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x + 4));
+    expect(screen.getByRole('status')).toHaveTextContent('Moved.');
+    expect(screen.getByRole('button', { name: /Berserk 3,/ })).toHaveFocus();
+    expect(await db.roomParts.where('kind').equals('bookcase').count()).toBe(3); // the first arrangement is saved with it
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x));
+  });
+
+  it('M1: a book pressed past its neighbour keeps the focus, though its button moves on in the page', async () => {
+    const user = userEvent.setup();
+    show(three);
+    (await bookButton(/Berserk 1,/)).focus();
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Press again to go past.'));
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(books()[2]).toHaveAccessibleName(/Berserk 1,/)); // past Berserk 2 and 3, into the next gap
+    expect(screen.getByRole('button', { name: /Berserk 1,/ })).toHaveFocus();
+  });
+
+  it('M1: a book that cannot go further says why, and nothing is saved', async () => {
+    const user = userEvent.setup();
+    show(three);
+    (await bookButton(/Berserk 1,/)).focus();
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('That is the end of the shelf.'));
+    expect(await db.changes.count()).toBe(0);
+  });
+
+  it('M4: Delete asks first; no leaves the book, yes puts it in the unpacking box', async () => {
+    const user = userEvent.setup();
+    show(three);
+    (await bookButton(/Berserk 2,/)).focus();
+    confirm.mockReturnValueOnce(false);
+    await user.keyboard('{Delete}');
+    expect(confirm).toHaveBeenCalledExactlyOnceWith('Put Berserk 2 in the unpacking box?');
+    expect(await db.changes.count()).toBe(0);
+    confirm.mockReturnValueOnce(true);
+    await user.keyboard('{Backspace}');
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Berserk 2,/ })).not.toBeInTheDocument());
+    expect(screen.getByText(/^2 books on the shelves · 1 waiting in the unpacking box ·$/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('It is in the unpacking box.');
+  });
+
+  it('M5: Ctrl Z puts back, Ctrl Y and Ctrl Shift Z do it again, from anywhere on the page, but not while typing', async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <>
+        <input aria-label="Search" />
+        {room(three)}
+      </>,
+    );
+    const b3 = await bookButton(/Berserk 3,/);
+    const x = left(b3);
+    b3.focus();
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x + 4));
+    await user.click(screen.getByRole('textbox', { name: 'Search' }));
+    await user.keyboard('{Control>}z{/Control}');
+    expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x + 4);
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x));
+    expect(screen.getByRole('status')).toHaveTextContent('Put back as it was.');
+    await user.keyboard('{Control>}y{/Control}');
+    await waitFor(() => expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x + 4));
+    await user.keyboard('{Control>}z{/Control}{Control>}{Shift>}z{/Shift}{/Control}');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Done again.'));
+    expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x + 4);
+    view.unmount();
+  });
+
+  it('M3: a change that cannot be saved is said in plain words, and the book stays where it is stored', async () => {
+    const user = userEvent.setup();
+    show(three);
+    const b3 = await bookButton(/Berserk 3,/);
+    const x = left(b3);
+    vi.spyOn(db.roomParts, 'put').mockRejectedValue(new Error('QuotaExceededError'));
+    b3.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That change could not be saved, so it was not made. Nothing was lost. Please try again.');
+    expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x);
+    expect(await db.changes.count()).toBe(0);
   });
 });

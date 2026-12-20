@@ -1,44 +1,21 @@
-// The Library, looking only (spec L1 to L12, packages P5a and P5b): the owner's manga and books on the bookcases of the
-// gothic room. It reads the saved rooms and draws what room/library.ts says; it never writes. Every book is a button on
-// the page, but only the bookcases near the window are drawn (decision 134).
+// The Library (spec L1 to L12 and M1 to M8, packages P5a, P5b and P6): the owner's manga and books on the bookcases of
+// the gothic room. It draws what room/library.ts makes of the stored rooms; every change goes through the state layer
+// (room/session.ts), which saves it. Every book is a button on the page, but only the bookcases near the window are
+// drawn (decision 134).
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { loadRoom } from '../../data/roomRepo';
 import type { Item } from '../../domain/item';
-import { useDb } from '../../ui/DbContext';
 import { shapeOf } from '../bookcase';
 import { libraryOf, type Library } from '../library';
-import type { RoomPart } from '../parts';
+import type { RoomView } from '../session';
 import { FLOOR, wallWidth } from '../wall';
 import { BookButton } from './BookButton';
 import { BookcaseArt } from './BookcaseArt';
 import { isNear } from './near';
 import { RoomStage } from './RoomStage';
 import { Door, DOOR, Scenery } from './Scenery';
+import { useRoomKeys } from './useRoomKeys';
+import { useRoomSession } from './useRoomSession';
 import './room.css';
-
-type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; parts: RoomPart[] };
-
-/** The saved rooms, read again whenever the collection is (so what arrives through sync shows). */
-function useRoomParts(items: readonly Item[]) {
-  const db = useDb();
-  const [load, setLoad] = useState<Load>({ kind: 'loading' });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let gone = false;
-    loadRoom(db).then(
-      (parts) => !gone && setLoad({ kind: 'ready', parts }),
-      () => !gone && setLoad({ kind: 'error' }),
-    );
-    return () => {
-      gone = true;
-    };
-  }, [db, items, attempt]);
-  const retry = () => {
-    setLoad({ kind: 'loading' });
-    setAttempt((n) => n + 1);
-  };
-  return { load, retry };
-}
 
 /** When the details close and nothing else has the focus, it goes back to the book they were opened from. */
 function useFocusBack(room: RefObject<HTMLDivElement | null>, selectedId: string | undefined) {
@@ -111,33 +88,63 @@ export interface LibraryRoomProps {
   selectedId?: string;
   onOpen: (item: Item) => void;
   onClose: () => void;
+  /** Asks the owner a yes-or-no question, before a book goes into the unpacking box. */
+  confirm?: (question: string) => boolean;
 }
 
-export function LibraryRoom({ items, selectedId, onOpen, onClose }: LibraryRoomProps) {
-  const { load, retry } = useRoomParts(items);
-  const [door, setDoor] = useState(false);
+const DOOR_SAYS = 'The Crypt comes later. Your figures and Funko Pops are safe in their own tabs.';
+
+/** What the room says beside the count: the door's answer, or what the last change did. */
+function said(view: RoomView, door: boolean): string {
+  if (door) return DOOR_SAYS;
+  return view.kind === 'open' && !view.failed ? view.say : '';
+}
+
+const askTheBrowser = (question: string) => window.confirm(question);
+
+function Broken({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="state state--error" role="alert">
+      <p className="state__title">The Library could not be opened. Nothing was lost.</p>
+      <button className="button button--primary" type="button" onClick={onRetry}>
+        Retry
+      </button>
+    </div>
+  );
+}
+
+export function LibraryRoom({ items, selectedId, onOpen, onClose, confirm = askTheBrowser }: LibraryRoomProps) {
+  const { session, view } = useRoomSession(items);
+  // The door's answer belongs to the view it was pressed in: the next change says something else.
+  const [doorIn, setDoorIn] = useState<RoomView | null>(null);
+  const door = doorIn === view;
   const ref = useRef<HTMLDivElement>(null);
   useFocusBack(ref, selectedId);
-  const library = useMemo(() => (load.kind === 'ready' ? libraryOf(items, load.parts) : null), [items, load]);
-  if (load.kind === 'error')
-    return (
-      <div className="state state--error" role="alert">
-        <p className="state__title">The Library could not be opened. Nothing was lost.</p>
-        <button className="button button--primary" type="button" onClick={retry}>
-          Retry
-        </button>
-      </div>
-    );
+  const library = useMemo(() => (view.kind === 'open' ? libraryOf(items, view.parts) : null), [items, view]);
+  const onBookKey = useRoomKeys({ session, view, items, library, confirm });
+  if (view.kind === 'broken') return <Broken onRetry={() => void session.open()} />;
   if (!library) return <p className="muted">Opening the Library…</p>;
   return (
-    <div ref={ref} className="library" onKeyDown={(e) => e.key === 'Escape' && selectedId && onClose()}>
-      {/* What the door says stands beside the count, so the room does not move and nothing drops below the fold. */}
+    <div
+      ref={ref}
+      className="library"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && selectedId) onClose();
+        else onBookKey(e);
+      }}
+    >
+      {/* What the door or a change says stands beside the count, so the room does not move and nothing drops below the fold. */}
       <p className="muted">
         {summary(library)}
-        {door && ' · '}
-        <span role="status">{door ? 'The Crypt comes later. Your figures and Funko Pops are safe in their own tabs.' : ''}</span>
+        {said(view, door) && ' · '}
+        <span role="status">{said(view, door)}</span>
       </p>
-      <Room library={library} selectedId={selectedId} onOpen={onOpen} onDoor={() => setDoor(true)} />
+      {view.kind === 'open' && view.failed && (
+        <p className="field__error" role="alert">
+          {view.say}
+        </p>
+      )}
+      <Room library={library} selectedId={selectedId} onOpen={onOpen} onDoor={() => setDoorIn(view)} />
     </div>
   );
 }

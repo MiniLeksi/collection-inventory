@@ -48,6 +48,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Template (phone) | One look for the phone: colours, text font, heading font and maybe a background picture. Eight are ready; you can make up to six of your own, on the phone or the desktop. |
 | Summoning | Prototype only: the third room. It is empty every time you open it. Type a name and everything of that name appears on one bookcase; nothing in it is saved or moved |
 | Edit | Prototype only: one change you can undo and redo. Dragging a slider counts as one |
+| Undo step | In the app (P6): one change in the rooms that Ctrl Z can take back, kept as the parts it touched before and after. The last 100 are kept on each device. A step whose details another device has changed since cannot be undone |
 | Kept place | Prototype only: the dark silhouette of something you want, standing where it will go. Not counted as owned |
 | Pocket Check | The product direction: the phone can check "do I own this?" in a shop (ADR 0001) |
 | Diátaxis | The way the docs are sorted: how-to guides (do a task), reference (look something up), explanation (why), tutorials (learn by doing). See `docs/README.md`. |

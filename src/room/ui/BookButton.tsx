@@ -93,12 +93,14 @@ interface Props {
  */
 const wholeInView = (e: FocusEvent<HTMLButtonElement>) => e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 
+/** What is written on the spine, as it is said aloud: the name, then the number ("Berserk 1"). */
+export const writtenOn = (thing: LibraryThing) => [thing.spine.name, thing.spine.number].filter(Boolean).join(' ');
+
 /** Drawn again only when one of its props changes, not each time the drawn stretch of the wall moves. */
 export const BookButton = memo(function BookButton({ thing, viewTop, selected, drawn, onOpen }: Props) {
   const { box, board, owned, item } = thing;
   // The name starts with what is written on the spine, so that saying it aloud finds the book (WCAG 2.5.3).
-  const written = [thing.spine.name, thing.spine.number].filter(Boolean).join(' ');
-  const label = `${written}, ${board}${owned ? '' : ', on your wishlist'}`;
+  const label = `${writtenOn(thing)}, ${board}${owned ? '' : ', on your wishlist'}`;
   return (
     <button
       type="button"

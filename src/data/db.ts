@@ -51,8 +51,9 @@ export interface BackgroundState {
 }
 
 export interface MetaRow {
-  key: 'device' | 'sync' | 'backup' | 'background' | 'dropbox';
-  value: DeviceState | SyncState | BackupState | BackgroundState | import('../sync/dropboxAuth').DropboxToken;
+  /** `roomUndo`: this device's undo steps of the rooms (package P6, decision 76); checked when read, never synced. */
+  key: 'device' | 'sync' | 'backup' | 'background' | 'dropbox' | 'roomUndo';
+  value: DeviceState | SyncState | BackupState | BackgroundState | import('../sync/dropboxAuth').DropboxToken | import('../room/undoSteps').Steps;
 }
 
 export class CollectionDb extends Dexie {

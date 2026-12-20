@@ -110,12 +110,12 @@ test.describe('on the laptop', () => {
     await expect(page.getByText('The Crypt comes later.')).toBeVisible();
   });
 
-  test('L8: dragging a book, pressing keys and opening it moves nothing and saves nothing', async ({ page }) => {
+  // The arrow keys, Delete and Ctrl Z move things since P6 (e2e/p6-moving.spec.ts); dragging comes in P6 stage 2.
+  test('L8: dragging a book, Tab and opening it move nothing and save nothing', async ({ page }) => {
     await openLibrary(page);
     const before = await stored(page);
     const book = books(page).nth(2);
     const at = (await book.boundingBox())!;
-    // Measured against the room: an arrow key may scroll the page, as anywhere, and that moves nothing.
     const inRoom = async () => (await book.boundingBox())!.y - (await region(page).boundingBox())!.y;
     const stood = await inRoom();
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
@@ -123,7 +123,7 @@ test.describe('on the laptop', () => {
     await page.mouse.move(at.x + 220, at.y + 150, { steps: 8 });
     await page.mouse.up();
     await book.focus();
-    for (const key of ['ArrowRight', 'ArrowDown', 'Delete', 'Control+z']) await page.keyboard.press(key);
+    for (const key of ['Tab', 'Shift+Tab', 'ArrowDown', 'ArrowUp']) await page.keyboard.press(key);
     expect(await inRoom()).toBeCloseTo(stood, 0);
     await book.press('Enter');
     await expect(page.getByRole('complementary', { name: 'Item details' })).toBeVisible();
