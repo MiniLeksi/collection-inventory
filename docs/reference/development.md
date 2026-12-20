@@ -45,6 +45,10 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/room/reference/carpentry.ts`, `cuts.ts` | Tests only: the same carpentry made on the prototype and on ours, and the room, sentence, question and wished divider compared after each |
 | `src/room/reference/prototype.ts`, `steps.ts`, `compare.ts` | Tests only: loads the approved prototype so the room rules can be compared with it; `steps.ts` makes the same move on both sides, `compare.ts` compares the rooms and sentences after each move |
 | `src/room/parts.ts` | The rooms' saved parts and their ids, and the edits that turn one set of parts into another (ADR 0009). No placing rules yet (P4b) |
+| `src/room/library.ts`, `shelving.ts`, `drawable.ts` | What the Library shows (P5a): `libraryOf` turns the collection and the saved rooms into things with their place, in reading order; `shelving.ts` puts the books up when nothing was arranged yet; `drawable.ts` leaves out saved places that cannot be drawn. Pure: they never write |
+| `src/room/spines.ts`, `itemThings.ts` | What is written on a spine or cover (words, number, colour, size of the letters), and what kind of thing each item is in a room |
+| `src/room/ui/` | The room on screen (React): `LibraryRoom` (the screen), `RoomStage` (scaling and walking along), `BookButton` (one thing, as a button), `BookcaseArt` and `woodDrawing.ts`, `Scenery` (window, chest, box, door), `room.css` |
+| `src/looks/roomsChoice.ts` | "Try the new rooms", kept on this device (`shelf-rooms`). The switch is `src/ui/RoomsSection.tsx` |
 | `src/data/roomRepo.ts` | Saving the rooms: records only what changed as room changes, then rebuilds the touched parts from the change log |
 | `src/data/fixtures/` | A backup made by an older version, from sample data only, so later versions are always tested against it |
 | `src/data/templatesRepo.ts` | Making, changing and deleting own templates; every write records template changes (`entity: "template"`, ADR 0008) |

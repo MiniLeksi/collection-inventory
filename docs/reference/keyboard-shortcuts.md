@@ -15,6 +15,16 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 
 `/` (go to search) and `N` (add an item) are in [the design](design.md) but **not built yet**.
 
+### The Library (with "Try the new rooms" on)
+
+| Key | What it does |
+|---|---|
+| `Tab`, `Shift` `Tab` | To the next or the previous book: bookcase by bookcase, shelf by shelf from the top, left to right. The room follows. After the last book comes the door |
+| `Enter` | Opens the book's details |
+| `Esc` | Closes the details |
+
+The arrow keys do nothing to a book yet: moving things comes later.
+
 ## The room (prototype, round 4)
 
 Click in the room once, so it gets the keyboard. While you type in a field, only `Esc` and `Enter` work as below.

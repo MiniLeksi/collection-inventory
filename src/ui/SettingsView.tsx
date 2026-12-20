@@ -9,6 +9,7 @@ import { PhoneTemplatesSection } from '../phone/PhoneTemplatesSection';
 import { useDb } from './DbContext';
 import type { SyncController } from '../sync/controller';
 import { LooksSection } from './LooksSection';
+import { RoomsSection } from './RoomsSection';
 import { SyncSection } from './SyncSection';
 import type { SaveFile } from './saveFile';
 
@@ -29,11 +30,14 @@ interface Props {
   confirm: (message: string) => boolean;
   /** Changes whenever the collection was read again, so what came through sync shows. */
   version: unknown;
+  /** Whether the new rooms are being tried on this device (spec L1). */
+  tryRooms: boolean;
+  onTryRooms: (on: boolean) => void;
 }
 
 type Message = { kind: 'ok' | 'error'; text: string } | null;
 
-export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, backgroundVersion, onBackgroundChanged, sync, syncNotice, confirm, version }: Props) {
+export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, backgroundVersion, onBackgroundChanged, sync, syncNotice, confirm, version, tryRooms, onTryRooms }: Props) {
   const db = useDb();
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -127,6 +131,7 @@ export function SettingsView({ backup, saveFile, onChanged, looks, onLooks, back
 
       <LooksSection looks={looks} onChange={onLooks} backgroundVersion={backgroundVersion} onBackgroundChanged={onBackgroundChanged} />
       <PhoneTemplatesSection version={version} sync={sync} />
+      <RoomsSection on={tryRooms} onChange={onTryRooms} />
 
       <section className="sheet settings__section" aria-labelledby={`${id}-data`}>
         <h3 className="section-title" id={`${id}-data`}>

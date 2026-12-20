@@ -143,6 +143,23 @@ What is always true in the Library and the Crypt, whatever the owner does and in
 
 Edge cases tried on purpose: a bookcase made narrower, lower or with a thicker board than its books allow; a row and a whole bookcase taken away from under books (the books go into the box, after asking; the last bookcase always stays); a wall shelf with a book on it put away (refused); a divider moved through a book; two things dropped on one spot; the largest and smallest sizes of a book and a bookcase; 2,000 books in one room and the box; a room saved by an older version.
 
+### The Library, looking only (package P5a, decisions 131 and 132)
+
+The laptop can show the collection's manga and books as spines and covers on bookcases in the gothic room. Only looking: nothing in it can be moved (that is P6), and its speed with very many books is P5b. It comes behind a switch until it is complete (plan section 6).
+
+| # | Rule | Check |
+|---|---|---|
+| L1 | Behind a switch | Given the laptop, when I turn on **Try the new rooms** in Settings, then **Library** appears beside the other tabs, and it is still there after closing and opening the app. It is off at first. Turning it off takes it away. The phone never shows it |
+| L2 | My books on the bookcases | Given nothing has been arranged yet, when I open the Library, then every manga and book I own stands on the shelves, a series together in volume order, everything in alphabetical order, with as many bookcases as they need (at least the three of the approved room). The first volume of a series that has a picture stands cover out. CDs, figures, Funko Pops and wishlist items are not there. Nothing floats or covers anything. Every device shows the same, and nothing is saved |
+| L3 | A saved room as it was saved | Given an arranged room, then each thing stands where and how it was saved (upright, cover out, lying, leaning, upside down), in bookcases with their saved sizes, rows and dividers. Books without a place wait in the unpacking box, which says how many. A wishlist item whose place is kept shows pale with a dashed edge and says it is on my wishlist. A deleted item is gone, and whatever can no longer stand where it was saved waits in the box; nothing is drawn floating or on top of something else |
+| L4 | Spines | A spine shows the name written down it and the volume number at the top, plain (1, 2, 3) unless the series is set to Roman numerals, in the owner's own colours, words and number where saved, and otherwise a colour that is the same for the whole series. Text keeps 4.5:1 contrast on every colour the app picks. Volume 0 shows 0; a very long name stays inside the spine |
+| L5 | Covers | Given a book faces out, then its picture fills the front; without a picture, the front is drawn with the name and number |
+| L6 | Keyboard | Given the Library, then Tab goes through the books in reading order (bookcase by bookcase, shelf by shelf from the top, left to right), the focused book is outlined and in view, and each says what is written on it (name, then volume number as the spine shows it) and its shelf, so asking for it by voice finds it. Enter opens its details; closing them puts the focus back on the book. Esc closes them |
+| L7 | The door | The door to the Crypt stands at the end of the wall; pressing it says the Crypt comes later |
+| L8 | Only looking | Opening the Library, looking round, pressing keys and dragging the mouse across it change nothing and save nothing |
+| L9 | Empty and broken | With no manga or books the room shows, with "Your manga and books will stand here". If the rooms cannot be read, it says so, with Retry |
+| L10 | Accessible | axe finds nothing on the Library with books in it |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

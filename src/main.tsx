@@ -23,6 +23,7 @@ import '@fontsource/alegreya-sans/700.css';
 import '@fontsource/alegreya-sans/800.css';
 import '@fontsource/literata/400.css';
 import '@fontsource/literata/700.css';
+import '@fontsource/grenze/600.css';
 import '@fontsource/grenze/700.css';
 import '@fontsource/im-fell-english/400.css';
 import '@fontsource/cinzel/700.css';

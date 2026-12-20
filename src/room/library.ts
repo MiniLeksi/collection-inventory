@@ -1,0 +1,147 @@
+// What the Library shows, from the collection and the saved rooms (spec L2 to L5, package P5a). Pure: it reads, and
+// changes nothing. A room nobody has arranged yet is shelved on the spot (room/shelving.ts); a saved one is shown as
+// saved (room/saving.ts), except what can no longer stand there (room/drawable.ts).
+import type { Item } from '../domain/item';
+import { buildSeries, type Series } from '../domain/series';
+import type { Board } from './bookcase';
+import { layoutFor } from './carpentry';
+import { drawable } from './drawable';
+import type { Home } from './home';
+import { thingOfItem } from './itemThings';
+import { seriesLookId, thingOf, type RoomPart } from './parts';
+import { homeFrom } from './saving';
+import { shelve } from './shelving';
+import { spineOf, type SeriesLook, type SpineLook } from './spines';
+import { rectOf, rootOf, type Layout } from './support';
+import type { Box, Spot, Spots } from './things';
+import type { Wall } from './wall';
+
+export interface LibraryThing {
+  id: string;
+  item: Item;
+  spot: Spot;
+  /** Where it is on the wall, in the room's own units. */
+  box: Box;
+  /** The shelf it stands on, in the owner's words. */
+  board: string;
+  owned: boolean;
+  spine: SpineLook;
+  /** Its own width and height standing, after the owner's sizes. */
+  size: { w: number; h: number };
+}
+
+export interface Library {
+  wall: Wall;
+  /** In reading order: bookcase by bookcase, shelf by shelf from the top, left to right, piles from the bottom. */
+  things: readonly LibraryThing[];
+  /** How many things wait in the unpacking box. */
+  boxed: number;
+}
+
+const inLibrary = (i: Item) => (i.type === 'Manga' || i.type === 'Book') && i.status === 'Owned';
+
+// The same order on every device, whatever its language.
+const words = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+const volumeOf = (i: Item) => i.volume ?? Number.MAX_SAFE_INTEGER;
+
+interface Shelf {
+  /** Each manga's series, by item id. */
+  series: ReadonlyMap<string, Series>;
+  items: readonly Item[];
+}
+
+function seriesByItem(items: readonly Item[]): ReadonlyMap<string, Series> {
+  return new Map(buildSeries(items).flatMap((s) => s.manga.map((m) => [m.id, s] as const)));
+}
+
+/** Alphabetical by series or title, the volumes of a series in order. */
+function inOrder({ series, items }: Shelf): Item[] {
+  const name = (i: Item) => series.get(i.id)?.name ?? i.names[0] ?? '';
+  return items.toSorted((a, b) => words.compare(name(a), name(b)) || volumeOf(a) - volumeOf(b) || words.compare(a.id, b.id));
+}
+
+/** The books for a first Library: the first volume of each series that has a picture stands cover out. */
+function toShelve(shelf: Shelf, home: Home) {
+  const elsewhere = new Set([...Object.keys(home.there.state.spots), ...home.here.state.box]);
+  const books = inOrder({ ...shelf, items: shelf.items.filter((i) => inLibrary(i) && !elsewhere.has(i.id)) });
+  const faced = new Set<string>();
+  return books.map((item) => {
+    const key = shelf.series.get(item.id)?.key;
+    const faceOut = !!key && !faced.has(key) && !!item.photos?.length;
+    if (faceOut) faced.add(key);
+    return { thing: home.here.thing(item.id), faceOut };
+  });
+}
+
+interface Room {
+  wall: Wall;
+  layout: Layout;
+  spots: Spots;
+  hidden: readonly string[];
+}
+
+/** The Library as saved, or shelved for the first time when no bookcase of it was ever saved. */
+function roomOf(shelf: Shelf, home: Home): Room {
+  const { here } = home;
+  if (here.wall.bookcases.length) {
+    const layout = layoutFor(here);
+    return { wall: here.wall, layout, ...drawable(layout, here.state.spots) };
+  }
+  const { bookcases, spots } = shelve(toShelve(shelf, home));
+  const wall = { ...here.wall, bookcases };
+  return { wall, layout: layoutFor({ ...here, wall }), spots, hidden: [] };
+}
+
+function seriesLooks(shelf: Shelf, parts: readonly RoomPart[]): (id: string) => SeriesLook | undefined {
+  const romans = new Set(parts.filter((p) => p.kind === 'series' && p.roman === true).map((p) => p.id));
+  return (id) => {
+    const s = shelf.series.get(id);
+    if (!s) return undefined;
+    const names = [s.name, ...s.manga.flatMap((m) => m.names)];
+    return { key: s.key, roman: names.some((n) => romans.has(seriesLookId(n))) };
+  };
+}
+
+/** A sort key for reading order: the bookcase (or other board) from the left, its shelf, the pile, then upwards. */
+function readingKey({ wall, layout, spots }: Room, id: string, box: Box): { board: Board; key: number[] } {
+  const [boardId] = rootOf(layout, spots, spots[id]!.on);
+  const board = layout.board(boardId)!;
+  let bottom = id;
+  while (spots[spots[bottom]!.on]) bottom = spots[bottom]!.on;
+  // A stepped bookcase's rows start at different places, so the whole bookcase sorts by where it stands.
+  const column = wall.bookcases.find((c) => c.id === board.bookcase)?.x ?? board.x;
+  return { board, key: [column, board.y, rectOf(layout, spots, bottom).x, -box.y] };
+}
+
+const byKey = (a: readonly number[], b: readonly number[]) => a.reduce((found, v, i) => found || v - b[i]!, 0);
+
+/** How many things wait in the box: packed there, without a place here or in the Crypt, or impossible to draw. */
+function boxedCount(shelf: Shelf, home: Home, room: Room): number {
+  const known = new Map(shelf.items.map((i) => [i.id, i]));
+  const placed = new Set([...Object.keys(room.spots), ...Object.keys(home.there.state.spots)]);
+  const waiting = shelf.items.filter((i) => inLibrary(i) && !placed.has(i.id)).map((i) => i.id);
+  const packed = home.here.state.box.filter((id) => known.has(id) && !placed.has(id));
+  return new Set([...packed, ...waiting, ...room.hidden.filter((id) => known.get(id)?.status === 'Owned')]).size;
+}
+
+/** The Library: its wall, everything that stands in it, and how much waits in the box. */
+export function libraryOf(items: readonly Item[], parts: readonly RoomPart[]): Library {
+  const shelf: Shelf = { items, series: seriesByItem(items) };
+  const byId = new Map(items.map((i) => [i.id, i]));
+  // A place of a thing that is not an item (deleted, or a decoration not drawn yet) is left out.
+  const known = parts.filter((p) => p.kind !== 'place' || byId.has(thingOf(p.id)));
+  const home = homeFrom(known, { here: 'lib', base: (id) => thingOfItem(byId.get(id)!) });
+  const room = roomOf(shelf, home);
+  const series = seriesLooks(shelf, parts);
+  const read = Object.entries(room.spots).map(([id, spot]) => {
+    const item = byId.get(id)!;
+    const box = rectOf(room.layout, room.spots, id);
+    const { board, key } = readingKey(room, id, box);
+    const { w, h } = room.layout.thing(id);
+    const spine = spineOf(item, { look: home.here.state.looks?.[id], series: series(id) });
+    const thing: LibraryThing = { id, item, spot, box, board: board.name, owned: item.status === 'Owned', spine, size: { w, h } };
+    return { thing, key };
+  });
+  read.sort((a, b) => byKey(a.key, b.key));
+  return { wall: room.wall, things: read.map((r) => r.thing), boxed: boxedCount(shelf, home, room) };
+}

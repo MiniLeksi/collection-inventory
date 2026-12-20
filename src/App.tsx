@@ -1,6 +1,7 @@
 // The app's main screen (design.md section 1). Two views:
 //  - Collection: type tabs, search, filters (F4) and the grid of covers;
 //  - Series: every series, or one series' page with its missing volumes (F7, F15);
+//  - Library: the books on the shelves of the gothic room, behind "Try the new rooms" (spec L1 to L10);
 //  - Settings: Looks (theme, font, zoom, background, effects: F8–F12) and Your data (export, import, backup: F17).
 // Either view opens an item's details or the add / edit form in a panel: beside the grid on the laptop,
 // full screen on the phone (decision 39). The phone also has a bottom bar (decision 43).
@@ -41,13 +42,15 @@ import { ZoomControl } from './ui/ZoomControl';
 import { SettingsView } from './ui/SettingsView';
 import { UndoToast } from './ui/UndoToast';
 import { loadPhoneLook } from './looks/phoneLook';
+import { loadTryRooms, saveTryRooms } from './looks/roomsChoice';
+import { LibraryRoom } from './room/ui/LibraryRoom';
 import PhoneApp from './phone/PhoneApp';
 import { usePhoneLayout } from './phone/usePhoneLayout';
 
 /** The three states every list must show (design.md section 3). */
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: Item[] };
 type Tab = 'All' | ItemType | 'Wishlist';
-type View = { kind: 'collection' } | { kind: 'series-list' } | { kind: 'series'; key: string } | { kind: 'settings' };
+type View = { kind: 'collection' } | { kind: 'series-list' } | { kind: 'series'; key: string } | { kind: 'library' } | { kind: 'settings' };
 type Panel = { kind: 'none' } | { kind: 'detail'; id: string } | { kind: 'add'; initial: ItemInput } | { kind: 'edit'; id: string };
 
 const TABS: { key: Tab; label: string }[] = [
@@ -117,6 +120,13 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
       sync.stop();
     };
   }, [sync]);
+
+  // The new rooms are tried out per device until they are complete (spec L1, plan section 6).
+  const [tryRooms, setTryRooms] = useState(loadTryRooms);
+  const changeTryRooms = (on: boolean) => {
+    setTryRooms(on);
+    saveTryRooms(on);
+  };
 
   // Looks of this device (F8–F12, decision 50): applied to the page and remembered whenever they change.
   const [looks, setLooks] = useState<Looks>(() => loadLooks());
@@ -307,7 +317,10 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
 
   let heading = tab === 'All' ? 'Your collection' : tabLabel;
   let subline = load.kind === 'ready' ? resultLine : '';
-  if (view.kind === 'series-list') {
+  if (view.kind === 'library') {
+    heading = 'Library';
+    subline = '';
+  } else if (view.kind === 'series-list') {
     heading = 'Series';
     subline = `${allSeries.length} ${allSeries.length === 1 ? 'series' : 'series'}`;
   } else if (view.kind === 'settings') {
@@ -407,6 +420,13 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
                 </button>
               </li>
             ))}
+            {tryRooms && (
+              <li>
+                <button type="button" className="tab" aria-pressed={view.kind === 'library'} onClick={() => setView({ kind: 'library' })}>
+                  <span>Library</span>
+                </button>
+              </li>
+            )}
             <li className="tabs__series">
               <button type="button" className="tab" aria-pressed={view.kind === 'series-list' || view.kind === 'series'} onClick={() => setView({ kind: 'series-list' })}>
                 <span>Series</span> <span className="tab__count">{allSeries.length}</span>
@@ -487,6 +507,10 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
           <div className="content">
             <section className="content__list" aria-labelledby="list-title">
               {view.kind === 'collection' && collectionContent()}
+              {view.kind === 'library' && load.kind === 'ready' && (
+                <LibraryRoom items={items} selectedId={selectedId} onOpen={openItem} onClose={() => setPanel({ kind: 'none' })} />
+              )}
+              {view.kind === 'library' && load.kind !== 'ready' && collectionContent()}
               {view.kind === 'series-list' && <SeriesList series={allSeries} onOpen={openSeries} />}
               {view.kind === 'settings' && (
                 <SettingsView
@@ -500,6 +524,8 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
                   sync={sync}
                   syncNotice={syncNotice}
                   confirm={confirm}
+                  tryRooms={tryRooms}
+                  onTryRooms={changeTryRooms}
                   onChanged={async () => {
                     await refresh();
                     await loadBackup();

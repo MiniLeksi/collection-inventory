@@ -1,0 +1,164 @@
+// The Library on screen, used the way the owner does (spec L3 to L9, package P5a).
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CollectionDb } from '../../data/db';
+import { saveRooms } from '../../data/roomRepo';
+import type { Item } from '../../domain/item';
+import { DbContext } from '../../ui/DbContext';
+import { placeId, seriesLookId, type RoomPart } from '../parts';
+import { LibraryRoom } from './LibraryRoom';
+
+let db: CollectionDb;
+beforeEach(() => {
+  db = new CollectionDb(`test-${crypto.randomUUID()}`);
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await db.delete();
+});
+
+const item = (id: string, patch: Partial<Item> = {}): Item => ({ id, type: 'Manga', names: ['Berserk'], status: 'Owned', createdAt: '', updatedAt: '', ...patch });
+const two = [item('b1', { volume: 1 }), item('b2', { volume: 2 })];
+const onOpen = vi.fn();
+const onClose = vi.fn();
+beforeEach(() => vi.clearAllMocks());
+
+const room = (items: Item[], selectedId?: string) => (
+  <DbContext.Provider value={db}>
+    <LibraryRoom items={items} selectedId={selectedId} onOpen={onOpen} onClose={onClose} />
+  </DbContext.Provider>
+);
+const show = (items: Item[], selectedId?: string) => render(room(items, selectedId));
+const bookButton = (name: RegExp) => screen.findByRole('button', { name });
+const books = () => screen.getAllByRole('button', { name: /shelf|sill|Chest|Floor/ });
+
+const arranged: RoomPart[] = [
+  { id: 'c1', kind: 'bookcase', room: 'lib', x: 0, name: 'Oak' },
+  { id: placeId('b2'), kind: 'place', at: { room: 'lib', on: 'c1:s1', x: 0, pose: 'face' } },
+  { id: placeId('b1'), kind: 'place', at: { room: 'lib', on: 'c1:s1', x: 200, pose: 'stand' } },
+];
+
+describe('the Library on screen', () => {
+  it('L6: every book is a button that says its name, volume and shelf, in reading order', async () => {
+    show(two);
+    await bookButton(/Berserk 1,/);
+    expect(books().map((b) => b.getAttribute('aria-label'))).toEqual(['Berserk 1, By the window, top shelf', 'Berserk 2, By the window, top shelf']);
+    expect(screen.getByText('2 books on the shelves')).toBeInTheDocument();
+  });
+
+  it('L6: Tab goes from one book to the next, and Enter opens it', async () => {
+    const user = userEvent.setup();
+    show(two);
+    const first = await bookButton(/Berserk 1,/);
+    await user.tab();
+    expect(first).toHaveFocus();
+    await user.tab();
+    expect(await bookButton(/Berserk 2,/)).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(two[1]);
+  });
+
+  it('L6: Esc on a book closes the open details, and closing them puts the focus back on that book', async () => {
+    const user = userEvent.setup();
+    const view = show(two);
+    await user.click(await bookButton(/Berserk 2,/));
+    view.rerender(room(two, 'b2'));
+    expect(await bookButton(/Berserk 2,/)).toHaveAttribute('aria-current', 'true');
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+    document.body.focus();
+    (document.activeElement as HTMLElement).blur(); // the panel had the focus and is gone
+    view.rerender(room(two, undefined));
+    await waitFor(async () => expect(await bookButton(/Berserk 2,/)).toHaveFocus());
+  });
+
+  it('L6: the spoken name holds the words written on the spine, in full and with a Roman numeral where set', async () => {
+    const long = 'The Extraordinarily Long Name That No Spine Could Ever Hold';
+    await saveRooms(db, [], [{ id: seriesLookId('Berserk'), kind: 'series', name: 'Berserk', roman: true }]);
+    show([item('b3', { volume: 3 }), item('b9', { names: [long], type: 'Book' })]);
+    await bookButton(/^Berserk III, /);
+    await bookButton(new RegExp(`^${long}, `));
+  });
+
+  it('L4: a spine shows the name and the number', async () => {
+    show(two);
+    const spine = await bookButton(/Berserk 2,/);
+    expect(spine).toHaveTextContent('2');
+    expect(spine).toHaveTextContent('Berserk');
+  });
+
+  it('L5: a book facing out shows its picture, and without one the name and number', async () => {
+    await db.photos.put({ hash: 'h1', type: 'image/png', data: new ArrayBuffer(4) });
+    await saveRooms(db, [], arranged);
+    const view = show([two[0]!, { ...two[1]!, photos: ['h1'] }]);
+    await waitFor(async () => expect((await bookButton(/Berserk 2,/)).querySelector('img')).not.toBeNull());
+    expect((await bookButton(/Berserk 1,/)).querySelector('img')).toBeNull();
+    view.unmount();
+    show(two);
+    const cover = await bookButton(/Berserk 2,/);
+    expect(cover.querySelector('img')).toBeNull();
+    expect(cover).toHaveTextContent('Berserk');
+    expect(cover.querySelector('.book__cover')).not.toBeNull();
+  });
+
+  it('L3: stands the books where they were saved, and says how many wait in the box', async () => {
+    await saveRooms(db, [], arranged);
+    show([...two, item('b3', { volume: 3 })]);
+    await bookButton(/Berserk 1, Oak, top shelf/);
+    expect(books().map((b) => b.getAttribute('aria-label'))).toEqual(['Berserk 2, Oak, top shelf', 'Berserk 1, Oak, top shelf']);
+    expect(screen.getByText('2 books on the shelves · 1 waiting in the unpacking box')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Unpacking box, 1 waiting' })).toBeInTheDocument();
+  });
+
+  it('L3: a wishlist book in a kept place says it is on the wishlist', async () => {
+    await saveRooms(db, [], arranged);
+    show([two[0]!, { ...two[1]!, status: 'Wishlist' }]);
+    const wished = await bookButton(/Berserk 2, Oak, top shelf, on your wishlist/);
+    expect(wished).toHaveClass('book--wished');
+    expect(await bookButton(/Berserk 1,/)).not.toHaveClass('book--wished');
+  });
+
+  it('L3: a room that arrives by sync shows when the list is read again', async () => {
+    const view = show(two);
+    await bookButton(/Berserk 1, By the window/);
+    await saveRooms(db, [], arranged);
+    view.rerender(room([...two]));
+    await bookButton(/Berserk 1, Oak/);
+  });
+
+  it('L7: the door stands at the end and says the Crypt comes later', async () => {
+    const user = userEvent.setup();
+    show(two);
+    const door = await screen.findByRole('button', { name: 'Door to the Crypt' });
+    expect(screen.queryByText(/The Crypt comes later/)).not.toBeInTheDocument();
+    await user.click(door);
+    expect(screen.getByRole('status')).toHaveTextContent('The Crypt comes later. Your figures and Funko Pops are safe in their own tabs.');
+  });
+
+  it('L8: looking, opening and pressing keys save nothing', async () => {
+    const user = userEvent.setup();
+    show(two);
+    await user.click(await bookButton(/Berserk 1,/));
+    await user.keyboard('{ArrowRight}{ArrowLeft}{Delete}{Backspace}{Control>}z{/Control}');
+    await user.click(screen.getByRole('button', { name: 'Door to the Crypt' }));
+    expect(await db.changes.count()).toBe(0);
+    expect(await db.roomParts.count()).toBe(0);
+  });
+
+  it('L9: with no books the room shows and says they will stand here', async () => {
+    show([item('cd', { type: 'CD' })]);
+    expect(await screen.findByText('Your manga and books will stand here.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Door to the Crypt' })).toBeInTheDocument();
+  });
+
+  it('L9: says when the rooms cannot be read, and Retry reads them again', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(db.roomParts, 'toArray').mockRejectedValueOnce(new Error('broken'));
+    show(two);
+    expect(await screen.findByRole('alert')).toHaveTextContent('The Library could not be opened. Nothing was lost.');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await bookButton(/Berserk 1,/);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

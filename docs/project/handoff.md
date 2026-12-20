@@ -17,7 +17,7 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 - MiniLeksi is "she" (as Stefan refers to her); use "they" for Stefan unless told otherwise.
 - A start page for MiniLeksi's first session (which files to read, in which order, and the first prompt) mirrors section 4 of this page and section 10 of [the implementation plan](implementation-plan.md).
 
-## 3. Where it stands (2026-12-19)
+## 3. Where it stands (2026-12-20)
 
 | Part | State |
 |---|---|
@@ -31,12 +31,13 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | The room rules (P4b) | Built 2026-12-19 (decisions 122 to 126) in `src/room/`: what stands on what, placing and taking, sizes, carpentry, bookcases and shelves along the wall, the two rooms and their shared box, bookcase looks. Each rule is checked step by step against the approved prototype; the stages and the traps are below under "How P4b is built" |
 | Find a picture (P1a and P1b) | Built 2026-12-17 (decisions 115 and 116): a **Find a picture** button on the book, manga and CD form searches Open Library, AniList and MusicBrainz with the Cover Art Archive, and a tapped match is kept as a photo with its credit |
 | The rooms' promises (P4c) | Built 2026-12-19 (decisions 127 to 129, spec R1 to R10): random lists of every room action in both rooms, with undo, redo and saving, checked after every step by a checker written apart from the rules; the edge cases tried on purpose. Found and fixed seven bugs (B-008 to B-014). Also new app code the promises needed: the undo history (`src/room/history.ts`) and rooms to saved parts and back (`src/room/saving.ts`). How it is built is below |
-| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P5a, the Library view (Sonnet)**; the owner's shop test of the phone (milestone M1) can happen any time |
+| The Library, looking only (P5a) | Built 2026-12-20 (decisions 131 and 132, spec L1 to L10): the owner's manga and books on the bookcases, behind Settings → "Try the new rooms". Nothing can be moved yet. How it is built is below under "How P5a is built" |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P5b, the Library's speed (Opus)**; the owner's shop test of the phone (milestone M1) can happen any time |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress
 
-Nothing. The next package is P5a.
+Nothing. The next package is P5b.
 
 ### How P4b is built
 
@@ -63,6 +64,16 @@ How each stage is proven: `src/room/reference/prototype.ts` loads the approved p
 - Bugs found: B-008 to B-014 in [bugs.md](bugs.md). B-009 to B-012 and B-014 are in the prototype too: the app now deliberately differs there, and the prototype side of the comparison tests is adjusted to match (`reference/steps.ts`, `reference/wallcuts.ts`), as for decision 123.
 - StrykerJS (decision 130) breaks the room rules on purpose, one small change at a time, and counts how many the tests notice: `npm run mutate:room`, by hand, not part of `check:all` (it takes about two and a half hours here). It reads `stryker.config.json` and `vitest.stryker.config.ts` (the room tests only); the report goes to `reports/mutation/room.html`, which git ignores. The score is in [status](status.md).
 - The checker was wrong three times, and corrected: two things may stand side by side on one lying book (the approved design allows it); a book may lean on a pile that reaches further than the book under it; and a pile leans as one, so a small leaning figure with a wider one standing on it leans through the wider one (found by the GitHub run of commit 735a308, with a seed this computer had not tried).
+
+### How P5a is built
+
+**P5a, the Library, looking only** (2026-12-20, decisions 131 and 132, spec L1 to L10):
+
+- The switch: `src/looks/roomsChoice.ts` (`shelf-rooms` on this device), `src/ui/RoomsSection.tsx` in Settings; `App.tsx` adds the "Library" entry and view. The phone's app never gets it.
+- What is shown is worked out without a screen: `libraryOf(items, parts)` in `src/room/library.ts`. A room with a saved bookcase is shown as saved (`saving.ts`, then `drawable.ts`); otherwise `shelving.ts` puts the books up on the spot. It never writes. **P6 must save that first arrangement as real parts** (bookcases and places) with the owner's first change, or the books would be shelved anew around it.
+- The screen is `src/room/ui/`: the wall is drawn in the room's own units and scaled to the window's height (`RoomStage`). Every book is a real button, in reading order in the page, so `Tab` and screen readers follow the shelves.
+- What a book is called aloud starts with the words written on it ("Berserk 1"), and the number is drawn above the title by CSS while it comes after it in the page. Keep the two in step: axe fails a button whose name does not contain its visible words.
+- Looks of a single book are read from the look keys `colour`, `ink`, `title`, `number` and `photo`; P8 writes them.
 
 ## 4. Read in this order
 

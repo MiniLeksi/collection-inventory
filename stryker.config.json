@@ -3,7 +3,7 @@
   "_comment": "Mutation testing of the room rules (package P4c, decision 130): breaks the rules on purpose and counts how many breaks the tests catch. Run by hand: npm run mutate:room. Not part of check:all (it takes long).",
   "testRunner": "vitest",
   "vitest": { "configFile": "vitest.stryker.config.ts", "related": false },
-  "mutate": ["src/room/**/*.ts", "!src/room/**/*.test.ts", "!src/room/reference/**"],
+  "mutate": ["src/room/**/*.ts", "!src/room/**/*.test.ts", "!src/room/reference/**", "!src/room/ui/**"],
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/room.html" },

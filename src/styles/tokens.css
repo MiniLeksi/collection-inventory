@@ -24,6 +24,21 @@
   --c-toast: #1b211e;
   --c-on-toast: #f3f4f1;
 
+  /* The gothic rooms keep their own look in every theme (design.md, the approved prototype). */
+  --room-wall: #1d1b20;
+  --room-dado: #3a343a;
+  --room-floor: #2a1d1e;
+  --room-floor-edge: #50393b;
+  --room-shadow: #1c1416;
+  --room-plate: #191213;
+  --room-plate-line: #8a7758;
+  --room-plate-text: #d9c7a0;
+  --room-wished: #cfc8ba;
+  --room-wished-text: #2a2620;
+  --room-focus: #f0d9a0;
+  --room-glow: rgb(240 217 160 / 0.45);
+  --room-font: 'Grenze', Georgia, serif;
+
   /* Drawn covers for items with no photo: 6 tones, each background/text pair at 4.5:1 or more. */
   --cover-0-bg: #0e6b58;
   --cover-0-fg: #ffffff;
