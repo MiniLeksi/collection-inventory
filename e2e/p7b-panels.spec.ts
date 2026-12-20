@@ -63,7 +63,8 @@ async function inEveryPanel(page: Page, check: (which: string) => Promise<void>)
   await titled('Top shelf');
   await check('a row');
   await inPanel(page, 'Put a divider in this row').click();
-  await expect(status(page)).not.toHaveText('');
+  // Its own message: one from the change before may still be on screen (B-027).
+  await expect(status(page)).toHaveText('The divider is in. Drag it to move it.');
   await inPanel(page, 'Bookcase').click();
   await inPanel(page, 'Divider 1, top shelf').click();
   await titled('Divider');

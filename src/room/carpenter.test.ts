@@ -72,7 +72,7 @@ describe('W10 new names never clash', () => {
     await arranged(here);
     const start = await stored();
     await here.act(addBookcase());
-    const made = addBookcase()(libraryHome(three, start).shown, (s) => `${s}${theirs}-1`);
+    const made = addBookcase()(libraryHome(three, start).shown, (s) => `${s}${theirs}-1`, start);
     await fromAnotherDevice(db, { before: start, after: partsOf(made.home, start) });
     return ofKind('bookcase');
   }

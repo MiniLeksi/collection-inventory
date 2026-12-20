@@ -35,10 +35,10 @@ export const addRowAt = ({ bookcase, at }: { bookcase: string; at: number }): Ac
 };
 
 /** A new empty row right above or below this one. */
-export const addRowBeside = (ref: RowRef & { below: boolean }): Act => (home, newName) => {
+export const addRowBeside = (ref: RowRef & { below: boolean }): Act => (home, newName, stored) => {
   const c = home.here.wall.bookcases.find((q) => q.id === ref.bookcase);
   const j = c ? shapeOf(c).rows.findIndex((q) => q.id === ref.row) : -1;
-  return j < 0 ? gone(home) : addRowAt({ bookcase: ref.bookcase, at: j + (ref.below ? 1 : 0) })(home, newName);
+  return j < 0 ? gone(home) : addRowAt({ bookcase: ref.bookcase, at: j + (ref.below ? 1 : 0) })(home, newName, stored);
 };
 
 /** The row taken out; with things on it only once the owner said yes to `agreed` (spec W8). One row has to stay. */

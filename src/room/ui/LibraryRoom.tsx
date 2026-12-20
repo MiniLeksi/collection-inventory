@@ -2,7 +2,8 @@
 // of the gothic room. It draws what room/library.ts makes of the stored rooms; every change goes through the state
 // layer (room/session.ts), which saves it. Every book is a button on the page, but only the bookcases near the window
 // are drawn (decision 134). Books are moved with the keys, the Move buttons, or dragged (decisions 137 and 139 to 142);
-// the bookcases and wall shelves are changed in the Carpentry panel and with their keys (package P7a, LibraryWood.tsx).
+// the bookcases and wall shelves are changed in the Carpentry panel and with their keys (package P7a, LibraryWood.tsx),
+// and how one book looks in its own panel (package P8, BookLook.tsx).
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
 import { crateOf } from '../aim';
@@ -15,10 +16,11 @@ import type { WoodRef } from '../woodPanel';
 import { FLOOR, wallWidth } from '../wall';
 import { ArrangeBar, HistoryBar } from './ArrangeBar';
 import { BookButton, writtenOn } from './BookButton';
+import { SidePanel, useBookLook } from './BookLook';
 import { BookcaseArt } from './BookcaseArt';
 import { DragLayer } from './DragLayer';
 import type { DragStore } from './dragShow';
-import { bookcaseChosen, Carpentry, useCarpentry } from './LibraryWood';
+import { bookcaseChosen, useCarpentry } from './LibraryWood';
 import { isNear } from './near';
 import { useQuestion } from './RoomQuestion';
 import { RoomStage } from './RoomStage';
@@ -158,12 +160,14 @@ interface ArrangeProps {
   thing: LibraryThing | null;
   intoTheBox: (id: string) => void;
   carpentry: ReturnType<typeof useCarpentry>;
+  look: ReturnType<typeof useBookLook>;
 }
 
-/** The buttons for the chosen book, on the same session as the keys and the drag (spec M14 and W6). */
-function Arrange({ session, thing, intoTheBox, carpentry }: Omit<ArrangeProps, 'open'>) {
+/** The buttons for the chosen book, on the same session as the keys and the drag (spec M14, W6 and K1). */
+function Arrange({ session, thing, intoTheBox, carpentry, look }: Omit<ArrangeProps, 'open'>) {
   return (
     <ArrangeBar
+      look={look.button}
       chosen={thing && writtenOn(thing)}
       onStep={(d, held) => (thing ? session.act(stepAlong({ id: thing.id, d, held })) : Promise.resolve())}
       onBox={() => thing && intoTheBox(thing.id)}
@@ -197,7 +201,7 @@ const Failed = ({ text }: { text: string }) => (
   </p>
 );
 
-/** The buttons, the keys and the drag, all on one session. */
+/** The buttons, the keys, the drag and the carpentry, all on one session. */
 function useArranging(root: RefObject<HTMLDivElement | null>, { session, view, items, library }: { session: RoomSession; view: RoomView; items: readonly Item[]; library: Library | null }) {
   const [note, setNote] = useState<Note | null>(null);
   const say = useCallback((text: string) => setNote({ in: session.current, text }), [session]);
@@ -215,6 +219,7 @@ export function LibraryRoom({ items, selectedId, onOpen, onClose }: LibraryRoomP
   const library = useMemo(() => (view.kind === 'open' ? libraryOf(items, view.parts) : null), [items, view]);
   const { note, say, question, drag, keys, carpentry } = useArranging(ref, { session, view, items, library });
   const { thing, choose } = useChosen(library);
+  const look = useBookLook(ref, { thing, selectedId, onClose, carpentry, dragging: drag.dragging });
   if (view.kind === 'broken') return <Broken onRetry={() => void session.open()} />;
   if (!library) return <p className="muted">Opening the Library…</p>;
   const open = view.kind === 'open' ? view : null;
@@ -228,7 +233,7 @@ export function LibraryRoom({ items, selectedId, onOpen, onClose }: LibraryRoomP
       className="library"
       onFocus={pick}
       onPointerDown={pick}
-      onKeyDown={(e) => (e.key === 'Escape' && selectedId ? onClose() : carpentry.onKey(e) || keys.onKey(e))}
+      onKeyDown={(e) => (e.key === 'Escape' && selectedId ? onClose() : look.onKey(e) || carpentry.onKey(e) || keys.onKey(e))}
     >
       <TopLine session={session} open={open} carpentry={carpentry}>
         {summary(library)}
@@ -236,10 +241,10 @@ export function LibraryRoom({ items, selectedId, onOpen, onClose }: LibraryRoomP
         <span role="status">{said(view, note)}</span>
       </TopLine>
       {open?.failed && <Failed text={open.say} />}
-      <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carpentry={carpentry} />
+      <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carpentry={carpentry} look={look} />
       <div className="library__body">
-        <Room library={library} selectedId={selectedId} onOpen={onOpen} onDoor={() => say(DOOR_SAYS)} held={drag.held} drag={drag.store} wood={carpentry.wood} />
-        <Carpentry root={ref} library={library} carpentry={carpentry} />
+        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => say(DOOR_SAYS)} held={drag.held} drag={drag.store} wood={carpentry.wood} />
+        <SidePanel root={ref} library={library} look={look} carpentry={carpentry} say={say} said={open?.say ?? ''} />
       </div>
       {question}
     </div>

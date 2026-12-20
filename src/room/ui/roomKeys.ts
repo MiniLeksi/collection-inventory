@@ -11,7 +11,7 @@ export interface Press {
 }
 
 /** What a key does to the book that has the focus. */
-export type BookCommand = { kind: 'step'; d: 1 | -1 } | { kind: 'box' };
+export type BookCommand = { kind: 'step'; d: 1 | -1 } | { kind: 'box' } | { kind: 'look' };
 
 /** Ctrl Z takes back; Ctrl Y and Ctrl Shift Z bring back. Cmd on a Mac. Null for any other key. */
 export function historyCommand(e: Press): 'undo' | 'redo' | null {
@@ -21,10 +21,11 @@ export function historyCommand(e: Press): 'undo' | 'redo' | null {
   return key === 'y' ? 'redo' : null;
 }
 
-/** ← and → move the book a small step; Delete and Backspace put it in the box. Null for any other key, or with Ctrl, Alt or Cmd. */
+/** ← and → move the book a small step; Delete and Backspace put it in the box; L changes its look. Null for any other key, or with Ctrl, Alt or Cmd. */
 export function bookCommand(e: Press): BookCommand | null {
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return { kind: 'step', d: e.key === 'ArrowRight' ? 1 : -1 };
+  if (e.key.toLowerCase() === 'l') return { kind: 'look' };
   return e.key === 'Delete' || e.key === 'Backspace' ? { kind: 'box' } : null;
 }
 

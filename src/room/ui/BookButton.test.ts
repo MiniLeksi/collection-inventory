@@ -40,7 +40,8 @@ describe('the same thing, drawn again or not', () => {
     ];
     for (const change of changes) expect(sameThing(thing(), change(thing()))).toBe(false);
     // A detail added to LibraryThing later must be added to sameThing too, or its change would never show. The board's
-    // id, its bookcase and its column (P7a) are not drawn: they only count things per row and order the page.
-    expect(Object.keys(libraryOf([item], []).things[0]!).sort()).toEqual(['board', 'boardId', 'bookcase', 'box', 'column', 'id', 'item', 'owned', 'size', 'spine', 'spot']);
+    // id, its bookcase and its column (P7a) are not drawn: they only count things per row and order the page. The series
+    // (P8, and a look when one is chosen) is for the book panel: what either changes on the book is in its spine and size.
+    expect(Object.keys(libraryOf([item], []).things[0]!).sort()).toEqual(['board', 'boardId', 'bookcase', 'box', 'column', 'id', 'item', 'owned', 'series', 'size', 'spine', 'spot']);
   });
 });

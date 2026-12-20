@@ -13,7 +13,7 @@ import type { Spot } from './things';
 export const NOT_THERE = 'It is no longer on the shelves.';
 
 /** An action of the rules on one thing standing in the room here; refused, with a reason, when it is not there. */
-function onThing(id: string, f: (L: Layout, s: RoomState, home: Home) => Outcome): (home: Home) => Done {
+export function onThing(id: string, f: (L: Layout, s: RoomState, home: Home) => Outcome): (home: Home) => Done {
   return (home) => {
     if (!home.here.state.spots[id]) return { home, say: NOT_THERE, changed: false };
     const o = f(layoutFor(home.here), home.here.state, home);

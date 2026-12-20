@@ -84,7 +84,8 @@ test.describe('on the laptop', () => {
     await expect(panel(page).getByRole('slider', { name: /Space above it/ })).toBeVisible();
     expect(await violations(page)).toEqual([]);
     await panel(page).getByRole('button', { name: 'Put a divider in this row' }).click();
-    await expect(status(page)).not.toHaveText('');
+    // Its own message: one from the change before may still be on screen (B-027).
+    await expect(status(page)).toHaveText('The divider is in. Drag it to move it.');
     await panel(page).getByRole('button', { name: 'Bookcase' }).click();
     await panel(page).getByRole('group', { name: 'Dividers' }).getByRole('button', { name: 'Divider 1, top shelf' }).click();
     await expect(panel(page).getByRole('heading', { name: 'Divider' })).toBeFocused();

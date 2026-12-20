@@ -1,16 +1,20 @@
 // Each kind of control in the Carpentry panel (packages P7a and P7b, spec W1 to W5, W9 and W13), drawn the way the
 // approved prototype's side panel draws it, from the plain description in room/woodPanel.ts. What a control does stays
 // there; here it is only shown and used. A slider saves when it is let go (its `change`), not while it is dragged.
-import { useEffect, useRef, useState } from 'react';
+// The book panel's own controls (package P8) are in BookControls.tsx.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Said } from '../editing';
 import type { Control, Group, Picture, WoodRef } from '../woodPanel';
 import { useHeldStep } from './ArrangeBar';
+import { BookControl } from './BookControls';
 import type { Make } from './useWoodWork';
 import { WoodPicture } from './WoodPicture';
 
 export interface Kit {
   run: (make: Make) => Promise<Said>;
   choose: (to: WoodRef) => void;
+  /** Says something beside the count when no change could be made (a picture that cannot be read). */
+  say?: (text: string) => void;
 }
 
 type Of<K extends Control['kind']> = Extract<Control, { kind: K }>;
@@ -38,24 +42,56 @@ function Range({ c, run }: { c: Of<'range'>; run: Kit['run'] }) {
         {c.label}
         <span className="wood__value">{c.words(live)}</span>
       </span>
-      <input ref={ref} type="range" min={c.min} max={c.max} step={1} defaultValue={c.value} onInput={(e) => setLive(Number(e.currentTarget.value))} />
+      <input ref={ref} type="range" data-control={c.key} min={c.min} max={c.max} step={c.step ?? 1} defaultValue={c.value} onInput={(e) => setLive(Number(e.currentTarget.value))} />
     </label>
   );
 }
 
+/**
+ * A field saves its own words: with Enter, on leaving it, and also when the panel moves on to another book or wood while
+ * something typed is still unsaved (the press that moves it redraws the panel before the field loses the focus). It
+ * stays the same field after saving, so the keyboard stays in it (bug B-023).
+ */
+function useField(c: Of<'text'>, run: Kit['run']) {
+  const ref = useRef<HTMLInputElement>(null);
+  const now = useRef({ c, run });
+  const sent = useRef(c.value);
+  /** Shows what is stored. */
+  const show = useCallback(() => {
+    if (ref.current) ref.current.value = sent.current = now.current.c.value;
+  }, []);
+  const save = useCallback((el: HTMLInputElement) => {
+    const value = el.value;
+    if (value === sent.current) return;
+    sent.current = value;
+    // Refused, or nothing to change: the field shows what is stored again, unless more was typed meanwhile.
+    void now.current.run(() => now.current.c.act(value)).then(() => el.value === value && show());
+  }, [show]);
+  useEffect(() => {
+    now.current = { c, run };
+  });
+  useEffect(show, [c.value, show]);
+  useEffect(() => {
+    const el = ref.current!; // drawn with this hook
+    return () => save(el);
+  }, [save]);
+  return { ref, save };
+}
+
 /** A name: saved with Enter or on leaving the field, when it changed. */
 function Text({ c, run }: { c: Of<'text'>; run: Kit['run'] }) {
-  const save = (value: string) => value !== c.value && void run(() => c.act(value));
+  const { ref, save } = useField(c, run);
   return (
     <label className="wood__text">
       <span className="wood__label">{c.label}</span>
       <input
+        ref={ref}
         type="text"
         className="wood__field"
         defaultValue={c.value}
         maxLength={c.max}
-        onBlur={(e) => save(e.currentTarget.value)}
-        onKeyDown={(e) => e.key === 'Enter' && save(e.currentTarget.value)}
+        onBlur={(e) => save(e.currentTarget)}
+        onKeyDown={(e) => e.key === 'Enter' && save(e.currentTarget)}
       />
     </label>
   );
@@ -102,8 +138,9 @@ function Pick({ c, run }: { c: Of<'pick'>; run: Kit['run'] }) {
 /** One of a few, each a button that shows whether it is the one; Made of also shows each look. */
 function Pressed({ c, run }: { c: Of<'pressed'>; run: Kit['run'] }) {
   return (
-    <div className="wood__pressed" role="group" aria-label={c.label}>
-      <span className="wood__label">{c.label}</span>
+    <div className={c.three ? 'wood__pressed wood__pressed--three' : 'wood__pressed'} role="group" aria-label={c.label}>
+      {/* How it stands reads from its buttons, as in the prototype; the group still has its name. */}
+      {!c.three && <span className="wood__label">{c.label}</span>}
       {c.options.map((o) => (
         <button key={o.label} type="button" className={o.picture ? 'wood__seg wood__seg--tile' : 'wood__seg'} aria-pressed={o.pressed} onClick={() => void run(o.act)}>
           {o.picture && <WoodPicture picture={o.picture} />}
@@ -135,7 +172,7 @@ export function ControlOf({ c, kit, layout }: { c: Control; kit: Kit; layout: Gr
     case 'range':
       return <Range key={`${c.key}:${c.value}`} c={c} run={run} />;
     case 'text':
-      return <Text key={`${c.key}:${c.value}`} c={c} run={run} />;
+      return <Text c={c} run={run} />;
     case 'held':
       return <Held c={c} run={run} />;
     case 'button':
@@ -148,5 +185,7 @@ export function ControlOf({ c, kit, layout }: { c: Control; kit: Kit; layout: Gr
       return <Pressed c={c} run={run} />;
     case 'note':
       return <p className="wood__tip">{c.text}</p>;
+    default: // the book panel's own
+      return <BookControl c={c} kit={kit} />;
   }
 }

@@ -321,7 +321,12 @@
 }
 
 .arrange__room > .arrange__name {
-  width: 18ch;
+  width: 14ch;
+}
+
+/* Tighter than other buttons, so the bar stays one line on a 1280 px laptop and the page fits the window (B-025). */
+.arrange__row > .button {
+  padding: 0 var(--sp-4);
 }
 
 .arrange__room > .button::before {
@@ -343,7 +348,7 @@
 
 .arrange__name {
   font-weight: 700;
-  max-width: 18ch;
+  max-width: 14ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

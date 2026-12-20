@@ -26,20 +26,25 @@ export type ButtonLook = 'add' | 'wish';
 /** One control. An `act` is made when it is used; one that asks first is made again with the question agreed to. */
 export type Control =
   | { kind: 'text'; key: string; label: string; value: string; max: number; act: (value: string) => Act }
-  | { kind: 'range'; key: string; label: string; value: number; min: number; max: number; words: (value: number) => string; act: (value: number) => Act }
+  | { kind: 'range'; key: string; label: string; value: number; min: number; max: number; step?: number; words: (value: number) => string; act: (value: number) => Act }
   | { kind: 'button'; key: string; label: string; aria?: string; picture?: Picture; look?: ButtonLook; wide?: boolean; act: (agreed?: string) => Act }
   | { kind: 'held'; key: string; label: string; act: (held: boolean) => Act }
   | { kind: 'choose'; key: string; label: string; note?: string; picture?: Picture; to: WoodRef }
   | { kind: 'pick'; key: string; label: string; value: string; options: ReadonlyArray<{ value: string; label: string }>; act: (value: string) => Act }
-  | { kind: 'pressed'; key: string; label: string; options: ReadonlyArray<{ label: string; pressed: boolean; picture?: Picture; act: () => Act }> }
-  | { kind: 'note'; key: string; text: string };
+  | { kind: 'pressed'; key: string; label: string; three?: boolean; options: ReadonlyArray<{ label: string; pressed: boolean; picture?: Picture; act: () => Act }> }
+  | { kind: 'note'; key: string; text: string }
+  // The book panel's own (package P8, bookPanel.ts).
+  | { kind: 'check'; key: string; label: string; checked: boolean; act: (checked: boolean) => Act }
+  | { kind: 'colours'; key: string; colour: string; ink: string; act: (change: { colour?: string; ink?: string }) => Act }
+  | { kind: 'move'; key: string; label: string; button: string; options: ReadonlyArray<{ value: string; label: string }>; act: (value: string) => Act }
+  | { kind: 'file'; key: string; label: string; spine: { w: number; h: number }; act: (photo: string) => Act };
 
 /** A part of the panel, with its heading when it has one. */
 export interface Group {
   key: string;
   heading?: string;
-  /** How its controls stand: picture tiles side by side, buttons two by two, or rows with their Take out beside. */
-  layout?: 'tiles' | 'pair' | 'rows';
+  /** How its controls stand: picture tiles side by side, buttons two by two, rows with their Take out beside, or a wide field beside a narrow one. */
+  layout?: 'tiles' | 'pair' | 'rows' | 'words';
   controls: Control[];
 }
 

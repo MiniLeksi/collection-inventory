@@ -38,6 +38,8 @@ export interface Done extends Extra {
   home: Home;
   say: string;
   changed: boolean;
+  /** For what the home does not hold (a series' numbering, package P8): the parts to save, given those of the home. */
+  also?: (parts: readonly RoomPart[]) => readonly RoomPart[];
 }
 
 /** What the owner is told, whether anything changed, and the "press again to go past" memory. */
@@ -53,8 +55,8 @@ export interface Said extends Extra {
  */
 export type NewName = (start: string, neighbours?: readonly string[]) => string;
 
-/** An action of the owner's: on the home as shown, with the way to name what it makes. */
-export type Act = (home: Home, newName: NewName) => Done;
+/** An action of the owner's: on the home as shown, with the way to name what it makes and the parts stored now. */
+export type Act = (home: Home, newName: NewName, stored: readonly RoomPart[]) => Done;
 
 /** The home as saved and as shown, from the stored parts. */
 export type Arrange = (parts: readonly RoomPart[]) => Arranged;
@@ -80,11 +82,12 @@ const withPush = (home: Home, push: string): Home => (push ? actedHere(home, { .
 export function planAction(saved: Saved, { arrange, act, push, mark }: { arrange: Arrange; act: Act; push: string; mark: string }): Plan<Said> {
   const { basis, shown } = arrange(saved.parts);
   const taken = saved.parts.map((p) => p.id);
-  const done = act(withPush(shown, push), (start, neighbours = []) => newId(shown, `${start}${mark}-`, [...taken, ...neighbours]));
+  const done = act(withPush(shown, push), (start, neighbours = []) => newId(shown, `${start}${mark}-`, [...taken, ...neighbours]), saved.parts);
   if (done.home.here.wall.room !== shown.here.wall.room) throw new Error('A room change must stay in the room it was made in');
   const result: Said = { say: done.say, changed: done.changed, push: done.home.here.state.push ?? '', ...extraOf(done) };
   if (!done.changed) return { result };
-  const after = partsOf(done.home, saved.parts);
+  const made = partsOf(done.home, saved.parts);
+  const after = done.also ? done.also(made) : made;
   const step = stepOf(partsOf(shown, saved.parts), after);
   return { write: { before: partsOf(basis, saved.parts), after }, steps: step ? withStep(saved.steps, step) : saved.steps, result };
 }

@@ -67,7 +67,7 @@ export function useRoomKeys(keys: Keys) {
     e.preventDefault();
     if (e.repeat && busy()) return;
     if (command.kind === 'step') run(session.act(stepAlong({ id, d: command.d, held: e.repeat })));
-    else intoTheBox(id);
+    else if (command.kind === 'box') intoTheBox(id); // L, the book's panel, is BookLook's
   };
   return { onKey, intoTheBox };
 }

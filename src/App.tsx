@@ -42,7 +42,7 @@ import { ZoomControl } from './ui/ZoomControl';
 import { SettingsView } from './ui/SettingsView';
 import { UndoToast } from './ui/UndoToast';
 import { loadPhoneLook } from './looks/phoneLook';
-import { loadTryRooms, saveTryRooms } from './looks/roomsChoice';
+import { loadTryRooms, saveTryRooms, showsRooms } from './looks/roomsChoice';
 import { LibraryRoom } from './room/ui/LibraryRoom';
 import PhoneApp from './phone/PhoneApp';
 import { usePhoneLayout } from './phone/usePhoneLayout';
@@ -96,7 +96,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   // Sync with Dropbox (F16): runs by itself once connected; reloads the list when something arrives.
   const refreshRef = useRef<() => Promise<void>>(async () => {});
   const sync = useMemo(
-    () => new SyncController({ db, fetch: syncFetch, onReceived: () => void refreshRef.current(), chosenTemplate: () => loadPhoneLook().template }),
+    () => new SyncController({ db, fetch: syncFetch, onReceived: () => void refreshRef.current(), chosenTemplate: () => loadPhoneLook().template, showsRooms }),
     [db, syncFetch],
   );
   const [syncNotice, setSyncNotice] = useState<{ ok: boolean; message: string } | null>(null);
@@ -126,6 +126,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   const changeTryRooms = (on: boolean) => {
     setTryRooms(on);
     saveTryRooms(on);
+    if (on) sync.requestSoon(); // their pictures are only fetched while the rooms are on
   };
 
   // Looks of this device (F8–F12, decision 50): applied to the page and remembered whenever they change.

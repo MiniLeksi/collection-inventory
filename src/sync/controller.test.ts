@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionDb } from '../data/db';
 import { addItem, listItems } from '../data/itemsRepo';
 import { savePhoto } from '../data/photos';
+import { saveRooms } from '../data/roomRepo';
 import { addTemplate } from '../data/templatesRepo';
 import { createManga, displayTitle } from '../domain/item';
+import { lookId } from '../room/parts';
 import { SyncController } from './controller';
 import { DropboxAuthError } from './dropboxAuth';
 import { RemoteError } from './dropboxRemote';
@@ -133,6 +135,25 @@ describe('SyncController and template pictures (T5)', () => {
     await p.syncNow();
     expect(await phone.photos.get(chosen)).toBeDefined();
     expect(await phone.photos.get(other)).toBeUndefined();
+  });
+
+  it('RD8: fetches the rooms\' own pictures only while this device shows the rooms, asked at each round', async () => {
+    await connected(laptop);
+    await connected(phone);
+    const spine = await savePhoto(laptop, { type: 'image/jpeg', data: new Uint8Array([9, 9]).buffer });
+    await saveRooms(laptop, [], [{ id: lookId('b1'), kind: 'look', photo: spine }]);
+    const l = make(laptop);
+    await l.c.start();
+
+    let shows = false;
+    const p = new SyncController({ db: phone, makeRemote: () => remote, showsRooms: () => shows });
+    controllers.push(p);
+    await p.start();
+    expect(await phone.photos.count()).toBe(0);
+
+    shows = true;
+    await p.syncNow();
+    expect(await phone.photos.get(spine)).toBeDefined();
   });
 });
 

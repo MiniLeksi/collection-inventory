@@ -1,7 +1,7 @@
 // The buttons for the chosen book (package P6 stage 2, spec M14; the prototype's side panel and its Undo and Redo):
 // Move left and Move right for a mouse or a finger, as the arrows do (held down they keep going, as the prototype's
 // `press`: after 340 ms, a step every 60 ms), In the unpacking box (asks first), Undo and Redo; from package P7a also
-// Make a gap after it, and the button that opens the Carpentry panel.
+// Make a gap after it, and the button that opens the Carpentry panel; from P8 also Change its look (BookLook.tsx).
 import { useEffect, useRef, type PointerEvent } from 'react';
 
 /** How long a Move button is held before it keeps going, and how often it steps then (the prototype's numbers). */
@@ -51,7 +51,7 @@ export function useHeldStep(step: (held: boolean) => Promise<unknown>) {
   };
 }
 
-const WORDS = { left: 'Move left', right: 'Move right', box: 'In the unpacking box', gap: 'Make a gap after it' };
+const WORDS = { left: 'Move left', right: 'Move right', box: 'In the unpacking box', gap: 'Make a gap after it', look: 'Change its look' };
 
 /**
  * The room the buttons take, unseen: the same buttons beside a name as wide as a name can be. The words are drawn by
@@ -73,9 +73,11 @@ interface Props {
   onBox: () => void;
   /** Opens a gap a finger wide after the chosen book (package P7a, spec W6). */
   onGap: () => void;
+  /** The chosen book's panel: whether it is open, and the way to open it (spec K1). None for a figure or a Pop. */
+  look?: { open: boolean; onLook: () => void };
 }
 
-export function ArrangeBar({ chosen, onStep, onBox, onGap }: Props) {
+export function ArrangeBar({ chosen, onStep, onBox, onGap, look }: Props) {
   const left = useHeldStep((held) => onStep(-1, held));
   const right = useHeldStep((held) => onStep(1, held));
   return (
@@ -96,6 +98,11 @@ export function ArrangeBar({ chosen, onStep, onBox, onGap }: Props) {
             <button type="button" className="button button--secondary" onClick={onGap}>
               {WORDS.gap}
             </button>
+            {look && (
+              <button type="button" className="button button--secondary" aria-expanded={look.open} data-look="" onClick={look.onLook}>
+                {WORDS.look}
+              </button>
+            )}
           </>
         ) : (
           <span className="muted">Choose a book to move it: press it, or Tab to it.</span>

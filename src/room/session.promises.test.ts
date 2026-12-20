@@ -9,6 +9,8 @@
 //  - without another laptop: every room promise of P4c holds, and undo all the way gives the start (M5).
 // From package P7a also the carpentry as the app makes it (reference/appWood.ts), saying yes or no when the room asks
 // first, and another laptop's carpentry under its own mark (spec W8 to W10): no new part ever takes a stored name.
+// From package P8 also the book panel's changes (reference/appLooks.ts): sizes, colours, words, photos, poses, moving
+// to another shelf and the series' Roman numerals (spec K2 to K9).
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CollectionDb } from '../data/db';
@@ -20,10 +22,11 @@ import type { Arrange, Done } from './editing';
 import { newId } from './home';
 import { thingOfItem } from './itemThings';
 import { libraryHome } from './library';
-import { roomEdits, type RoomPart } from './parts';
+import { roomEdits, seriesLookId, type RoomPart } from './parts';
 import { prototypeStart } from './reference/homes';
 import { THING_MOVES, type Doer, type Move } from './reference/moves';
 import { fromAnotherDevice } from './reference/otherDevice';
+import { APP_LOOKS, APP_SERIES } from './reference/appLooks';
 import { APP_WOOD } from './reference/appWood';
 import { pictureOf } from './reference/picture';
 import { brokenPromises } from './reference/promises';
@@ -40,7 +43,9 @@ const { walk: _walk, carry: _carry, ...THINGS } = THING_MOVES;
 const ALL: Record<string, Doer> = { ...THINGS, ...WOOD_MOVES };
 
 type Command = { t: 'act'; move: Move } | { t: 'app'; move: Move } | { t: 'undo' } | { t: 'redo' } | { t: 'reopen' } | { t: 'other'; move: Move } | { t: 'sync' };
-const APP = Object.keys(APP_WOOD);
+/** The app's own actions: carpentry and the book panel. */
+const APP_DOERS = { ...APP_WOOD, ...APP_LOOKS };
+const APP = Object.keys(APP_DOERS);
 
 const moveArb = (kinds: readonly string[]) => fc.record({ kind: fc.constantFrom(...kinds), n: fc.array(fc.nat(9999), { minLength: 8, maxLength: 8 }) });
 function commandsArb({ kinds, others, app }: { kinds: readonly string[]; others: boolean; app: boolean }) {
@@ -103,23 +108,30 @@ async function act(r: Run, move: Move): Promise<void> {
   for (const key of changedDetails(before, after)) r.theirs.delete(key); // the owner changed it now
 }
 
-/** The owner's carpentry as the app makes it; when the room asks first, yes or no as the move says (spec W8). */
+/** The owner's carpentry and book changes as the app makes them; when the room asks first, yes or no as the move says (spec W8). */
 async function appAct(r: Run, move: Move): Promise<void> {
   const before = await stored(r);
   const view = r.session.current;
   // Nothing to do it to: a press that does nothing, which still meets the room as stored, as a refused one does.
-  const make = (view.kind === 'open' ? APP_WOOD[move.kind]!(r.arrange(view.parts).shown, move.n) : null) ?? (() => nothing);
-  let said = await r.session.act(make());
+  const make = (view.kind === 'open' ? APP_DOERS[move.kind]!(r.arrange(view.parts).shown, move.n, { base: r.base }) : null) ?? (() => nothing);
+  let done: Done | null = null;
+  const watched = (made: ReturnType<typeof make>): ReturnType<typeof make> => (home, name, parts) => (done = made(home, name, parts));
+  let said = await r.session.act(watched(make()));
   if (said.ask) {
     expect(await stored(r)).toEqual(before); // asking writes nothing
-    if (move.n[7]! % 3) said = await r.session.act(make(said.ask.question));
+    if (move.n[7]! % 3) said = await r.session.act(watched(make(said.ask.question)));
   }
   const after = await stored(r);
   if (!said.changed) expect(after).toEqual(before);
+  else expect(pictureOf(shownOf(r, after))).toEqual(pictureOf(done!.home)); // what is stored opens as the room the rules made
+  if (said.changed && move.kind === 'roman') expect(romanSaved(after, move.n)).toBe(move.n[1]! % 2 === 0); // the tick is kept (spec K6)
   const ids = new Set(before.map((p) => p.id));
   if (said.made) expect(ids.has(said.made)).toBe(false); // W10: a new part never takes a stored name
   for (const key of changedDetails(before, after)) r.theirs.delete(key);
 }
+
+/** Whether the stored parts say the series a `roman` move names has Roman numerals. */
+const romanSaved = (parts: readonly RoomPart[], n: readonly number[]) => parts.some((p) => p.kind === 'series' && p.id === seriesLookId(APP_SERIES[n[0]! % 2]!) && p.roman === true);
 
 async function turn(r: Run, way: 'undo' | 'redo'): Promise<void> {
   const before = await stored(r);
@@ -135,10 +147,10 @@ const THEIR_MARK = 'theirs00';
 /** The other laptop's move: a thing moved, or its own carpentry, named with its own mark (yes to any question). */
 function theirMove(r: Run, shown: Done['home'], move: Move): Done | null {
   if (move.kind in THINGS) return THINGS[move.kind]!(shown, move.n, { base: r.base });
-  const make = APP_WOOD[move.kind]!(shown, move.n);
+  const make = APP_DOERS[move.kind]!(shown, move.n, { base: r.base });
   const name = (start: string, also: readonly string[] = []) => newId(shown, `${start}${THEIR_MARK}-`, [...r.other.map((p) => p.id), ...also]);
-  const first = make?.()(shown, name);
-  return first?.ask ? make!(first.ask.question)(shown, name) : (first ?? null);
+  const first = make?.()(shown, name, r.other);
+  return first?.ask ? make!(first.ask.question)(shown, name, r.other) : (first ?? null);
 }
 
 /** The other laptop makes one move on its own copy, which then arrives here by sync. */
@@ -216,6 +228,7 @@ async function checkRuns(start: Start, { doers, others, app = false }: { doers: 
         if (others) return;
         while ((await r.session.undo()).changed);
         expect(pictureOf(shownOf(r, await stored(r)))).toEqual(pictureOf(shownOf(r, start.parts)));
+        expect((await stored(r)).filter((p) => p.kind === 'series' && p.roman === true)).toEqual([]); // the tick is undone too
       } finally {
         await db.delete();
       }

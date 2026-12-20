@@ -65,5 +65,5 @@ export function Carpentry({ root, library, carpentry }: PanelProps) {
     setWood(null);
     root.current?.querySelector<HTMLElement>('[data-carpentry]')?.focus();
   };
-  return <WoodPanel panel={panelFor(library.wall, wood, kit)} run={run} choose={setWood} onClose={close} />;
+  return <WoodPanel panel={panelFor(library.wall, wood, kit)} shown={Object.values(wood).join(':')} run={run} choose={setWood} onClose={close} />;
 }

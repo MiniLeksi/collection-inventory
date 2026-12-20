@@ -34,6 +34,8 @@ interface Deps {
   soonMs?: number;
   /** This device's template choice, read at each round: only its background picture is fetched (T5). */
   chosenTemplate?: () => string | undefined;
+  /** Whether this device shows the rooms, asked at each round: only then are their own pictures fetched (RD8). */
+  showsRooms?: () => boolean;
 }
 
 export async function loadToken(db: CollectionDb): Promise<DropboxToken | undefined> {
@@ -186,7 +188,8 @@ export class SyncController {
     try {
       const remote = (this.deps.makeRemote ?? ((t) => new DropboxRemote(t, this.fetcher)))(this.tokenSource);
       const changes = await syncOnce(this.deps.db, remote);
-      const photos = await syncPhotos(this.deps.db, remote, { chosenTemplate: this.deps.chosenTemplate?.() });
+      const wanted = { chosenTemplate: this.deps.chosenTemplate?.(), roomPictures: this.deps.showsRooms?.() };
+      const photos = await syncPhotos(this.deps.db, remote, wanted);
       if (changes.pulled > 0 || photos.downloaded > 0) this.deps.onReceived?.();
       if ((this.status.kind as SyncStatus['kind']) !== 'off') this.set({ kind: 'idle', lastSyncedAt: new Date(this.now()).toISOString() });
     } catch (e) {

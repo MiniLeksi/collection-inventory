@@ -15,7 +15,7 @@ import { homeFrom } from './saving';
 import { shelve } from './shelving';
 import { spineOf, type SeriesLook, type SpineLook } from './spines';
 import { rectOf, rootOf, type Layout } from './support';
-import type { Box, Spot, Spots } from './things';
+import type { Box, Look, Spot, Spots } from './things';
 import type { Wall } from './wall';
 
 export interface LibraryThing {
@@ -35,7 +35,13 @@ export interface LibraryThing {
   spine: SpineLook;
   /** Its own width and height standing, after the owner's sizes. */
   size: { w: number; h: number };
+  /** The owner's own choices for it, as saved, for the book panel (package P8). */
+  look?: Look;
+  /** The series a manga belongs to: its name, every name its volumes go by, and whether its numbers are Roman. */
+  series?: InSeries;
 }
+
+export type InSeries = SeriesLook & { name: string; names: readonly string[] };
 
 export interface Library {
   wall: Wall;
@@ -99,13 +105,13 @@ function roomOf(shelf: Shelf, home: Home): Room {
   return { wall, layout: layoutFor({ ...here, wall }), spots, hidden: [] };
 }
 
-function seriesLooks(shelf: Shelf, parts: readonly RoomPart[]): (id: string) => SeriesLook | undefined {
+function seriesLooks(shelf: Shelf, parts: readonly RoomPart[]): (id: string) => InSeries | undefined {
   const romans = new Set(parts.filter((p) => p.kind === 'series' && p.roman === true).map((p) => p.id));
   return (id) => {
     const s = shelf.series.get(id);
     if (!s) return undefined;
     const names = [s.name, ...s.manga.flatMap((m) => m.names)];
-    return { key: s.key, roman: names.some((n) => romans.has(seriesLookId(n))) };
+    return { key: s.key, name: s.name, names, roman: names.some((n) => romans.has(seriesLookId(n))) };
   };
 }
 
@@ -170,8 +176,10 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[]): L
     const box = rectOf(room.layout, room.spots, id);
     const { board, key } = readingKey(room, id, box);
     const { w, h } = room.layout.thing(id);
-    const spine = spineOf(item, { look: home.here.state.looks?.[id], series: series(id) });
-    const thing: LibraryThing = { id, item, spot, box, board: board.name, boardId: board.id, ...(board.bookcase ? { bookcase: board.bookcase } : {}), column: key[0]!, owned: item.status === 'Owned', spine, size: { w, h } };
+    const [look, inSeries] = [home.here.state.looks?.[id], series(id)];
+    const spine = spineOf(item, { look, series: inSeries });
+    const chosen = { ...(look ? { look } : {}), ...(inSeries ? { series: inSeries } : {}) };
+    const thing: LibraryThing = { id, item, spot, box, board: board.name, boardId: board.id, ...(board.bookcase ? { bookcase: board.bookcase } : {}), column: key[0]!, owned: item.status === 'Owned', spine, size: { w, h }, ...chosen };
     return { thing, key };
   });
   read.sort((a, b) => byKey(a.key, b.key));

@@ -102,6 +102,39 @@ describe('W2, W9 a slider saves when let go, and Undo takes it back', () => {
   });
 });
 
+describe('B-023 saving from the panel keeps the keyboard where it was', () => {
+  it('a slider saved with an arrow key keeps the focus, and so does a name saved with Enter', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(await plate('By the door'));
+    const width = inPanel().getByRole('slider', { name: /Width/ });
+    act(() => width.focus());
+    fireEvent.change(width, { target: { value: '701' } }); // what one press of → does
+    await waitFor(async () => expect((await stored('c3'))?.width).toBe(701));
+    await waitFor(() => expect(inPanel().getByRole('slider', { name: /Width/ })).toHaveFocus());
+    const name = inPanel().getByRole('textbox', { name: 'Name' });
+    await user.clear(name);
+    await user.type(name, 'Mine{Enter}');
+    await waitFor(() => expect(status()).toHaveTextContent('Renamed.'));
+    expect(inPanel().getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+});
+
+describe('B-024 a name typed in the panel', () => {
+  it('is saved for its own bookcase when another one is pressed before the field is left', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(await plate('By the door'));
+    const name = inPanel().getByRole('textbox', { name: 'Name' });
+    await user.clear(name);
+    await user.type(name, 'Mine');
+    fireEvent.pointerDown(await plate('Late nights')); // the panel shows the other one before the field loses the focus
+    await waitFor(async () => expect((await stored('c3'))?.name).toBe('Mine'));
+    expect((await stored('c2'))?.name).toBe('Late nights');
+    expect(inPanel().getByRole('textbox', { name: 'Name' })).toHaveValue('Late nights');
+  });
+});
+
 describe('W8 asking first, in the room’s own question', () => {
   it('Take out a row with books: Keep it changes nothing; Take it out puts them in the box', async () => {
     const user = userEvent.setup();

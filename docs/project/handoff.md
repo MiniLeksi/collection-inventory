@@ -37,12 +37,24 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | Moving things, stage 2 (P6) | Built and reviewed 2026-12-20 (decisions 139 to 144, spec M9 to M16): drag a book with the mouse or a finger, an outline where it lands, Move left and Move right buttons, Undo and Redo buttons, the room's own yes/no question, and a press and a drop made quicker with 2,000 books |
 | Carpentry on screen (P7a) | Built 2026-12-20 (decisions 145 to 148, spec W1 to W12): bookcase plates and wall shelves are buttons, a Carpentry panel beside the room for every piece of carpentry, keys on the wood, Make a gap after it; all through the room session. How it is built is below under "How P7a is built" |
 | The prototype's panels (P7b) | Built and reviewed 2026-12-20 (decisions 149 to 151, spec W13 and W14): the panel looks as in the approved prototype, with picture buttons, and choosing a book no longer moves the room on a narrow window. How it is built is below under "How P7b is built" |
-| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P8 (how a book looks)**; dragging wood with the mouse or a finger is not in any package's line yet (see [what's missing](whats-missing.md)); the owner's shop test of the phone (milestone M1) can happen any time |
+| How a book looks (P8) | Built 2026-12-20 (decisions 152 to 155, spec K1 to K10, bugs B-023 and B-024), waiting for review: a panel for one book, from **Change its look** or `L`. How it is built is below under "How P8 is built" |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P9 (the unpacking box)**; dragging wood with the mouse or a finger is not in any package's line yet (see [what's missing](whats-missing.md)); the owner's shop test of the phone (milestone M1) can happen any time |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress
 
-P7b, the prototype's bookcase panels: built and reviewed. Design below under "How P7b is built". Before it, P7a (carpentry on screen) and P6, moving things. Stage 1 (the state layer, saving, undo across a reload, sync, the arrow keys and Delete) is built and reviewed; stage 2 (dragging with the mouse and touch, the landing outline, the Move buttons, the room's own question, the dragging speed budgets) is built and reviewed. Design below under "How P6 is built".
+P8, how a book looks: built, to be reviewed. Design below under "How P8 is built". Before it, P7b, the prototype's bookcase panels: built and reviewed ("How P7b is built"); P7a (carpentry on screen) and P6, moving things. Stage 1 (the state layer, saving, undo across a reload, sync, the arrow keys and Delete) is built and reviewed; stage 2 (dragging with the mouse and touch, the landing outline, the Move buttons, the room's own question, the dragging speed budgets) is built and reviewed. Design below under "How P6 is built".
+
+### How P8 is built
+
+**How a book looks** (2026-12-20, decisions 152 to 155, spec K1 to K10). No room rule changed.
+
+- **Actions** (`src/room/bookLooks.ts`): each is an `Act` for `session.act` around a P4b rule (`resize`, `plain`, `pose`, `lean`, `toBoard`), or a change to the thing's `look` (`paintBook`). A book that is gone by then is refused (`onThing`, `moving.ts`). `wordsFor` and `numberFor` turn what was typed into what is saved.
+- **The Roman tick** is the one change to something the `Home` does not hold. So an `Act` also gets the stored parts, and `Done` may carry `also(parts)`, which `planAction` (`editing.ts`) applies to the parts before saving and making the undo step.
+- **The panel is data** (`bookPanel.ts`), drawn by the same `WoodPanel` as Carpentry; its own controls (tick, colours, Move it to, photo) are in `ui/BookControls.tsx`. `ui/BookLook.tsx` holds whether it is open, `L`, `Esc`, where the focus goes, and which of the two panels shows. `LibraryThing` gained `look` and `series` (not drawn: `sameThing` ignores them).
+- **Spine photo**: `ui/spinePhoto.ts` (`spineCut` is the geometry, `cutSpine` draws it), then `savePhoto`, then the hash on the `look` part.
+- **Proof**: `bookLooks.test.ts`, `LibraryBook.test.tsx`, `spinePhoto.test.ts`, the random promise runs with the panel's changes (`src/room/reference/appLooks.ts`), `e2e/p8-book-look.spec.ts` (44 px, axe, focus, keyboard, touch, narrow windows, real colours, a real photo) and `e2e/p8-book-look-speed.spec.ts`.
+- **Traps:** a field in a panel is keyed by what the panel is for, never by its value, and saves when removed (B-024); a slider is still keyed by its value, so the panel restores its focus by `data-control` (B-023). A press moves the panel before the field loses the focus. `useRoomKeys` must treat only `box` as the box: `L` also reaches it on a figure.
 
 ### How P7b is built
 

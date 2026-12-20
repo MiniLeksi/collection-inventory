@@ -24,6 +24,12 @@ describe('the Library keys', () => {
     for (const key of ['ArrowUp', 'ArrowDown', 'Enter', ' ', 'a']) expect(bookCommand(press(key))).toBeNull();
   });
 
+  it('K1: L opens the book’s panel, also with Shift; not with Ctrl, Alt or Cmd', () => {
+    expect(bookCommand(press('l'))).toEqual({ kind: 'look' });
+    expect(bookCommand(press('L', { shiftKey: true }))).toEqual({ kind: 'look' });
+    for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) expect(bookCommand(press('l', mods))).toBeNull();
+  });
+
   it('W7: on a bookcase or wall shelf the arrows move 6 units, with Shift 1; Delete and Backspace take it away', () => {
     expect(woodCommand(press('ArrowRight'))).toEqual({ kind: 'step', dx: 6, dy: 0 });
     expect(woodCommand(press('ArrowLeft', { shiftKey: true }))).toEqual({ kind: 'step', dx: -1, dy: 0 });
