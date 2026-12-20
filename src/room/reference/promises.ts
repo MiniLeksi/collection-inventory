@@ -146,7 +146,9 @@ function leaning(s: Seen, k: string): void {
   const spot = s.spots[k]!;
   if (!spot.angle || spot.pose === 'flat') return;
   const stand = s.stands.get(spot.on);
-  const r = rectOf(s, k)!;
+  const own = rectOf(s, k)!;
+  const pile = outline(towerOf(s, k).map((t) => rectOf(s, t)!)); // a pile leans as one: its widest piece meets the neighbour
+  const r = { ...own, x: pile.x, w: pile.w };
   const right = spot.angle > 0;
   const gap = (o: Rect) => (right ? o.x - (r.x + r.w) : r.x - (o.x + o.w));
   const tall = (o: Rect) => o.y <= r.y + r.h - thingOf(s, k).h * 0.78 + 0.01;

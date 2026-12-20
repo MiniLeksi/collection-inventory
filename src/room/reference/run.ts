@@ -172,7 +172,6 @@ export interface RunFrom {
  */
 export async function checkRuns(start: RunFrom, { kinds, numRuns, longest }: { kinds?: readonly string[]; numRuns: number; longest: number }): Promise<void> {
   const seed = Number(process.env.ROOM_SEED) || undefined;
-  const path = process.env.ROOM_PATH; // with ROOM_SEED: replays exactly the failing run fast-check printed
   await fc.assert(
     fc.asyncProperty(commandsArb(moveArb(kinds), longest), async (cmds) => {
       const db = new CollectionDb(`promises-${crypto.randomUUID()}`);
@@ -184,6 +183,6 @@ export async function checkRuns(start: RunFrom, { kinds, numRuns, longest }: { k
         await db.delete();
       }
     }),
-    { numRuns, ...(seed ? { seed } : {}), ...(seed && path ? { path, endOnFailure: true } : {}) },
+    { numRuns, ...(seed ? { seed } : {}) },
   );
 }

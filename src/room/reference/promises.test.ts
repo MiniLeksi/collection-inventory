@@ -8,6 +8,7 @@ import type { Furnished } from '../carpentry';
 import type { Home } from '../home';
 import type { Spot } from '../things';
 import { prototypeStart, type Start } from './homes';
+import { withLooks } from '../saving';
 import { brokenPromises } from './promises';
 
 let lib: Start;
@@ -31,6 +32,20 @@ describe('the promise checker', () => {
   it('finds nothing wrong in the approved rooms, from either room', () => {
     expect(brokenPromises(lib.home, lib.owned)).toEqual([]);
     expect(brokenPromises(crypt.home, crypt.owned)).toEqual([]);
+  });
+
+  it('a pile leans as one: a small figure leaning, with a wider one standing on it that touches its neighbour', () => {
+    // found by a random run on GitHub: p_gojo made smaller under p_yogo; the app (and the prototype) measure the pile
+    const looks = { p_gojo: { k: 0.6 } };
+    const room = crypt.home.here;
+    const changed = spotsChanged((s) => {
+      s.p_gojo = { on: 'k2:s3', pose: 'stand', angle: -18, x: 314.16 };
+      s.p_yogo = { on: 'p_gojo', pose: 'stand', x: -15.96 };
+    })({ ...room, state: { ...room.state, looks }, thing: withLooks(crypt.base, looks) });
+    const there = { ...crypt.home.there, state: { ...crypt.home.there.state, looks }, thing: changed.thing };
+    expect(brokenPromises({ here: changed, there }, crypt.owned)).toEqual([]);
+    const alone = spotsChanged((s) => delete s.p_yogo)(changed);
+    expect(brokenPromises({ here: alone, there }, crypt.owned)).toEqual(['p_yogo is there 0 times', 'crypt: p_gojo leans on nothing']);
   });
 
   const things: Array<[string, () => [Start, Home], RegExp]> = [

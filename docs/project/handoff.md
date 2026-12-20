@@ -62,7 +62,7 @@ How each stage is proven: `src/room/reference/prototype.ts` loads the approved p
 - `src/room/promises.test.ts` runs 30 lists of up to 40 commands per test in the normal checks (about 12 seconds). For a long hunt: `ROOM_RUNS=150 npx vitest run src/room/promises.test.ts` (about two minutes). `src/room/edges.test.ts` tries the plan's edge cases on purpose.
 - Bugs found: B-008 to B-014 in [bugs.md](bugs.md). B-009 to B-012 and B-014 are in the prototype too: the app now deliberately differs there, and the prototype side of the comparison tests is adjusted to match (`reference/steps.ts`, `reference/wallcuts.ts`), as for decision 123.
 - StrykerJS (decision 130) breaks the room rules on purpose, one small change at a time, and counts how many the tests notice: `npm run mutate:room`, by hand, not part of `check:all` (it takes about two and a half hours here). It reads `stryker.config.json` and `vitest.stryker.config.ts` (the room tests only); the report goes to `reports/mutation/room.html`, which git ignores. The score is in [status](status.md).
-- The checker was wrong twice, and corrected: two things may stand side by side on one lying book (the approved design allows it), and a book may lean on a pile that reaches further than the book under it.
+- The checker was wrong three times, and corrected: two things may stand side by side on one lying book (the approved design allows it); a book may lean on a pile that reaches further than the book under it; and a pile leans as one, so a small leaning figure with a wider one standing on it leans through the wider one (found by the GitHub run of commit 735a308, with a seed this computer had not tried).
 
 ## 4. Read in this order
 
