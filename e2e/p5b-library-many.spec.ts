@@ -52,8 +52,11 @@ test('L12: only the bookcases near the window are drawn, and only their pictures
   await region(page).evaluate((room) => (room.scrollLeft = room.scrollWidth));
   await expect(books(page).last().locator('.book__body')).toHaveCount(1);
   await expect(books(page).first().locator('.book__body')).toHaveCount(0);
-  await expect(region(page).getByText(bookcases.at(-1)!.name, { exact: true })).toBeVisible();
-  await expect(region(page).getByText('By the window')).toHaveCount(0);
+  // Since P7a every bookcase's name plate is a button, drawn or not (spec W1); its drawing is what waits.
+  const drawnAt = () => region(page).locator('.room__case').evaluateAll((all) => all.map((c) => parseFloat((c as HTMLElement).style.left)));
+  await expect.poll(drawnAt).toContain(bookcases.at(-1)!.x);
+  expect(await drawnAt()).not.toContain(bookcases[0]!.x);
+  await expect(region(page).getByRole('button', { name: `${bookcases.at(-1)!.name}, bookcase. Change it` })).toBeVisible();
   await expect.poll(async () => (await drawn(page)).pictures).toBeGreaterThan(0);
 });
 
@@ -66,6 +69,8 @@ test('L6, L12: every book is a button in reading order, and Tab draws each far b
   await books(page).nth(lastDrawn).focus();
   for (let i = 1; i <= 120; i++) {
     await page.keyboard.press('Tab');
+    // Since P7a a bookcase's name plate comes just before its books (spec W1): Tab goes past it.
+    if (await page.locator(':focus').getAttribute('data-bookcase')) await page.keyboard.press('Tab');
     await expect(page.locator(':focus')).toHaveAttribute('data-book', order[lastDrawn + i]!);
     await expect.poll(() => focusedIsInViewAndDrawn(page), { message: `book ${lastDrawn + i} in view and drawn (B-017)` }).toBe(true);
   }

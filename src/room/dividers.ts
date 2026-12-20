@@ -71,14 +71,17 @@ function plant(room: Furnished, { id, d, tol }: { id: string; d: Divider; tol?: 
 
 const wished = (room: Furnished, say: string, wish: Wish): Built => ({ room, say, changed: false, wish });
 
-/** A new divider through rows ja to jb, near the middle of what the owner sees (`middle`, along the wall). */
-export function newDivider(room: Furnished, { id, ja, jb, middle }: { id: string; ja: number; jb: number; middle: number }): Built {
+/**
+ * A new divider through rows ja to jb, near the middle of what the owner sees (`middle`, along the wall), named `name`
+ * when given (the screen's, decision 146).
+ */
+export function newDivider(room: Furnished, { id, ja, jb, middle, name }: { id: string; ja: number; jb: number; middle: number; name?: string }): Built {
   const c = bookcaseIn(room.wall, id);
   const g = shapeOf(c);
   const at = middle - c.x - 67;
   const x = at < g.w * 0.1 || at > g.w * 0.9 - 14 ? g.w / 2 - 7 : at;
-  const n = 1 + Math.max(0, ...(c.dividers ?? []).map((d) => Number(d.id.split('d').pop())));
-  const d: Divider = { id: `${id}d${n}`, x, thickness: 14, from: g.rows[ja]!.id, to: g.rows[jb]!.id };
+  const n = () => 1 + Math.max(0, ...(c.dividers ?? []).map((d) => Number(d.id.split('d').pop())));
+  const d: Divider = { id: name ?? `${id}d${n()}`, x, thickness: 14, from: g.rows[ja]!.id, to: g.rows[jb]!.id };
   const q = plant(room, { id, d });
   if ('o' in q) return kept(q.o.room, 'The divider is in. Drag it to move it.');
   return wished(room, ja === jb ? 'This row has no free strip for it.' : `No strip is free in all ${jb - ja + 1} rows at once.`, { bookcase: id, divider: d });

@@ -1,6 +1,6 @@
 // What is built into the Library and cannot be moved: the window with its sill, the chest, the unpacking box and the
-// door to the Crypt, plus the wall shelves the owner has (carried over from the prototype's drawings).
-import { CRATE, depthOf, type Wall } from '../wall';
+// door to the Crypt (carried over from the prototype's drawings). The wall shelves are buttons (WoodButtons, P7a).
+import { CRATE, type Wall } from '../wall';
 
 /** The doorway stands past the end of the wall, where nothing can be put. */
 export const DOOR = 260;
@@ -57,9 +57,6 @@ export function Scenery({ wall, viewTop, waiting }: Props) {
   return (
     <>
       <Window x={wall.built.bay} viewTop={viewTop} />
-      {wall.shelves.map((s) => (
-        <span key={s.id} aria-hidden="true" className={`room__shelf ${s.plinth ? 'room__shelf--plinth' : ''}`} style={{ left: s.x - 8, top: s.y - viewTop, width: s.w + 16, height: depthOf(s) }} />
-      ))}
       <Crate x={CRATE.x + wall.built.box} viewTop={viewTop} waiting={waiting} />
     </>
   );

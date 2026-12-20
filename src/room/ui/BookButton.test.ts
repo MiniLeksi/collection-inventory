@@ -12,6 +12,9 @@ const thing = (): LibraryThing => ({
   spot: { on: 'c1:s1', x: 10, pose: 'stand' },
   box: { x: 10, y: 100, w: 30, h: 120 },
   board: 'By the window, top shelf',
+  boardId: 'c1:s1',
+  bookcase: 'c1',
+  column: 0,
   owned: true,
   spine: { title: 'Berserk', name: 'Berserk', number: '1', colour: '#111', ink: '#eee', emblem: 'M0 0' },
   size: { w: 30, h: 120 },
@@ -36,7 +39,8 @@ describe('the same thing, drawn again or not', () => {
       (t) => ({ ...t, size: { ...t.size, w: 31 } }),
     ];
     for (const change of changes) expect(sameThing(thing(), change(thing()))).toBe(false);
-    // A detail added to LibraryThing later must be added to sameThing too, or its change would never show.
-    expect(Object.keys(libraryOf([item], []).things[0]!).sort()).toEqual(['board', 'box', 'id', 'item', 'owned', 'size', 'spine', 'spot']);
+    // A detail added to LibraryThing later must be added to sameThing too, or its change would never show. The board's
+    // id, its bookcase and its column (P7a) are not drawn: they only count things per row and order the page.
+    expect(Object.keys(libraryOf([item], []).things[0]!).sort()).toEqual(['board', 'boardId', 'bookcase', 'box', 'column', 'id', 'item', 'owned', 'size', 'spine', 'spot']);
   });
 });

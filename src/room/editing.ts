@@ -2,7 +2,8 @@
 // stored at that moment. Pure: it is given the stored parts and undo steps, and says what to write; room/session.ts
 // and the store (data/roomRepo.ts) do the writing, in one transaction with the reading.
 import type { Arranged } from './arranged';
-import { actedHere, type Home } from './home';
+import type { Question, Wish } from './carpentry';
+import { actedHere, newId, type Home } from './home';
 import type { RoomPart } from './parts';
 import { partsOf } from './saving';
 import { CHANGED_SINCE, redoneSteps, stepOf, turned, undoneSteps, withStep, type Mine, type Step, type Steps, type Way } from './undoSteps';
@@ -22,19 +23,38 @@ export interface Plan<T> {
   result: T;
 }
 
+/** What a piece of carpentry may add to what it says (package P7a): a question to ask first, a divider wished for, a new part's name. */
+export interface Extra {
+  /** Asked before anything changes; the owner's yes makes the action again with this question (room/carpenter.ts). */
+  ask?: Question;
+  /** The divider to offer room for from now on; null clears it (room/carpentry.ts, `Built`). */
+  wish?: Wish | null;
+  /** The name of the bookcase, wall shelf, row or divider the action made. */
+  made?: string;
+}
+
 /** An action of the owner's on the home, as the room rules give it. */
-export interface Done {
+export interface Done extends Extra {
   home: Home;
   say: string;
   changed: boolean;
 }
 
 /** What the owner is told, whether anything changed, and the "press again to go past" memory. */
-export interface Said {
+export interface Said extends Extra {
   say: string;
   changed: boolean;
   push: string;
 }
+
+/**
+ * A name for a new part (decision 146): `start`, this device's own mark and a number, used by no stored part (not even
+ * one this version cannot read) and by none of `neighbours` (the rows or dividers of the same bookcase).
+ */
+export type NewName = (start: string, neighbours?: readonly string[]) => string;
+
+/** An action of the owner's: on the home as shown, with the way to name what it makes. */
+export type Act = (home: Home, newName: NewName) => Done;
 
 /** The home as saved and as shown, from the stored parts. */
 export type Arrange = (parts: readonly RoomPart[]) => Arranged;
@@ -57,15 +77,21 @@ const withPush = (home: Home, push: string): Home => (push ? actedHere(home, { .
  * An action on the home as shown. What is written: the shown home (the first arrangement, things that cannot stand
  * moved to the box) and the action, as edits over the stored parts. Undo gets only the action.
  */
-export function planAction(saved: Saved, { arrange, act, push }: { arrange: Arrange; act: (home: Home) => Done; push: string }): Plan<Said> {
+export function planAction(saved: Saved, { arrange, act, push, mark }: { arrange: Arrange; act: Act; push: string; mark: string }): Plan<Said> {
   const { basis, shown } = arrange(saved.parts);
-  const done = act(withPush(shown, push));
+  const taken = saved.parts.map((p) => p.id);
+  const done = act(withPush(shown, push), (start, neighbours = []) => newId(shown, `${start}${mark}-`, [...taken, ...neighbours]));
   if (done.home.here.wall.room !== shown.here.wall.room) throw new Error('A room change must stay in the room it was made in');
-  const result = { say: done.say, changed: done.changed, push: done.home.here.state.push ?? '' };
+  const result: Said = { say: done.say, changed: done.changed, push: done.home.here.state.push ?? '', ...extraOf(done) };
   if (!done.changed) return { result };
   const after = partsOf(done.home, saved.parts);
   const step = stepOf(partsOf(shown, saved.parts), after);
   return { write: { before: partsOf(basis, saved.parts), after }, steps: step ? withStep(saved.steps, step) : saved.steps, result };
+}
+
+/** Only the extras that are there, so a plain step says exactly what it did before. */
+function extraOf({ ask, wish, made }: Extra): Extra {
+  return { ...(ask ? { ask } : {}), ...(wish !== undefined ? { wish } : {}), ...(made ? { made } : {}) };
 }
 
 /** True when the parts would leave out a thing that can be drawn now: something else stands in its way. */

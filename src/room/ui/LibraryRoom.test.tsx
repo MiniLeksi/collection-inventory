@@ -47,10 +47,14 @@ describe('the Library on screen', () => {
     expect(screen.getByText('2 books on the shelves')).toBeInTheDocument();
   });
 
-  it('L6: Tab goes from one book to the next, and Enter opens it', async () => {
+  it('L6, W1: Tab goes from the Carpentry button to the bookcase’s plate, then from one book to the next, and Enter opens it', async () => {
     const user = userEvent.setup();
     show(two);
     const first = await bookButton(/Berserk 1,/);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Carpentry' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'By the window, bookcase. Change it' })).toHaveFocus();
     await user.tab();
     expect(first).toHaveFocus();
     await user.tab();
@@ -160,16 +164,16 @@ describe('the Library on screen', () => {
     expect(books().map((b) => b.getAttribute('aria-label'))).toEqual(['Berserk 2, Oak, top shelf', 'Berserk 1, Oak, top shelf', 'Berserk 3, Far away, top shelf']);
     expect(near.querySelector('.book__body')).not.toBeNull();
     expect(far.querySelector('.book__body')).toBeNull();
-    expect(screen.queryByText('Far away')).not.toBeInTheDocument();
-    await user.tab();
-    await user.tab();
-    await user.tab();
+    const drawnCases = () => [...document.querySelectorAll<HTMLElement>('.room__case')].map((c) => c.style.left);
+    expect(drawnCases()).not.toContain('6000px');
+    expect(screen.getByRole('button', { name: 'Far away, bookcase. Change it' })).toBeInTheDocument(); // W1: its plate is a button all the same
+    for (const _ of ['Carpentry', 'Oak', 'Berserk 2', 'Berserk 1', 'Far away', 'Berserk 3']) await user.tab();
     expect(far).toHaveFocus();
     const room = screen.getByRole('region', { name: 'The Library' });
     room.scrollLeft = 6000;
     fireEvent.scroll(room);
     await waitFor(() => expect(far.querySelector('img')).not.toBeNull());
-    expect(screen.getByText('Far away')).toBeInTheDocument();
+    expect(drawnCases()).toContain('6000px');
     expect(near.querySelector('.book__body')).toBeNull();
   });
 

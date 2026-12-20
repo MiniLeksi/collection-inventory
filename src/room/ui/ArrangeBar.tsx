@@ -1,14 +1,15 @@
 // The buttons for the chosen book (package P6 stage 2, spec M14; the prototype's side panel and its Undo and Redo):
 // Move left and Move right for a mouse or a finger, as the arrows do (held down they keep going, as the prototype's
-// `press`: after 340 ms, a step every 60 ms), In the unpacking box (asks first), Undo and Redo.
+// `press`: after 340 ms, a step every 60 ms), In the unpacking box (asks first), Undo and Redo; from package P7a also
+// Make a gap after it, and the button that opens the Carpentry panel.
 import { useEffect, useRef, type PointerEvent } from 'react';
 
 /** How long a Move button is held before it keeps going, and how often it steps then (the prototype's numbers). */
 export const REPEAT_AFTER_MS = 340;
 export const REPEAT_EVERY_MS = 60;
 
-/** A step held down: after a while it repeats, never starting a step while the last one is still being saved. */
-function useHeldStep(step: (held: boolean) => Promise<unknown>) {
+/** A step held down: after a while it repeats, never starting a step while the last one is still being saved. Also for the Carpentry panel's Move buttons. */
+export function useHeldStep(step: (held: boolean) => Promise<unknown>) {
   const timer = useRef(0);
   const ran = useRef(false);
   const busy = useRef(false);
@@ -53,15 +54,13 @@ function useHeldStep(step: (held: boolean) => Promise<unknown>) {
 interface Props {
   /** The chosen book's name as written on it, or null when none is chosen. */
   chosen: string | null;
-  canUndo: boolean;
-  canRedo: boolean;
   onStep: (d: 1 | -1, held: boolean) => Promise<unknown>;
   onBox: () => void;
-  onUndo: () => void;
-  onRedo: () => void;
+  /** Opens a gap a finger wide after the chosen book (package P7a, spec W6). */
+  onGap: () => void;
 }
 
-export function ArrangeBar({ chosen, canUndo, canRedo, onStep, onBox, onUndo, onRedo }: Props) {
+export function ArrangeBar({ chosen, onStep, onBox, onGap }: Props) {
   const left = useHeldStep((held) => onStep(-1, held));
   const right = useHeldStep((held) => onStep(1, held));
   return (
@@ -78,18 +77,43 @@ export function ArrangeBar({ chosen, canUndo, canRedo, onStep, onBox, onUndo, on
           <button type="button" className="button button--secondary" onClick={onBox}>
             In the unpacking box
           </button>
+          <button type="button" className="button button--secondary" onClick={onGap}>
+            Make a gap after it
+          </button>
         </>
       ) : (
         <span className="muted">Choose a book to move it: press it, or Tab to it.</span>
       )}
-      <span className="arrange__history">
-        <button type="button" className="button button--secondary" disabled={!canUndo} onClick={onUndo}>
-          Undo
-        </button>
-        <button type="button" className="button button--secondary" disabled={!canRedo} onClick={onRedo}>
-          Redo
-        </button>
-      </span>
     </div>
+  );
+}
+
+interface HistoryProps {
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  /** Whether the Carpentry panel is open, and the way to open or close it (spec W1). */
+  carpentry: boolean;
+  onCarpentry: () => void;
+}
+
+/**
+ * Carpentry, Undo and Redo: always there, on the line above the chosen book's buttons, so choosing a book never moves
+ * the room (a press that moved the room under the pointer would lose its click).
+ */
+export function HistoryBar({ canUndo, canRedo, onUndo, onRedo, carpentry, onCarpentry }: HistoryProps) {
+  return (
+    <span className="arrange__history">
+      <button type="button" className="button button--secondary" aria-expanded={carpentry} data-carpentry="" onClick={onCarpentry}>
+        Carpentry
+      </button>
+      <button type="button" className="button button--secondary" disabled={!canUndo} onClick={onUndo}>
+        Undo
+      </button>
+      <button type="button" className="button button--secondary" disabled={!canRedo} onClick={onRedo}>
+        Redo
+      </button>
+    </span>
   );
 }

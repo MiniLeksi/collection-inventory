@@ -52,11 +52,13 @@ export function carry(home: Home, ids: readonly string[]): Walked {
 }
 
 /**
- * A name for a new bookcase or wall shelf: the start and one more than the highest number either room uses with it.
- * Both rooms are saved side by side under these names, so the same name in both would keep only one.
+ * A name for a new bookcase or wall shelf: the start and one more than the highest number either room uses with it,
+ * or any of `also` (the screen passes every stored part's name, so a part this version cannot read is never written
+ * over, and a new row's or divider's neighbours; decision 146). Both rooms are saved side by side under these names,
+ * so the same name in both would keep only one.
  */
-export function newId(home: Home, start: string): string {
-  const used = [home.here, home.there].flatMap((r) => [...r.wall.bookcases, ...r.wall.shelves].map((o) => o.id));
+export function newId(home: Home, start: string, also: Iterable<string> = []): string {
+  const used = [...[home.here, home.there].flatMap((r) => [...r.wall.bookcases, ...r.wall.shelves].map((o) => o.id)), ...also];
   const numbers = used.filter((id) => id.startsWith(start)).map((id) => Number(id.slice(start.length)) || 0);
   return `${start}${Math.max(0, ...numbers) + 1}`;
 }

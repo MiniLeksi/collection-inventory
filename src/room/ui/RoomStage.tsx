@@ -57,6 +57,12 @@ function useWheelWalk(ref: RefObject<HTMLDivElement | null>) {
   }, [ref]);
 }
 
+/** The middle of the stretch of wall in the window, in room units (0 before the window has a width). */
+export function middleOfView(room: HTMLElement | null | undefined): number {
+  const scale = Number(room?.dataset.scale) || 1;
+  return room ? (room.scrollLeft + room.clientWidth / 2) / scale : 0;
+}
+
 interface Props {
   width: number;
   height: number;
@@ -70,7 +76,7 @@ export function RoomStage({ width, height, children }: Props) {
   const near = useNear(ref, scale);
   useWheelWalk(ref);
   return (
-    <div ref={ref} className="room" role="region" aria-label="The Library">
+    <div ref={ref} className="room" role="region" aria-label="The Library" data-scale={scale}>
       <div className="room__size" style={{ width: width * scale, height: height * scale }}>
         <div className="room__wall" style={{ width, height, transform: `scale(${scale})` }}>
           {children(near)}

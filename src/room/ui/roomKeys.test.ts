@@ -1,6 +1,6 @@
 // Which key does what in the Library (package P6, spec M1, M4 and M5).
 import { describe, expect, it } from 'vitest';
-import { bookCommand, historyCommand, typing, type Press } from './roomKeys';
+import { bookCommand, historyCommand, typing, woodCommand, type Press } from './roomKeys';
 
 const press = (key: string, mods: Partial<Press> = {}): Press => ({ key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods });
 
@@ -22,6 +22,17 @@ describe('the Library keys', () => {
     expect(bookCommand(press('Backspace'))).toEqual({ kind: 'box' });
     for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) expect(bookCommand(press('ArrowRight', mods))).toBeNull();
     for (const key of ['ArrowUp', 'ArrowDown', 'Enter', ' ', 'a']) expect(bookCommand(press(key))).toBeNull();
+  });
+
+  it('W7: on a bookcase or wall shelf the arrows move 6 units, with Shift 1; Delete and Backspace take it away', () => {
+    expect(woodCommand(press('ArrowRight'))).toEqual({ kind: 'step', dx: 6, dy: 0 });
+    expect(woodCommand(press('ArrowLeft', { shiftKey: true }))).toEqual({ kind: 'step', dx: -1, dy: 0 });
+    expect(woodCommand(press('ArrowUp'))).toEqual({ kind: 'step', dx: 0, dy: -6 });
+    expect(woodCommand(press('ArrowDown', { shiftKey: true }))).toEqual({ kind: 'step', dx: 0, dy: 1 });
+    expect(woodCommand(press('Delete'))).toEqual({ kind: 'away' });
+    expect(woodCommand(press('Backspace'))).toEqual({ kind: 'away' });
+    for (const mods of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) expect(woodCommand(press('ArrowRight', mods))).toBeNull();
+    for (const key of ['Enter', ' ', 'a', 'Escape']) expect(woodCommand(press(key))).toBeNull();
   });
 
   it('knows when the owner is typing: text fields and areas, but not a checkbox or a button', () => {

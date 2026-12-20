@@ -7,6 +7,8 @@
 //  - a refused action, undo or redo writes nothing (M2);
 //  - undo and redo never change a detail another laptop set last (M6);
 //  - without another laptop: every room promise of P4c holds, and undo all the way gives the start (M5).
+// From package P7a also the carpentry as the app makes it (reference/appWood.ts), saying yes or no when the room asks
+// first, and another laptop's carpentry under its own mark (spec W8 to W10): no new part ever takes a stored name.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CollectionDb } from '../data/db';
@@ -15,12 +17,14 @@ import { roomStore, saveRooms } from '../data/roomRepo';
 import type { Item } from '../domain/item';
 import { savedArrangement } from './arranged';
 import type { Arrange, Done } from './editing';
+import { newId } from './home';
 import { thingOfItem } from './itemThings';
 import { libraryHome } from './library';
 import { roomEdits, type RoomPart } from './parts';
 import { prototypeStart } from './reference/homes';
 import { THING_MOVES, type Doer, type Move } from './reference/moves';
 import { fromAnotherDevice } from './reference/otherDevice';
+import { APP_WOOD } from './reference/appWood';
 import { pictureOf } from './reference/picture';
 import { brokenPromises } from './reference/promises';
 import { WOOD_MOVES } from './reference/woodwork';
@@ -35,16 +39,18 @@ const LONGEST = 30;
 const { walk: _walk, carry: _carry, ...THINGS } = THING_MOVES;
 const ALL: Record<string, Doer> = { ...THINGS, ...WOOD_MOVES };
 
-type Command = { t: 'act'; move: Move } | { t: 'undo' } | { t: 'redo' } | { t: 'reopen' } | { t: 'other'; move: Move } | { t: 'sync' };
+type Command = { t: 'act'; move: Move } | { t: 'app'; move: Move } | { t: 'undo' } | { t: 'redo' } | { t: 'reopen' } | { t: 'other'; move: Move } | { t: 'sync' };
+const APP = Object.keys(APP_WOOD);
 
 const moveArb = (kinds: readonly string[]) => fc.record({ kind: fc.constantFrom(...kinds), n: fc.array(fc.nat(9999), { minLength: 8, maxLength: 8 }) });
-function commandsArb({ kinds, others }: { kinds: readonly string[]; others: boolean }) {
+function commandsArb({ kinds, others, app }: { kinds: readonly string[]; others: boolean; app: boolean }) {
   const command: fc.Arbitrary<Command> = fc.oneof(
     { weight: 12, arbitrary: moveArb(kinds).map((move): Command => ({ t: 'act', move })) },
+    { weight: app ? 8 : 0, arbitrary: moveArb(APP).map((move): Command => ({ t: 'app', move })) },
     { weight: 4, arbitrary: fc.constant<Command>({ t: 'undo' }) },
     { weight: 2, arbitrary: fc.constant<Command>({ t: 'redo' }) },
     { weight: 1, arbitrary: fc.constant<Command>({ t: 'reopen' }) },
-    { weight: others ? 3 : 0, arbitrary: moveArb(Object.keys(THINGS)).map((move): Command => ({ t: 'other', move })) },
+    { weight: others ? 3 : 0, arbitrary: moveArb(app ? [...Object.keys(THINGS), ...APP] : Object.keys(THINGS)).map((move): Command => ({ t: 'other', move })) },
     { weight: others ? 1 : 0, arbitrary: fc.constant<Command>({ t: 'sync' }) },
   );
   return fc.array(command, { maxLength: LONGEST, size: 'max' });
@@ -97,6 +103,24 @@ async function act(r: Run, move: Move): Promise<void> {
   for (const key of changedDetails(before, after)) r.theirs.delete(key); // the owner changed it now
 }
 
+/** The owner's carpentry as the app makes it; when the room asks first, yes or no as the move says (spec W8). */
+async function appAct(r: Run, move: Move): Promise<void> {
+  const before = await stored(r);
+  const view = r.session.current;
+  // Nothing to do it to: a press that does nothing, which still meets the room as stored, as a refused one does.
+  const make = (view.kind === 'open' ? APP_WOOD[move.kind]!(r.arrange(view.parts).shown, move.n) : null) ?? (() => nothing);
+  let said = await r.session.act(make());
+  if (said.ask) {
+    expect(await stored(r)).toEqual(before); // asking writes nothing
+    if (move.n[7]! % 3) said = await r.session.act(make(said.ask.question));
+  }
+  const after = await stored(r);
+  if (!said.changed) expect(after).toEqual(before);
+  const ids = new Set(before.map((p) => p.id));
+  if (said.made) expect(ids.has(said.made)).toBe(false); // W10: a new part never takes a stored name
+  for (const key of changedDetails(before, after)) r.theirs.delete(key);
+}
+
 async function turn(r: Run, way: 'undo' | 'redo'): Promise<void> {
   const before = await stored(r);
   const said = await (way === 'undo' ? r.session.undo() : r.session.redo());
@@ -105,10 +129,22 @@ async function turn(r: Run, way: 'undo' | 'redo'): Promise<void> {
   for (const [key, value] of r.theirs) expect([way, key, valueOf(after, key)]).toEqual([way, key, value]);
 }
 
+/** The other laptop's own mark, so its new parts are named apart from this one's (decision 146). */
+const THEIR_MARK = 'theirs00';
+
+/** The other laptop's move: a thing moved, or its own carpentry, named with its own mark (yes to any question). */
+function theirMove(r: Run, shown: Done['home'], move: Move): Done | null {
+  if (move.kind in THINGS) return THINGS[move.kind]!(shown, move.n, { base: r.base });
+  const make = APP_WOOD[move.kind]!(shown, move.n);
+  const name = (start: string, also: readonly string[] = []) => newId(shown, `${start}${THEIR_MARK}-`, [...r.other.map((p) => p.id), ...also]);
+  const first = make?.()(shown, name);
+  return first?.ask ? make!(first.ask.question)(shown, name) : (first ?? null);
+}
+
 /** The other laptop makes one move on its own copy, which then arrives here by sync. */
 async function other(r: Run, move: Move): Promise<void> {
   const { basis, shown } = r.arrange(r.other);
-  const done = THINGS[move.kind]!(shown, move.n, { base: r.base });
+  const done = theirMove(r, shown, move);
   if (!done?.changed) return;
   const [was, now] = [partsOf(basis, r.other), partsOf(done.home, r.other)];
   const before = await stored(r);
@@ -124,15 +160,19 @@ async function other(r: Run, move: Move): Promise<void> {
 async function step(r: Run, c: Command): Promise<void> {
   if (c.t !== 'other' && c.t !== 'sync') r.untold = false; // every change, undo and redo shows what is stored after it
   if (c.t === 'act') await act(r, c.move);
+  else if (c.t === 'app') await appAct(r, c.move);
   else if (c.t === 'undo' || c.t === 'redo') await turn(r, c.t);
   else if (c.t === 'other') await other(r, c.move);
   else if (c.t === 'sync') r.other = await stored(r);
-  else {
-    const was = r.session.current;
-    r.session = new RoomSession(roomStore(r.db), r.arrange);
-    await r.session.open();
-    expect(r.session.current).toMatchObject({ canUndo: was.kind === 'open' && was.canUndo, canRedo: was.kind === 'open' && was.canRedo });
-  }
+  else await reopen(r);
+}
+
+/** The app closed and opened again: a new session (with a new mark), the same undo and redo. */
+async function reopen(r: Run): Promise<void> {
+  const was = r.session.current;
+  r.session = new RoomSession(roomStore(r.db), r.arrange);
+  await r.session.open();
+  expect(r.session.current).toMatchObject({ canUndo: was.kind === 'open' && was.canUndo, canRedo: was.kind === 'open' && was.canRedo });
 }
 
 async function checkAfterEach(r: Run, { owned, others }: { owned: ReadonlySet<string>; others: boolean }): Promise<void> {
@@ -159,9 +199,9 @@ function firstArrangement(): Start {
   return { name: 'a first arrangement', parts: [], arrange: (p) => libraryHome(items, p), base: (id) => thingOfItem(byId.get(id)!), owned, items };
 }
 
-async function checkRuns(start: Start, { doers, others }: { doers: readonly string[]; others: boolean }): Promise<void> {
+async function checkRuns(start: Start, { doers, others, app = false }: { doers: readonly string[]; others: boolean; app?: boolean }): Promise<void> {
   await fc.assert(
-    fc.asyncProperty(commandsArb({ kinds: doers, others }), async (commands) => {
+    fc.asyncProperty(commandsArb({ kinds: doers, others, app }), async (commands) => {
       const db = new CollectionDb(`session-promises-${crypto.randomUUID()}`);
       try {
         await saveRooms(db, [], start.parts);
@@ -196,5 +236,14 @@ describe('M2–M7 the room on screen, after every step', { timeout: 600_000 }, (
   });
   it('with another laptop, both starting from a Library never arranged', async () => {
     await checkRuns(firstArrangement(), { doers: Object.keys(THINGS), others: true });
+  });
+  it('W8–W10 the owner alone, with the carpentry as the app makes it: every promise, and undo all the way gives the start', async () => {
+    await checkRuns(await prototypeLibrary(), { doers: Object.keys(THINGS), others: false, app: true });
+  });
+  it('W8–W10 the owner alone in a Library never arranged, with the app’s carpentry', async () => {
+    await checkRuns(firstArrangement(), { doers: Object.keys(THINGS), others: false, app: true });
+  });
+  it('W8–W10 with another laptop doing carpentry too, under its own mark: nothing of theirs is undone, no name clashes', async () => {
+    await checkRuns(await prototypeLibrary(), { doers: Object.keys(THINGS), others: true, app: true });
   });
 });

@@ -26,6 +26,11 @@ export interface LibraryThing {
   box: Box;
   /** The shelf it stands on, in the owner's words. */
   board: string;
+  /** The board under it (or under its pile), and that board's bookcase when it is in one (package P7a). */
+  boardId: string;
+  bookcase?: string;
+  /** Where its bookcase (or board) starts along the wall: the first measure of reading order. */
+  column: number;
   owned: boolean;
   spine: SpineLook;
   /** Its own width and height standing, after the owner's sizes. */
@@ -166,7 +171,7 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[]): L
     const { board, key } = readingKey(room, id, box);
     const { w, h } = room.layout.thing(id);
     const spine = spineOf(item, { look: home.here.state.looks?.[id], series: series(id) });
-    const thing: LibraryThing = { id, item, spot, box, board: board.name, owned: item.status === 'Owned', spine, size: { w, h } };
+    const thing: LibraryThing = { id, item, spot, box, board: board.name, boardId: board.id, ...(board.bookcase ? { bookcase: board.bookcase } : {}), column: key[0]!, owned: item.status === 'Owned', spine, size: { w, h } };
     return { thing, key };
   });
   read.sort((a, b) => byKey(a.key, b.key));

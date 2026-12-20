@@ -29,7 +29,8 @@ const show = () =>
 const book = (n: number) => screen.findByRole('button', { name: new RegExp(`^Berserk ${n},`) });
 const left = (b: HTMLElement) => parseFloat(b.style.left);
 const bar = () => screen.getByRole('group', { name: 'Arrange the Library' });
-const button = (name: string) => within(bar()).getByRole('button', { name });
+/** A button of the bar, or Undo and Redo on the line above it (P7a: there they never move the room). */
+const button = (name: string) => (name === 'Undo' || name === 'Redo' ? screen : within(bar())).getByRole('button', { name });
 
 describe('M14 the buttons for the chosen book', () => {
   it('with no book chosen, says how to choose one, and Undo and Redo are greyed out', async () => {
@@ -46,9 +47,7 @@ describe('M14 the buttons for the chosen book', () => {
     show();
     const b3 = await book(3);
     const x = left(b3);
-    await user.tab();
-    await user.tab();
-    await user.tab();
+    for (const _ of ['Carpentry', 'the plate', 'Berserk 1', 'Berserk 2', 'Berserk 3']) await user.tab();
     expect(b3).toHaveFocus();
     expect(bar()).toHaveTextContent('Berserk 3:');
     await user.click(button('Move right'));
@@ -118,7 +117,7 @@ describe('M14 a Move button held down', () => {
   it(`keeps going after ${REPEAT_AFTER_MS} ms, a step every ${REPEAT_EVERY_MS} ms, and the click that ends the hold is not one more`, async () => {
     vi.useFakeTimers();
     const onStep = vi.fn(() => Promise.resolve());
-    render(<ArrangeBar chosen="Berserk 1" canUndo={false} canRedo={false} onStep={onStep} onBox={vi.fn()} onUndo={vi.fn()} onRedo={vi.fn()} />);
+    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} />);
     const right = screen.getByRole('button', { name: 'Move right' });
     fireEvent.pointerDown(right, { button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(REPEAT_AFTER_MS - 1));
@@ -140,7 +139,7 @@ describe('M14 a Move button held down', () => {
   it('stops when the window loses the focus, as the release then never arrives', async () => {
     vi.useFakeTimers();
     const onStep = vi.fn(() => Promise.resolve());
-    render(<ArrangeBar chosen="Berserk 1" canUndo={false} canRedo={false} onStep={onStep} onBox={vi.fn()} onUndo={vi.fn()} onRedo={vi.fn()} />);
+    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} />);
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Move right' }), { button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(REPEAT_AFTER_MS + REPEAT_EVERY_MS));
     expect(onStep).toHaveBeenCalledTimes(1);
@@ -153,7 +152,7 @@ describe('M14 a Move button held down', () => {
     vi.useFakeTimers();
     let finish = () => undefined as void;
     const onStep = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
-    render(<ArrangeBar chosen="Berserk 1" canUndo={false} canRedo={false} onStep={onStep} onBox={vi.fn()} onUndo={vi.fn()} onRedo={vi.fn()} />);
+    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} />);
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Move left' }), { button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(REPEAT_AFTER_MS + REPEAT_EVERY_MS * 5));
     expect(onStep).toHaveBeenCalledTimes(1);

@@ -86,11 +86,11 @@ export function freeEnd(room: Furnished, { id, j, side }: { id: string; j: numbe
   return 'o' in m ? kept(m.o, 'Changed.') : refused(room, '');
 }
 
-/** A new empty row above row j (j = the number of rows: at the bottom). */
-export function addRow(room: Furnished, { id, j }: { id: string; j: number }): Built {
+/** A new empty row above row j (j = the number of rows: at the bottom), named `name` when given (the screen's, decision 146). */
+export function addRow(room: Furnished, { id, j, name }: { id: string; j: number; name?: string }): Built {
   const c = bookcaseIn(room.wall, id);
   const R = rowsOf(c);
-  const row = { id: `s${1 + Math.max(...R.map((q) => Number(q.id.slice(1))))}`, height: 152, thickness: 14 };
+  const row = { id: name ?? `s${1 + Math.max(...R.map((q) => Number(q.id.slice(1))))}`, height: 152, thickness: 14 };
   const r = sound(room, withRows(room, c, [...R.slice(0, j), row, ...R.slice(j)]), id);
   if ('why' in r) {
     if (r.why !== 'high') return refused(room, tell(r.why));

@@ -1,4 +1,4 @@
-// One bookcase of the wall, drawn, with its name on a plate. Only the picture: the books are buttons on top of it.
+// One bookcase of the wall, drawn. Only the picture: the books and its name plate are buttons on top of it (WoodButtons).
 // Only bookcases near the window are drawn (spec L12); memo keeps one from being worked out again while walking.
 import { memo } from 'react';
 import { shapeOf, type Bookcase } from '../bookcase';
@@ -13,9 +13,6 @@ export const BookcaseArt = memo(function BookcaseArt({ bookcase, viewTop }: { bo
           <path key={i} {...piece} />
         ))}
       </svg>
-      <span className="room__plate" style={{ left: shape.W / 2 - 100, top: 97 + shape.up }}>
-        {bookcase.name}
-      </span>
     </div>
   );
 });

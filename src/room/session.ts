@@ -1,8 +1,7 @@
 // The room on screen as a state layer, without React (package P6, spec M1 to M7). It holds only what is stored, and
 // the "press again to go past" memory. Actions, undo, redo and reading again run one after the other in a queue, so
 // two quick presses never race; each is worked out by the store on what is stored at that moment (room/editing.ts).
-import { planAction, planRedo, planUndo, type Arrange, type Done, type Plan, type Said, type Saved } from './editing';
-import type { Home } from './home';
+import { planAction, planRedo, planUndo, type Act, type Arrange, type Plan, type Said, type Saved } from './editing';
 import type { RoomPart } from './parts';
 
 /** Where the rooms are kept: the database on this device (data/roomRepo.ts), or a fake in tests. */
@@ -22,6 +21,11 @@ export type RoomView =
   | { kind: 'broken' }
   | { kind: 'open'; parts: readonly RoomPart[]; canUndo: boolean; canRedo: boolean; say: string; failed: boolean };
 
+/** A mark of this device's own for the names of new parts: 8 letters and digits at random (decision 146). */
+export function randomMark(): string {
+  return [...crypto.getRandomValues(new Uint8Array(8))].map((b) => (b % 36).toString(36)).join('');
+}
+
 export const SAVE_FAILED = 'That change could not be saved, so it was not made. Nothing was lost. Please try again.';
 
 export class RoomSession {
@@ -33,6 +37,8 @@ export class RoomSession {
   constructor(
     private readonly store: RoomStore,
     private arrange: Arrange,
+    /** This session's mark in the names of new parts; random unless a test gives one. */
+    private readonly mark: string = randomMark(),
   ) {}
 
   /** The view now; a new value after every change, so React can tell. */
@@ -59,8 +65,8 @@ export class RoomSession {
   }
 
   /** An action on the home as shown. Resolves to what the owner is told; refused or failed, nothing is written. */
-  act(act: (home: Home) => Done): Promise<Said> {
-    return this.change((saved) => planAction(saved, { arrange: this.arrange, act, push: this.push }));
+  act(act: Act): Promise<Said> {
+    return this.change((saved) => planAction(saved, { arrange: this.arrange, act, push: this.push, mark: this.mark }));
   }
 
   /** Takes back the last change, unless another device changed it since (then it says so). */
