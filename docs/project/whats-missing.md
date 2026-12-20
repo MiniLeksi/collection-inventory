@@ -64,6 +64,7 @@ In the design but not built: the keys `/` (go to search) and `N` (add an item). 
 - **Removed photos stay stored:** a photo removed from an item stays on the device and in Dropbox. It is small, and it can't safely be deleted while another device might still use it.
 - **Dropbox keeps every change file.** Each sync adds a small file and old ones are never merged, so a new device's first sync reads them all. At under 1,000 items this is seconds, but over years it grows. A clean-up can come later if it ever feels slow.
 - **The iPhone has no automatic backup.** iPhone browsers can't write to a folder by themselves, so on the iPhone it's Export by hand. Dropbox sync and the laptop's weekly backup cover it.
+- **Two older tests sometimes fail when the computer is busy** (seen 2026-12-20, each passed when run again): the phone's page search with 1,000 things measured 159 ms against its 150 ms limit, twice on GitHub and once in the live tests here, while on its own it takes 50 to 80 ms (`e2e/p2b-phone.spec.ts`), and a template sync test made two edits within the same thousandth of a second, so "the later one wins" had no later one (`src/sync/templateSync.test.ts`, T1). Neither is in the app the owner uses; both tests want making steadier.
 - **Use the Home Screen app on the iPhone, not a Safari tab.** Safari may clear a website's data after weeks without a visit; Home Screen apps are kept.
 
 ## Not in version 1 (agreed in the spec)
