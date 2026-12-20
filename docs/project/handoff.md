@@ -32,12 +32,13 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | Find a picture (P1a and P1b) | Built 2026-12-17 (decisions 115 and 116): a **Find a picture** button on the book, manga and CD form searches Open Library, AniList and MusicBrainz with the Cover Art Archive, and a tapped match is kept as a photo with its credit |
 | The rooms' promises (P4c) | Built 2026-12-19 (decisions 127 to 129, spec R1 to R10): random lists of every room action in both rooms, with undo, redo and saving, checked after every step by a checker written apart from the rules; the edge cases tried on purpose. Found and fixed seven bugs (B-008 to B-014). Also new app code the promises needed: the undo history (`src/room/history.ts`) and rooms to saved parts and back (`src/room/saving.ts`). How it is built is below |
 | The Library, looking only (P5a) | Built 2026-12-20 (decisions 131 and 132, spec L1 to L10): the owner's manga and books on the bookcases, behind Settings → "Try the new rooms". Nothing can be moved yet. How it is built is below under "How P5a is built" |
-| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P5b, the Library's speed (Opus)**; the owner's shop test of the phone (milestone M1) can happen any time |
+| The Library's speed (P5b) | Built 2026-12-20 (decision 134, spec L11 and L12): only the stretch of wall near the window is drawn, every book stays a button; saved places are checked only against their neighbours. 2,000 books open in about 0.2 s here (was 1 s). How it is built is below under "How P5b is built" |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Next: P6, moving things (Opus)**; the owner's shop test of the phone (milestone M1) can happen any time |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress
 
-Nothing. The next package is P5b.
+Nothing. The next package is P6.
 
 ### How P4b is built
 
@@ -74,6 +75,18 @@ How each stage is proven: `src/room/reference/prototype.ts` loads the approved p
 - The screen is `src/room/ui/`: the wall is drawn in the room's own units and scaled to the window's height (`RoomStage`). Every book is a real button, in reading order in the page, so `Tab` and screen readers follow the shelves.
 - What a book is called aloud starts with the words written on it ("Berserk 1"), and the number is drawn above the title by CSS while it comes after it in the page. Keep the two in step: axe fails a button whose name does not contain its visible words.
 - Looks of a single book are read from the look keys `colour`, `ink`, `title`, `number` and `photo`; P8 writes them.
+
+### How P5b is built
+
+**P5b, the Library's speed** (2026-12-20, decision 134, spec L11 and L12). Measured first (200, 1,000, 2,000 invented books, arranged or not): the only slow part was a saved room, because `drawable` tried each saved place against every other one (2,000 books: 950 ms to work out, 971 ms to open); every book was also drawn, 14,286 elements in the room. The design:
+
+- **What is worked out** (`src/room/drawable.ts`): each saved place is checked only against things near it, found through an index of 200-unit stretches of wall, plus what those things stand on (their boxes depend on it). Two boxes that overlap always share a stretch, so the answer is exactly the old one: `drawable.test.ts` checks it against the old code, kept in the test, on 400 random rooms, and counts the work per book (the same at 200 and 2,000 books; it was ten times more). A size so wide no book has it (damaged data) is checked against everything.
+- **What is drawn** (`src/room/ui/near.ts`, `RoomStage.tsx`): the room tells what it holds which stretch of the wall is near the window (the window and half a window either side, rounded out to 500 units, so it changes only now and then). Only there are the bookcases, spines, covers and pictures drawn (`drawn` on `BookButton`, `BookcaseArt` left out). **Every book stays a button** in reading order with its name and shelf, which is what keeps L6 and axe true; a button reached by Tab scrolls the room, and the scroll draws it. `BookButton` and `BookcaseArt` are `memo`, and the room passes a steady `onOpen`, so moving the stretch redraws only the books that change.
+- **Pictures** are read when a book is drawn (`usePhotoUrl` in `Picture`); the per-book `IntersectionObserver` of P5a is gone (its margin did not work sideways inside the room).
+- In jsdom nothing has a width, so everything is drawn and the older unit tests keep working; `LibraryRoom.test.tsx` "L12" gives the room a width to test the stretch.
+- **Tests:** `e2e/p5b-library-speed.spec.ts` (`@speed`: opening, walking, jumping at the three sizes, arranged and not; numbers in the log); `e2e/p5b-library-many.spec.ts` (2,000 books: only near bookcases drawn and pictures read, every book a button in the right order, Tab into undrawn bookcases, axe, nothing saved); the invented books are made by `e2e/helpers/manyBooks.ts`, which imports `libraryOf` to save them as a room. Run alone: `npx playwright test e2e/p5b-library-speed.spec.ts --project=laptop-speed --no-deps`.
+- Found on the way: B-017 (Tab left a book half outside the window).
+- **For P6:** a dragged book must stay drawn wherever it is carried (give it `drawn` always), and its drop place is checked with the rules as before; `drawable` only decides what a *saved* room shows.
 
 ## 4. Read in this order
 

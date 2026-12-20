@@ -14,6 +14,8 @@ export interface SeedItem {
   publisher?: string;
   status: 'Owned' | 'Wishlist';
   price?: number;
+  /** Hashes of pictures in the photos table (e2e/helpers/manyBooks.ts stores some). */
+  photos?: string[];
 }
 
 interface Run {

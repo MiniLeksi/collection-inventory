@@ -1,7 +1,8 @@
 // One thing on a shelf, as a button: a spine, or a cover when it faces out (spec L4 to L6). Its picture is turned to
-// match how it stands: lying, leaning, upside down. Only looking: pressing it opens the item's details.
+// match how it stands: lying, leaning, upside down. Only looking: pressing it opens the item's details. Far from the
+// window it is the button alone, with nothing drawn and no picture read (spec L12, decision 134).
+import { memo, type FocusEvent } from 'react';
 import type { Item } from '../../domain/item';
-import { useNearScreen } from '../../ui/Cover';
 import { usePhotoUrl } from '../../ui/photoUrl';
 import type { LibraryThing } from '../library';
 import { lettering } from '../spines';
@@ -62,17 +63,16 @@ function Figure({ item }: { item: Item }) {
   return <span className="book__figure">{item.names[0]}</span>;
 }
 
+/** Drawn only near the window, so its picture is read only then (spec L12). */
 function Picture({ thing }: { thing: LibraryThing }) {
-  const [ref, near] = useNearScreen<HTMLSpanElement>();
   const cover = thing.spot.pose === 'face';
-  // Pictures are read when they are about to be seen; speed with very many books is P5b.
-  const url = usePhotoUrl(near ? (cover ? thing.item.photos?.[0] : thing.spine.ownPhoto) : undefined);
+  const url = usePhotoUrl(cover ? thing.item.photos?.[0] : thing.spine.ownPhoto);
   const [w, h] = pictureSize(thing);
   const style = { width: w, height: h, left: (thing.box.w - w) / 2, top: (thing.box.h - h) / 2, transform: `rotate(${turnOf(thing)}deg)`, background: thing.spine.colour, color: thing.spine.ink };
   const figure = thing.item.type === 'Figure' || thing.item.type === 'Funko Pop';
   return (
     // A drawing: the button's own name says what it is, in words that read in order.
-    <span ref={ref} className="book__body" style={style} aria-hidden="true">
+    <span className="book__body" style={style} aria-hidden="true">
       {figure ? <Figure item={thing.item} /> : cover ? <CoverFront thing={thing} url={url} /> : <Spine thing={thing} url={url} />}
     </span>
   );
@@ -82,10 +82,19 @@ interface Props {
   thing: LibraryThing;
   viewTop: number;
   selected: boolean;
+  /** Near the window: its spine or cover is drawn. Otherwise only the button is there, for Tab and screen readers. */
+  drawn: boolean;
   onOpen: (item: Item) => void;
 }
 
-export function BookButton({ thing, viewTop, selected, onOpen }: Props) {
+/**
+ * Brings the whole book into the window. Chrome leaves a book that is partly in view where it is when it gets the
+ * focus, half hidden at the window's edge (B-017). jsdom has no scrollIntoView, hence the `?.`.
+ */
+const wholeInView = (e: FocusEvent<HTMLButtonElement>) => e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+
+/** Drawn again only when one of its props changes, not each time the drawn stretch of the wall moves. */
+export const BookButton = memo(function BookButton({ thing, viewTop, selected, drawn, onOpen }: Props) {
   const { box, board, owned, item } = thing;
   // The name starts with what is written on the spine, so that saying it aloud finds the book (WCAG 2.5.3).
   const written = [thing.spine.name, thing.spine.number].filter(Boolean).join(' ');
@@ -100,8 +109,9 @@ export function BookButton({ thing, viewTop, selected, onOpen }: Props) {
       aria-current={selected ? 'true' : undefined}
       style={{ left: box.x, top: box.y - viewTop, width: box.w, height: box.h }}
       onClick={() => onOpen(item)}
+      onFocus={wholeInView}
     >
-      <Picture thing={thing} />
+      {drawn && <Picture thing={thing} />}
     </button>
   );
-}
+});

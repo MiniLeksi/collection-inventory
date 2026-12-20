@@ -194,7 +194,7 @@ Edge cases: everything in the principles' list, plus: a bookcase made smaller th
 ### P5. The Library, looking only
 
 - **5a (Sonnet):** the room view from real items: bookcases, spines drawn from the template (name, volume, colours; Arabic or Roman numerals per series), covers where a book faces out, the door. Keyboard focus moves through the books.
-- **5b (Opus):** speed: only visible bookcases drawn, pictures loaded as they come into view, measured at 200, 1,000 and 2,000 books against section 7.
+- **5b (Opus):** speed: only visible bookcases drawn, pictures loaded as they come into view, measured at 200, 1,000 and 2,000 books against section 7. Done 2026-12-20 (decision 134): every book stays a button for Tab and screen readers; only its drawing waits until it is near.
 
 ### P6. Moving things (Opus)
 
@@ -286,7 +286,7 @@ Every check has a test; speed at the sizes of section 7; accessibility with axe 
 | P4b Room rules | Opus | done | 2026-12-19: commit 8f77457: `npm run check:all` here (819 unit tests, 118 browser tests), the GitHub run 50515466609 green and published, `npm run test:live` passes (116 passed, 18 skipped on purpose). Decisions 122 to 126; how it is built and proven: the handoff, "How P4b is built" |
 | P4c Room promises | Opus | done | 2026-12-20: `npm run check:all` here (978 unit tests, 118 browser tests); decisions 127 to 130, spec R1 to R10. Random lists of every room action in both rooms, with undo, redo and saving through the database, checked after every step by a separate checker (28 planted mistakes, all found); the plan's edge cases in `src/room/edges.test.ts`; seven bugs found and fixed (B-008 to B-014); deliberate breaks: 13 of 13 caught by the room tests; StrykerJS 88.9 % on the first run, about 91 % after the saving tests; `src/room/` lines 100 %, branches 96.7 %. How it is built: the handoff, "How P4c is built". Commits 735a308 and f767261, the GitHub run 50558550551 green and published, `npm run test:live` 116 passed, 18 skipped on purpose |
 | P5a Library view | Sonnet | done | 2026-12-20: `npm run check:all` here (1,030 unit tests, 127 browser tests, 9 of them new at laptop, narrow-window and phone size with an axe check); decisions 131 and 132, spec L1 to L10; behind Settings → "Try the new rooms". New tests seen failing first; 22 deliberate breaks, all caught (two only after the tests were made sharper); axe found that a book's spoken name did not hold the words written on it, fixed. Commit 6f20ab7, the GitHub run 50564398823 green and published, `npm run test:live` 125 passed, 27 skipped on purpose |
-| P5b Library speed | Opus | | |
+| P5b Library speed | Opus | done, not committed | 2026-12-20: `npm run check:all` here, twice (1,040 unit tests; 136 browser tests passed, 34 skipped on purpose); decision 134, spec L11 and L12, bug B-017. Measured first: 2,000 books in a saved room opened in 971 ms (every saved place tried against every other); now 194 ms, not arranged 126 ms, 1,000 books 129 and 92 ms, 200 books under 70 ms; walking 60 frames a second at every size; jumping to the far end under 50 ms (the plan's 0.7 s held for both). Dragging budgets wait for P6. New tests seen failing first on the P5a code; 8 deliberate breaks of the place index (three caught only after the random rooms were made sharper), 3 of the drawn stretch and 2 slowdowns, all caught. How it is built: the handoff, "How P5b is built" |
 | P6 Moving | Opus | | |
 | P7a Carpentry on screen | Opus | | |
 | P7b Bookcase panels | Sonnet | | |

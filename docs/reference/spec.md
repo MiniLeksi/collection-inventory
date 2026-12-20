@@ -143,9 +143,9 @@ What is always true in the Library and the Crypt, whatever the owner does and in
 
 Edge cases tried on purpose: a bookcase made narrower, lower or with a thicker board than its books allow; a row and a whole bookcase taken away from under books (the books go into the box, after asking; the last bookcase always stays); a wall shelf with a book on it put away (refused); a divider moved through a book; two things dropped on one spot; the largest and smallest sizes of a book and a bookcase; 2,000 books in one room and the box; a room saved by an older version.
 
-### The Library, looking only (package P5a, decisions 131 and 132)
+### The Library, looking only (packages P5a and P5b, decisions 131, 132 and 134)
 
-The laptop can show the collection's manga and books as spines and covers on bookcases in the gothic room. Only looking: nothing in it can be moved (that is P6), and its speed with very many books is P5b. It comes behind a switch until it is complete (plan section 6).
+The laptop can show the collection's manga and books as spines and covers on bookcases in the gothic room. Only looking: nothing in it can be moved (that is P6). It stays quick with 2,000 books (P5b, L11 and L12). It comes behind a switch until it is complete (plan section 6).
 
 | # | Rule | Check |
 |---|---|---|
@@ -158,7 +158,9 @@ The laptop can show the collection's manga and books as spines and covers on boo
 | L7 | The door | The door to the Crypt stands at the end of the wall; pressing it says the Crypt comes later |
 | L8 | Only looking | Opening the Library, looking round, pressing keys and dragging the mouse across it change nothing and save nothing |
 | L9 | Empty and broken | With no manga or books the room shows, with "Your manga and books will stand here". If the rooms cannot be read, it says so, with Retry |
-| L10 | Accessible | axe finds nothing on the Library with books in it |
+| L10 | Accessible | axe finds nothing on the Library with books in it, also with 2,000 |
+| L11 | Quick with many books | With 200, 1,000 and 2,000 books, arranged or not: pressing **Library** shows every book in under 0.7 s, and so does jumping to the far end of the wall; walking along the wall keeps at least 45 frames a second, with no frame over 50 ms (one hiccup allowed). Working out a saved room takes about as long per book with 2,000 books as with 200 |
+| L12 | Drawn as it comes into view | Only the bookcases near the window (the window and half a window either side) are drawn, and only their pictures are read. Every book further away is still a button in reading order, so Tab and screen readers reach it; Tab or walking brings it into view, wholly, and drawn |
 
 ## 4. Tech (details in ADRs 0004 to 0006)
 

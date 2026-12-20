@@ -1,8 +1,10 @@
 // One bookcase of the wall, drawn, with its name on a plate. Only the picture: the books are buttons on top of it.
+// Only bookcases near the window are drawn (spec L12); memo keeps one from being worked out again while walking.
+import { memo } from 'react';
 import { shapeOf, type Bookcase } from '../bookcase';
 import { woodDrawing } from './woodDrawing';
 
-export function BookcaseArt({ bookcase, viewTop }: { bookcase: Bookcase; viewTop: number }) {
+export const BookcaseArt = memo(function BookcaseArt({ bookcase, viewTop }: { bookcase: Bookcase; viewTop: number }) {
   const shape = shapeOf(bookcase);
   return (
     <div className="room__case" style={{ left: bookcase.x, top: -viewTop, width: shape.W }}>
@@ -16,4 +18,4 @@ export function BookcaseArt({ bookcase, viewTop }: { bookcase: Bookcase; viewTop
       </span>
     </div>
   );
-}
+});

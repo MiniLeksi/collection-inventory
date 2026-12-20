@@ -1,5 +1,5 @@
 // The Library on screen, used the way the owner does (spec L3 to L9, package P5a).
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionDb } from '../../data/db';
@@ -144,6 +144,33 @@ describe('the Library on screen', () => {
     await user.click(screen.getByRole('button', { name: 'Door to the Crypt' }));
     expect(await db.changes.count()).toBe(0);
     expect(await db.roomParts.count()).toBe(0);
+  });
+
+  it('L12: only what is near the window is drawn and has its picture read; the rest are buttons, in order, until walked to', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000); // the window: 1,000 units of wall
+    await db.photos.put({ hash: 'h1', type: 'image/png', data: new ArrayBuffer(4) });
+    await saveRooms(db, [], [
+      ...arranged,
+      { id: 'far', kind: 'bookcase', room: 'lib', x: 6000, name: 'Far away' },
+      { id: placeId('b3'), kind: 'place', at: { room: 'lib', on: 'far:s1', x: 0, pose: 'face' } },
+    ]);
+    show([...two, item('b3', { volume: 3, photos: ['h1'] })]);
+    const [near, far] = [await bookButton(/Berserk 1,/), await bookButton(/Berserk 3, Far away/)];
+    expect(books().map((b) => b.getAttribute('aria-label'))).toEqual(['Berserk 2, Oak, top shelf', 'Berserk 1, Oak, top shelf', 'Berserk 3, Far away, top shelf']);
+    expect(near.querySelector('.book__body')).not.toBeNull();
+    expect(far.querySelector('.book__body')).toBeNull();
+    expect(screen.queryByText('Far away')).not.toBeInTheDocument();
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    expect(far).toHaveFocus();
+    const room = screen.getByRole('region', { name: 'The Library' });
+    room.scrollLeft = 6000;
+    fireEvent.scroll(room);
+    await waitFor(() => expect(far.querySelector('img')).not.toBeNull());
+    expect(screen.getByText('Far away')).toBeInTheDocument();
+    expect(near.querySelector('.book__body')).toBeNull();
   });
 
   it('L9: with no books the room shows and says they will stand here', async () => {

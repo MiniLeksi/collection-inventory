@@ -1,6 +1,7 @@
-// The Library, looking only (spec L1 to L10, package P5a): the owner's manga and books on the bookcases of the gothic
-// room. It reads the saved rooms and draws what room/library.ts says; it never writes.
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+// The Library, looking only (spec L1 to L12, packages P5a and P5b): the owner's manga and books on the bookcases of the
+// gothic room. It reads the saved rooms and draws what room/library.ts says; it never writes. Every book is a button on
+// the page, but only the bookcases near the window are drawn (decision 134).
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { loadRoom } from '../../data/roomRepo';
 import type { Item } from '../../domain/item';
 import { useDb } from '../../ui/DbContext';
@@ -10,6 +11,7 @@ import type { RoomPart } from '../parts';
 import { FLOOR, wallWidth } from '../wall';
 import { BookButton } from './BookButton';
 import { BookcaseArt } from './BookcaseArt';
+import { isNear } from './near';
 import { RoomStage } from './RoomStage';
 import { Door, DOOR, Scenery } from './Scenery';
 import './room.css';
@@ -68,21 +70,37 @@ interface RoomProps {
   onDoor: () => void;
 }
 
+/** The same function on every draw, calling the latest one given: so a book is not drawn again just because its parent was. */
+function useSteady<T extends unknown[]>(f: (...args: T) => void): (...args: T) => void {
+  const latest = useRef(f);
+  useEffect(() => {
+    latest.current = f;
+  });
+  return useCallback((...args: T) => latest.current(...args), []);
+}
+
 function Room({ library, selectedId, onOpen, onDoor }: RoomProps) {
   const viewTop = topOf(library);
   const end = wallWidth(library.wall);
+  const open = useSteady(onOpen);
   return (
     <RoomStage width={end + DOOR} height={FLOOR + 32 - viewTop}>
-      <div className="room__dado" style={{ top: 420 - viewTop }} />
-      <div className="room__floor" style={{ top: 790 - viewTop }} />
-      <Scenery wall={library.wall} viewTop={viewTop} waiting={library.boxed} />
-      {library.wall.bookcases.map((c) => (
-        <BookcaseArt key={c.id} bookcase={c} viewTop={viewTop} />
-      ))}
-      {library.things.map((t) => (
-        <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} onOpen={onOpen} />
-      ))}
-      <Door end={end} viewTop={viewTop} onOpen={onDoor} />
+      {(near) => (
+        <>
+          <div className="room__dado" style={{ top: 420 - viewTop }} />
+          <div className="room__floor" style={{ top: 790 - viewTop }} />
+          <Scenery wall={library.wall} viewTop={viewTop} waiting={library.boxed} />
+          {library.wall.bookcases
+            .filter((c) => isNear(near, c.x, shapeOf(c).W))
+            .map((c) => (
+              <BookcaseArt key={c.id} bookcase={c} viewTop={viewTop} />
+            ))}
+          {library.things.map((t) => (
+            <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} drawn={isNear(near, t.box.x, t.box.w)} onOpen={open} />
+          ))}
+          <Door end={end} viewTop={viewTop} onOpen={onDoor} />
+        </>
+      )}
     </RoomStage>
   );
 }
