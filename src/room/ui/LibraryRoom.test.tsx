@@ -271,9 +271,12 @@ describe('moving books with the keys (P6)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Put back as it was.');
     await user.keyboard('{Control>}y{/Control}');
     await waitFor(() => expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x + 4));
-    await user.keyboard('{Control>}z{/Control}{Control>}{Shift>}z{/Shift}{/Control}');
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Done again.'));
-    expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x + 4);
+    // One at a time, each waited for by the book's place: "Done again." is still on screen from the redo before.
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x));
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    await waitFor(() => expect(left(screen.getByRole('button', { name: /Berserk 3,/ }))).toBe(x + 4));
+    expect(screen.getByRole('status')).toHaveTextContent('Done again.');
     view.unmount();
   });
 
