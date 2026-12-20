@@ -46,12 +46,13 @@ function useQueue() {
   return { run, busy: () => pending.current > 0 };
 }
 
-/** Into the unpacking box, asking first when it (or what lies on it) is something the owner has. */
-async function askAndBox({ session, view, items, library, ask }: Omit<Keys, 'dragging'>, id: string): Promise<void> {
-  if (view.kind !== 'open') return;
+/** Into the unpacking box, asking first when it (or what lies on it) is something the owner has. True when it went in. */
+async function askAndBox({ session, view, items, library, ask }: Omit<Keys, 'dragging'>, id: string): Promise<boolean> {
+  if (view.kind !== 'open') return false;
   const thing = library?.things.find((t) => t.id === id);
   const question = thing && boxQuestion(libraryHome(items, view.parts, library!.wall.room).shown, { id, name: writtenOn(thing) });
-  if (!question || (await ask({ text: question }))) await session.act(intoBox(id));
+  if (question && !(await ask({ text: question }))) return false;
+  return (await session.act(intoBox(id))).changed;
 }
 
 /** The key handler for the books, and putting a book in the box (for the button too). */
@@ -69,5 +70,7 @@ export function useRoomKeys(keys: Keys) {
     if (command.kind === 'step') run(session.act(stepAlong({ id, d: command.d, held: e.repeat })));
     else if (command.kind === 'box') intoTheBox(id); // L, the book's panel, is BookLook's
   };
-  return { onKey, intoTheBox };
+  /** Into the box to be taken through the door (spec CR5): resolves to whether it went in. */
+  const carry = (id: string) => askAndBox(keys, id);
+  return { onKey, intoTheBox, carry };
 }

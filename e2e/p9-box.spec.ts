@@ -255,7 +255,8 @@ test.describe('the unpacking box on the laptop', () => {
     await page.getByRole('button', { name: 'Zoom in' }).click();
     await expect(page.locator('.zoom__value')).not.toHaveText('100 %');
     await openBox(page);
-    const to = { x: 120, y: 300 };
+    await page.locator('[data-box="jjk9"]').scrollIntoViewIfNeeded(); // zoomed, the box shows fewer of them at once
+    const to = { x: 120, y: 300 }; // left of the room, where the drawing is the carried thing itself
     await dragTo(page, '[data-box="jjk9"]', to);
     const ghost = (await page.locator('.dragghost').boundingBox())!;
     expect(Math.abs(ghost.x + ghost.width / 2 - to.x)).toBeLessThan(3);

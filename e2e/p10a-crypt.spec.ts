@@ -82,3 +82,32 @@ test('CR1, CR4: the Crypt has no accessibility faults, and its Carpentry opens o
   await expect(page.getByRole('button', { name: /Behind glass, bookcase/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /By the window, bookcase/ })).toHaveCount(0);
 });
+
+test('CR5: a book taken to the Crypt waits in the box there, goes on a Crypt shelf, and is still there after closing the app', async ({ page }) => {
+  const id = (await things(page, 'The Library').first().getAttribute('data-book'))!;
+  await things(page, 'The Library').first().focus();
+  await page.getByRole('button', { name: 'Take to the Crypt' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Put it in' }).click();
+  await expect(region(page, 'The Crypt')).toBeVisible();
+  await expect(status(page)).toHaveText('It is in the unpacking box. Drag it to a place here.');
+  await expect(page.locator('[data-unpack]')).toHaveText('Unpack 1');
+  await page.locator('[data-unpack]').click();
+  await page.locator(`[data-box="${id}"]`).click();
+  await page.getByRole('combobox', { name: 'Put it on' }).selectOption({ index: 1 }); // the first shelf of the first case
+  await page.getByRole('button', { name: 'Put it there' }).click();
+  await expect(page.locator(`[data-book="${id}"]`)).toBeVisible();
+  await expect(page.locator('[data-unpack]')).toHaveText('Unpack 0');
+  await page.reload();
+  await openLibrary(page);
+  await expect(page.locator(`[data-book="${id}"]`)).toHaveCount(0);
+  await walkToCrypt(page);
+  await expect(page.locator(`[data-book="${id}"]`)).toBeVisible();
+});
+
+test('CR5, B-025: with something chosen, the bar with Take to the Library still fits a 1280 by 720 window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await walkToCrypt(page);
+  await page.locator('[data-book="nue"]').focus();
+  await expect(page.getByRole('button', { name: 'Take to the Library' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+});

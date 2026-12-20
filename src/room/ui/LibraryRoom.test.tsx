@@ -147,6 +147,58 @@ describe('the Library on screen', () => {
     expect(screen.queryByText(/Crypt comes later/)).not.toBeInTheDocument();
   });
 
+  it('CR5: Take to the Crypt puts the chosen book in the box, walks through the door and says so; there it can be put on a shelf, and it stays there', async () => {
+    const user = userEvent.setup();
+    show([...two, item('f1', { type: 'Figure', names: ['Gojo'] })]);
+    await user.click(await bookButton(/Berserk 1,/));
+    await user.click(screen.getByRole('button', { name: 'Take to the Crypt' }));
+    await user.click(within(await screen.findByRole('alertdialog', { name: 'Put Berserk 1 in the unpacking box?' })).getByRole('button', { name: 'Put it in' }));
+    expect(await screen.findByRole('region', { name: 'The Crypt' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('It is in the unpacking box. Drag it to a place here.'));
+    expect(screen.getByRole('button', { name: 'Unpack 1' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Unpack 1' }));
+    await user.click(within(await screen.findByRole('list', { name: 'Things in the box' })).getByRole('button'));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Put it on' }), 'k0:s1');
+    await user.click(screen.getByRole('button', { name: 'Put it there' }));
+    expect(await screen.findByRole('button', { name: /Berserk 1, Behind glass/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unpack 0' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Door to the Library' }));
+    await screen.findByRole('region', { name: 'The Library' });
+    expect(await bookButton(/Berserk 2,/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Berserk 1,/ })).not.toBeInTheDocument();
+  });
+
+  it('CR5: from the Crypt a figure is taken to the Library the same way, and the button names the other room', async () => {
+    const user = userEvent.setup();
+    show([...two, item('f1', { type: 'Figure', names: ['Gojo'] })]);
+    await user.click(await screen.findByRole('button', { name: 'Door to the Crypt' }));
+    await user.click(await screen.findByRole('button', { name: /Gojo, / }));
+    await user.click(screen.getByRole('button', { name: 'Take to the Library' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Put it in' }));
+    expect(await screen.findByRole('region', { name: 'The Library' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('It is in the unpacking box. Drag it to a place here.'));
+    expect(screen.getByRole('button', { name: 'Unpack 1' })).toBeInTheDocument();
+  });
+
+  it('CR5: answering No to the question stays in the room with the book where it was', async () => {
+    const user = userEvent.setup();
+    show(two);
+    await user.click(await bookButton(/Berserk 1,/));
+    await user.click(screen.getByRole('button', { name: 'Take to the Crypt' }));
+    const asked = await screen.findByRole('alertdialog', { name: 'Put Berserk 1 in the unpacking box?' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(asked).not.toBeInTheDocument());
+    expect(screen.getByRole('region', { name: 'The Library' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Berserk 1,/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unpack 0' })).toBeInTheDocument();
+  });
+
+  it('CR5: with nothing chosen there is nothing to take', async () => {
+    show(two);
+    await screen.findByRole('button', { name: 'Door to the Crypt' });
+    expect(screen.queryByRole('button', { name: 'Take to the Crypt' })).not.toBeInTheDocument();
+  });
+
   it('L8: looking, opening, Tab, Enter and the door save nothing', async () => {
     const user = userEvent.setup();
     show(two);

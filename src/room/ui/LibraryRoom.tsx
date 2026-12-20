@@ -175,9 +175,11 @@ interface ArrangeProps {
 }
 
 /** The buttons for the chosen book, on the same session as the keys and the drag (spec M14, W6 and K1). */
-function Arrange({ session, thing, intoTheBox, carpentry, look }: Omit<ArrangeProps, 'open'>) {
+function Arrange({ session, thing, intoTheBox, carry, room, carpentry, look }: Omit<ArrangeProps, 'open'> & { carry: () => void; room: RoomName }) {
   return (
     <ArrangeBar
+      room={room === 'lib' ? 'Library' : 'Crypt'}
+      carry={{ to: room === 'lib' ? 'Crypt' : 'Library', onCarry: carry }}
       look={look.button}
       chosen={thing && writtenOn(thing)}
       onStep={(d, held) => (thing ? session.act(stepAlong({ id: thing.id, d, held })) : Promise.resolve())}
@@ -255,19 +257,34 @@ function Beside({ box, library, drag, children }: { box: ReturnType<typeof useBo
   return <BoxPanel box={box} things={library.box} unread={library.unread} boards={boardsOfWall(library.wall)} held={drag.held} drag={drag.store} />;
 }
 
+/** What the room says after a thing was carried through the door (spec CR5). */
+const CARRIED = 'It is in the unpacking box. Drag it to a place here.';
+
 /** The Library and the Crypt, and the door between them (spec CR1). Walking writes nothing; each room opens afresh. */
 export function LibraryRoom(props: LibraryRoomProps) {
-  const [room, setRoom] = useState<RoomName>('lib');
-  return <RoomScreen key={room} room={room} onDoor={() => setRoom(room === 'lib' ? 'crypt' : 'lib')} {...props} />;
+  const [walk, setWalk] = useState<{ room: RoomName; arrival: string }>({ room: 'lib', arrival: '' });
+  const through = (arrival = '') => setWalk({ room: walk.room === 'lib' ? 'crypt' : 'lib', arrival });
+  return <RoomScreen key={walk.room} room={walk.room} arrival={walk.arrival} onDoor={through} {...props} />;
 }
 
-function RoomScreen({ room, onDoor, items: read, selectedId, onOpen, onClose, onItemsChanged }: LibraryRoomProps & { room: RoomName; onDoor: () => void }) {
+/** Says what a thing carried here was told once the room is open, and not again. */
+function useArrival(arrival: string, { view, say }: { view: RoomView; say: (text: string) => void }) {
+  const told = useRef(false);
+  useEffect(() => {
+    if (!arrival || told.current || view.kind !== 'open') return;
+    told.current = true;
+    say(arrival);
+  }, [arrival, view, say]);
+}
+
+function RoomScreen({ room, arrival, onDoor, items: read, selectedId, onOpen, onClose, onItemsChanged }: LibraryRoomProps & { room: RoomName; arrival: string; onDoor: (arrival?: string) => void }) {
   const { session, view } = useRoomSession(read, room);
   const items = useCollection(read, view, onItemsChanged);
   const ref = useRef<HTMLDivElement>(null);
   useFocusBack(ref, selectedId);
   const library = useMemo(() => (view.kind === 'open' ? libraryOf(items, view.parts, room) : null), [items, view, room]);
   const { note, say, question, ask, drag, keys, carpentry } = useArranging(ref, { session, view, items, library, room });
+  useArrival(arrival, { view, say });
   const { thing, choose } = useChosen(library);
   const { look, box } = usePanels(ref, { session, library, ask, carpentry, thing, selectedId, onClose, dragging: drag.dragging });
   if (view.kind === 'broken') return <Broken room={room} onRetry={() => void session.open()} />;
@@ -288,9 +305,9 @@ function RoomScreen({ room, onDoor, items: read, selectedId, onOpen, onClose, on
         <span role="status">{said(view, note)}</span>
       </TopLine>
       {open?.failed && <Failed text={open.say} />}
-      <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carpentry={carpentry} look={look} />
+      <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carry={() => void (thing && keys.carry(thing.id).then((went) => went && onDoor(CARRIED)))} room={room} carpentry={carpentry} look={look} />
       <div className="library__body">
-        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={onDoor} held={drag.held} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} />
+        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => onDoor()} held={drag.held} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} />
         <Beside box={box} library={library} drag={drag}>
           <SidePanel root={ref} library={library} look={look} carpentry={carpentry} say={say} said={open?.say ?? ''} />
         </Beside>

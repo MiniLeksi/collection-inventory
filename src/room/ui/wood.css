@@ -4,7 +4,7 @@
   /* Beside the room; on a narrow window the room's much larger share sends it below, where it fills the width. */
   flex: 1 1 312px;
   min-width: 280px;
-  max-height: clamp(340px, calc(100vh / var(--zoom) - 300px), 900px);
+  max-height: var(--room-height);
   overflow: auto;
   box-sizing: border-box;
   display: flex;

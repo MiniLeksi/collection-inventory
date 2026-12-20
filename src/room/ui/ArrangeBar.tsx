@@ -51,7 +51,7 @@ export function useHeldStep(step: (held: boolean) => Promise<unknown>) {
   };
 }
 
-const WORDS = { left: 'Move left', right: 'Move right', box: 'In the unpacking box', gap: 'Make a gap after it', look: 'Change its look' };
+const WORDS = { left: 'Move left', right: 'Move right', box: 'In the unpacking box', gap: 'Make a gap after it', look: 'Change its look', carry: 'Take to the Library' };
 
 /**
  * The room the buttons take, unseen: the same buttons beside a name as wide as a name can be. The words are drawn by
@@ -75,13 +75,17 @@ interface Props {
   onGap: () => void;
   /** The chosen book's panel: whether it is open, and the way to open it (spec K1). None for a figure or a Pop. */
   look?: { open: boolean; onLook: () => void };
+  /** Takes it through the door to the other room, by way of the unpacking box (spec CR5). */
+  carry: { to: 'Crypt' | 'Library'; onCarry: () => void };
+  /** The room these buttons are for. */
+  room: 'Library' | 'Crypt';
 }
 
-export function ArrangeBar({ chosen, onStep, onBox, onGap, look }: Props) {
+export function ArrangeBar({ chosen, onStep, onBox, onGap, look, carry, room }: Props) {
   const left = useHeldStep((held) => onStep(-1, held));
   const right = useHeldStep((held) => onStep(1, held));
   return (
-    <div className="arrange" role="group" aria-label="Arrange the Library">
+    <div className="arrange" role="group" aria-label={`Arrange the ${room}`}>
       <div className="arrange__row">
         {chosen ? (
           <>
@@ -97,6 +101,9 @@ export function ArrangeBar({ chosen, onStep, onBox, onGap, look }: Props) {
             </button>
             <button type="button" className="button button--secondary" onClick={onGap}>
               {WORDS.gap}
+            </button>
+            <button type="button" className="button button--secondary" onClick={carry.onCarry}>
+              {`Take to the ${carry.to}`}
             </button>
             {look && (
               <button type="button" className="button button--secondary" aria-expanded={look.open} data-look="" onClick={look.onLook}>

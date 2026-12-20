@@ -117,7 +117,7 @@ describe('M14 a Move button held down', () => {
   it(`keeps going after ${REPEAT_AFTER_MS} ms, a step every ${REPEAT_EVERY_MS} ms, and the click that ends the hold is not one more`, async () => {
     vi.useFakeTimers();
     const onStep = vi.fn(() => Promise.resolve());
-    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} />);
+    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} room="Library" carry={{ to: 'Crypt', onCarry: vi.fn() }} />);
     const right = screen.getByRole('button', { name: 'Move right' });
     fireEvent.pointerDown(right, { button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(REPEAT_AFTER_MS - 1));
@@ -139,7 +139,7 @@ describe('M14 a Move button held down', () => {
   it('stops when the window loses the focus, as the release then never arrives', async () => {
     vi.useFakeTimers();
     const onStep = vi.fn(() => Promise.resolve());
-    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} />);
+    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} room="Library" carry={{ to: 'Crypt', onCarry: vi.fn() }} />);
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Move right' }), { button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(REPEAT_AFTER_MS + REPEAT_EVERY_MS));
     expect(onStep).toHaveBeenCalledTimes(1);
@@ -152,7 +152,7 @@ describe('M14 a Move button held down', () => {
     vi.useFakeTimers();
     let finish = () => undefined as void;
     const onStep = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
-    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} />);
+    render(<ArrangeBar chosen="Berserk 1" onStep={onStep} onBox={vi.fn()} onGap={vi.fn()} room="Library" carry={{ to: 'Crypt', onCarry: vi.fn() }} />);
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Move left' }), { button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(REPEAT_AFTER_MS + REPEAT_EVERY_MS * 5));
     expect(onStep).toHaveBeenCalledTimes(1);

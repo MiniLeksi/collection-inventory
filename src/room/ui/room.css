@@ -1,6 +1,9 @@
 /* The gothic Library (spec L1 to L10). The room keeps its own look whatever the app's theme; its colours are the
    --room-* tokens in styles/tokens.css. Sizes are the room's own units; RoomStage scales them to the window. */
 .library {
+  /* The window less the header, the count and the two lines the buttons for the chosen thing may need: with
+     Take to the Crypt they no longer fit one line of a 1280 px laptop (P10a, B-025). */
+  --room-height: clamp(340px, calc(100vh / var(--zoom) - 332px), 900px);
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
@@ -8,8 +11,7 @@
 }
 
 .room {
-  /* The window less the header, the count and the buttons for the chosen book (P6 stage 2). */
-  height: clamp(340px, calc(100vh / var(--zoom) - 300px), 900px);
+  height: var(--room-height);
   overflow: auto hidden;
   border-radius: var(--radius-md);
   background: var(--room-wall);
