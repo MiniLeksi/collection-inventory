@@ -42,7 +42,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Plinth | A stone stand on the floor for one big piece. It moves only along the wall |
 | Put away | Prototype only: what happens to a decoration you take off. It is gone; Decorate brings a new one. Things from the collection go in the unpacking box instead |
 | Order list | Prototype only: in the Choir, all CDs in wheel order in one column, to drag up or down. The wheel follows |
-| Preview card | Prototype only: the card above the unpacking box that shows the one thing you clicked in it, with buttons to move it one place |
+| Preview card | The card that shows the one thing you pressed in the unpacking box, with buttons to move it one place; in the app also to put it on a shelf or delete it |
 | Filter (phone) | Prototype only: on a phone page, show only one artist, album, manga series or anime. Shown as a chip under the title; tap the chip to remove it. |
 | Look (phone) | The phone's own choice of template, text size and picture size. The choice stays on that phone; the templates themselves are shared with the desktop (decision 105). |
 | Template (phone) | One look for the phone: colours, text font, heading font and maybe a background picture. Eight are ready; you can make up to six of your own, on the phone or the desktop. |

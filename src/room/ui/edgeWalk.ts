@@ -1,6 +1,7 @@
 // The wall walks along while a book is carried near its left or right edge (package P6 stage 2, spec M13; the
 // prototype's `edges`: 70 pixels from the edge, 16 pixels every 24 ms). Runs on the browser's frames, at the same speed
 // whatever their rate, and stops at either end of the wall.
+import { overBoxAt } from './boxDrop';
 import type { Point } from './gesture';
 
 /** How close to the room's left or right edge the pointer walks the wall, in CSS pixels. */
@@ -27,7 +28,8 @@ export function edgeWalker(root: () => HTMLElement | null, { last, onWalk }: { l
   const step = (now: number) => {
     const room = root()?.querySelector<HTMLElement>('.room');
     const at = last.current;
-    const way = room && at ? walkWay(room.getBoundingClientRect(), at) : 0;
+    // Over the open unpacking box, beside the room, the wall stays: the owner is putting it there, not walking.
+    const way = room && at && !overBoxAt(root(), at, '') ? walkWay(room.getBoundingClientRect(), at) : 0;
     if (room && way) {
       const was = room.scrollLeft;
       room.scrollLeft += way * WALK_PX_PER_MS * Math.min(LONGEST_FRAME_MS, before ? now - before : 16);

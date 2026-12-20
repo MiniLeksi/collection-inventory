@@ -35,7 +35,7 @@ The always-true checks over all actions together are package P4c ("the promises"
 |---|---|
 | Rows: a new one anywhere, any one out | `rows.reference.test.ts` |
 | A bookcase along the wall, past others, trading places; a gap stays until Compact | `along.reference.test.ts` |
-| The order in the box, deleting with a question | P6 (the box on screen) |
+| The order in the box, deleting with a question | P9: `unpacking.test.ts`, `session.box.test.ts`, `ui/BoxPanel.test.tsx`, `e2e/p9-box.spec.ts` |
 | "I don't have it" keeps the place | Kept places: `actions.reference.test.ts` (they never go in the box); the owned or wanted status is the item's own data |
 | Request 70: things stand in front of the wall and do not stop a poster | P13a (posters) |
 | The Choir and its box | The Choir package (CDs) |

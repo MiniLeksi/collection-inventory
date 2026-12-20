@@ -1,8 +1,9 @@
 // Undo and redo that survive closing the app and never take back another device's change (package P6, decision 76,
 // spec M5 and M6). A step keeps, for each part a change touched, the part before and after it. Undo puts back only the
 // details the step changed, and only while each is still what the step left; redo the same the other way.
+import type { Item } from '../domain/item';
 import { HISTORY_LIMIT } from './history';
-import { isRoomKind, roomEdits, sameValue, type RoomPart } from './parts';
+import { BOX_ID, isRoomKind, placeId, roomEdits, sameValue, type RoomPart } from './parts';
 
 /** One part a step touched: as it was before the step and after it; missing when there was none. */
 export interface Touched {
@@ -11,9 +12,16 @@ export interface Touched {
   after?: RoomPart;
 }
 
-/** One change of the owner's, as the parts it touched. */
+/** An item a step deleted from the collection, as it was (package P9, spec U6): what undo puts back. */
+export interface Gone {
+  id: string;
+  item: Item;
+}
+
+/** One change of the owner's, as the parts it touched and the items it deleted. */
 export interface Step {
   parts: readonly Touched[];
+  items?: readonly Gone[];
 }
 
 /** The steps undo can take (oldest first) and the steps redo can take (the next one first). */
@@ -66,25 +74,59 @@ const DELETED = '_deleted';
 const leftAsMade = (part: RoomPart, made: RoomPart, mine: Mine) =>
   sameValue(part, made) && [DELETED, ...Object.keys(part).filter((k) => k !== 'id' && k !== 'kind')].every((k) => mine(part.id, k));
 
+/** One detail turned: what it is now and what the step left it as, and what it goes back to. */
+interface Detail {
+  now: unknown;
+  left: unknown;
+  back: unknown;
+}
+
+/**
+ * The box's order, turned (bug B-028). Since the step the room may have tidied things into the box at its end (a new
+ * book, a thing that cannot stand where it was saved): they stay there, and everything else must be as the step left it.
+ */
+function turnedOrder({ now, left, back }: Detail): unknown {
+  if (!Array.isArray(now) || !Array.isArray(left) || !Array.isArray(back)) return sameValue(now, left) ? back : CHANGED_SINCE;
+  const [known, listed] = [new Set(left), new Set(back)];
+  if (!sameValue(now.filter((x) => known.has(x)), left)) return CHANGED_SINCE;
+  return [...back, ...now.filter((x) => !known.has(x) && !listed.has(x))];
+}
+
+const plainDetail = ({ now, left, back }: Detail): unknown => (sameValue(now, left) ? back : CHANGED_SINCE);
+
 /** A part both before and after the step: the details the step changed, put the other way, if each is still as the step left it. */
 function turnedDetails(current: RoomPart, { from, to, mine }: { from: RoomPart; to: RoomPart; mine: Mine }): RoomPart | typeof CHANGED_SINCE {
-  const names = differing(from, to);
-  if (names.some((k) => !sameValue(current[k], from[k]) || !mine(current.id, k))) return CHANGED_SINCE;
   const part: RoomPart = { ...current };
-  for (const k of names) {
-    if (to[k] === undefined) delete part[k];
-    else part[k] = to[k];
+  for (const k of differing(from, to)) {
+    const turn = current.id === BOX_ID && k === 'order' ? turnedOrder : plainDetail;
+    const value = turn({ now: current[k], left: from[k], back: to[k] });
+    if (value === CHANGED_SINCE || !mine(current.id, k)) return CHANGED_SINCE;
+    if (value === undefined) delete part[k];
+    else part[k] = value;
   }
   return part;
 }
+
+/** A box never written because it was empty, as it was when the step was made. */
+const unwrittenBox = (made: RoomPart | undefined): RoomPart | undefined =>
+  made?.id === BOX_ID && Array.isArray(made.order) && !made.order.length ? made : undefined;
 
 /** One part as it is now, with the step's details turned; CHANGED_SINCE when one of them is no longer what the step left. */
 function turnedPart(touched: Touched, current: RoomPart | undefined, { way, mine }: { way: Way; mine: Mine }): RoomPart | undefined | typeof CHANGED_SINCE {
   const [from, to] = way === 'back' ? [touched.after, touched.before] : [touched.before, touched.after];
   if (!from) return current || !mine(touched.id, DELETED) ? CHANGED_SINCE : to; // the step took it away: it must still be away
-  if (!current) return CHANGED_SINCE;
-  if (!to) return leftAsMade(current, from, mine) ? undefined : CHANGED_SINCE; // the step made it: taken away only as it was made
-  return turnedDetails(current, { from, to, mine });
+  const now = current ?? unwrittenBox(from);
+  if (!now) return CHANGED_SINCE;
+  if (!to) return leftAsMade(now, from, mine) ? undefined : CHANGED_SINCE; // the step made it: taken away only as it was made
+  return turnedDetails(now, { from, to, mine });
+}
+
+/** The parts with these things listed at the end of the box, unless a thing has a place or is listed already. */
+export function listedInBox(parts: readonly RoomPart[], ids: readonly string[]): RoomPart[] {
+  const box: RoomPart = parts.find((p) => p.id === BOX_ID) ?? { id: BOX_ID, kind: 'box', order: [] };
+  const order: unknown[] = Array.isArray(box.order) ? box.order : [];
+  const add = ids.filter((id) => !order.includes(id) && !parts.some((p) => p.id === placeId(id)));
+  return [...parts.filter((p) => p.id !== BOX_ID), { ...box, order: [...order, ...add] }];
 }
 
 /** The parts with the step turned back (undo) or forward (redo), or CHANGED_SINCE. Parts it did not touch stay as they are. */
@@ -99,16 +141,20 @@ export function turned(step: Step, parts: readonly RoomPart[], { way, mine }: { 
   return [...byId.values()];
 }
 
-/** The parts a step touched, with their kinds: what the store reads the latest changes of. */
-export const touchedOf = (step: Step | undefined): Array<{ id: string; kind: string }> =>
-  (step?.parts ?? []).map((t) => ({ id: t.id, kind: (t.after ?? t.before)!.kind })); // a touched part has one of the two (touchedOk)
+/** The parts and items a step touched, with the parts' kinds: what the store reads the latest changes of. */
+export const touchedOf = (step: Step | undefined): Array<{ id: string; kind?: string }> => [
+  ...(step?.parts ?? []).map((t) => ({ id: t.id, kind: (t.after ?? t.before)!.kind })), // a touched part has one of the two (touchedOk)
+  ...(step?.items ?? []).map(({ id }) => ({ id })),
+];
 
 // ---- reading back: the steps come from storage, so they are checked; anything odd forgets them all
 
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const partOk = (v: unknown, id: unknown) => v === undefined || (obj(v) && v.id === id && isRoomKind(v.kind));
 const touchedOk = (v: unknown) => obj(v) && typeof v.id === 'string' && partOk(v.before, v.id) && partOk(v.after, v.id) && (!!v.before || !!v.after);
-const stepOk = (v: unknown): v is Step => obj(v) && Array.isArray(v.parts) && v.parts.length > 0 && v.parts.every(touchedOk);
+const goneOk = (v: unknown) => obj(v) && typeof v.id === 'string' && obj(v.item) && v.item.id === v.id && typeof v.item.type === 'string' && Array.isArray(v.item.names);
+const goneListOk = (v: unknown) => v === undefined || (Array.isArray(v) && v.every(goneOk));
+const stepOk = (v: unknown): v is Step => obj(v) && Array.isArray(v.parts) && v.parts.length > 0 && v.parts.every(touchedOk) && goneListOk(v.items);
 const stepsOk = (v: unknown): v is Step[] => Array.isArray(v) && v.every(stepOk);
 
 /** The steps as stored, or none when they are missing or not sound (an older or damaged copy). */

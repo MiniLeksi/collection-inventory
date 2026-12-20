@@ -4,6 +4,7 @@
 import type { Item } from '../domain/item';
 import { buildSeries, type Series } from '../domain/series';
 import { arrangedHome, type Arranged } from './arranged';
+import { boxThing } from './boxThings';
 import type { Board } from './bookcase';
 import { layoutFor } from './carpentry';
 import { drawable } from './drawable';
@@ -11,7 +12,7 @@ import type { Home } from './home';
 import { thingOfItem } from './itemThings';
 import { seriesLookId, thingOf, type RoomPart } from './parts';
 import { sameData } from './sameData';
-import { homeFrom } from './saving';
+import { homeFrom, unreadCount } from './saving';
 import { shelve } from './shelving';
 import { spineOf, type SeriesLook, type SpineLook } from './spines';
 import { rectOf, rootOf, type Layout } from './support';
@@ -47,8 +48,12 @@ export interface Library {
   wall: Wall;
   /** In reading order: bookcase by bookcase, shelf by shelf from the top, left to right, piles from the bottom. */
   things: readonly LibraryThing[];
-  /** How many things wait in the unpacking box. */
+  /** What waits in the unpacking box, in its order (package P9, spec U1). */
+  box: readonly LibraryThing[];
+  /** How many wait there. */
   boxed: number;
+  /** How many saved parts this version cannot read (spec U2). */
+  unread: number;
 }
 
 const inLibrary = (i: Item) => (i.type === 'Manga' || i.type === 'Book') && i.status === 'Owned';
@@ -128,13 +133,15 @@ function readingKey({ wall, layout, spots }: Room, id: string, box: Box): { boar
 
 const byKey = (a: readonly number[], b: readonly number[]) => a.reduce((found, v, i) => found || v - b[i]!, 0);
 
-/** How many things wait in the box: packed there, without a place here or in the Crypt, or impossible to draw. */
-function boxedCount(shelf: Shelf, home: Home, room: Room): number {
-  const known = new Map(shelf.items.map((i) => [i.id, i]));
+const oldestFirst = (a: Item, b: Item) => words.compare(a.createdAt, b.createdAt) || words.compare(a.id, b.id);
+
+/**
+ * The owner's books with no place, which wait in the box, oldest first (spec U1): in an arranged Library those added or
+ * bought since. A Library never arranged shelves every one of them on the spot (room), so none is left there.
+ */
+function newBooks(shelf: Shelf, home: Home, room: Room): string[] {
   const placed = new Set([...Object.keys(room.spots), ...Object.keys(home.there.state.spots)]);
-  const waiting = shelf.items.filter((i) => inLibrary(i) && !placed.has(i.id)).map((i) => i.id);
-  const packed = home.here.state.box.filter((id) => known.has(id) && !placed.has(id));
-  return new Set([...packed, ...waiting, ...room.hidden.filter((id) => known.get(id)?.status === 'Owned')]).size;
+  return shelf.items.filter((i) => inLibrary(i) && !placed.has(i.id)).sort(oldestFirst).map((i) => i.id);
 }
 
 /** The collection and the saved rooms, opened: the home as saved and the Library as it is shown. */
@@ -144,7 +151,8 @@ function openedNow(items: readonly Item[], parts: readonly RoomPart[]) {
   // A place of a thing that is not an item (deleted, or a decoration not drawn yet) is left out.
   const known = parts.filter((p) => p.kind !== 'place' || byId.has(thingOf(p.id)));
   const home = homeFrom(known, { here: 'lib', base: (id) => thingOfItem(byId.get(id)!) });
-  return { shelf, byId, home, room: roomOf(shelf, home) };
+  const room = roomOf(shelf, home);
+  return { shelf, byId, home, room, arranged: arrangedHome(home, { ...room, waiting: newBooks(shelf, home, room) }) };
 }
 
 type Opened = ReturnType<typeof openedNow>;
@@ -163,13 +171,23 @@ function opened(items: readonly Item[], parts: readonly RoomPart[]): Opened {
 
 /** The home the owner acts on in the Library (package P6): as saved, and as shown (room/arranged.ts). */
 export function libraryHome(items: readonly Item[], parts: readonly RoomPart[]): Arranged {
-  const { home, room } = opened(items, parts);
-  return arrangedHome(home, room);
+  return opened(items, parts).arranged;
 }
 
-/** The Library: its wall, everything that stands in it, and how much waits in the box. */
+/** What the box shows: of its saved order the things the owner has (never a wish, a deleted item or a decoration). */
+function boxThings({ byId, arranged }: Opened, series: (id: string) => InSeries | undefined): LibraryThing[] {
+  const { here } = arranged.shown;
+  return here.state.box.flatMap((id) => {
+    const item = byId.get(id);
+    if (item?.status !== 'Owned') return [];
+    return [boxThing(item, { size: here.thing(id), look: here.state.looks?.[id], series: series(id) })];
+  });
+}
+
+/** The Library: its wall, everything that stands in it, and what waits in the box. */
 export function libraryOf(items: readonly Item[], parts: readonly RoomPart[]): Library {
-  const { shelf, byId, home, room } = opened(items, parts);
+  const found = opened(items, parts);
+  const { shelf, byId, home, room } = found;
   const series = seriesLooks(shelf, parts);
   const read = Object.entries(room.spots).map(([id, spot]) => {
     const item = byId.get(id)!;
@@ -183,5 +201,6 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[]): L
     return { thing, key };
   });
   read.sort((a, b) => byKey(a.key, b.key));
-  return { wall: room.wall, things: read.map((r) => r.thing), boxed: boxedCount(shelf, home, room) };
+  const box = boxThings(found, series);
+  return { wall: room.wall, things: read.map((r) => r.thing), box, boxed: box.length, unread: unreadCount(parts) };
 }

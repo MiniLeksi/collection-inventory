@@ -3,8 +3,9 @@
 // layer (room/session.ts), which saves it. Every book is a button on the page, but only the bookcases near the window
 // are drawn (decision 134). Books are moved with the keys, the Move buttons, or dragged (decisions 137 and 139 to 142);
 // the bookcases and wall shelves are changed in the Carpentry panel and with their keys (package P7a, LibraryWood.tsx),
-// and how one book looks in its own panel (package P8, BookLook.tsx).
-import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+// and how one book looks in its own panel (package P8, BookLook.tsx). What waits in the unpacking box is shown in its
+// panel (package P9, BoxPanel.tsx and useBox.ts).
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
 import { crateOf } from '../aim';
 import { shapeOf } from '../bookcase';
@@ -15,6 +16,7 @@ import type { RoomSession, RoomView } from '../session';
 import type { WoodRef } from '../woodPanel';
 import { FLOOR, wallWidth } from '../wall';
 import { ArrangeBar, HistoryBar } from './ArrangeBar';
+import { BoxPanel } from './BoxPanel';
 import { BookButton, writtenOn } from './BookButton';
 import { SidePanel, useBookLook } from './BookLook';
 import { BookcaseArt } from './BookcaseArt';
@@ -24,12 +26,15 @@ import { bookcaseChosen, useCarpentry } from './LibraryWood';
 import { isNear } from './near';
 import { useQuestion } from './RoomQuestion';
 import { RoomStage } from './RoomStage';
-import { Door, DOOR, Scenery } from './Scenery';
+import { Chest, Door, DOOR, Scenery } from './Scenery';
 import { useBookDrag } from './useBookDrag';
+import { useBox, type BoxDeps } from './useBox';
 import { useRoomKeys } from './useRoomKeys';
 import { useRoomSession } from './useRoomSession';
 import { Plate, ShelfButton } from './WoodButtons';
 import { inReadingOrder } from './woodOrder';
+import { withOwn } from '../ownItems';
+import { boardsOfWall } from '../wall';
 import './room.css';
 
 /** When the details close and nothing else has the focus, it goes back to the book they were opened from. */
@@ -65,6 +70,8 @@ interface RoomProps {
   drag: DragStore;
   /** The wood chosen for the Carpentry panel: its plate or shelf is shown as chosen. */
   wood: WoodRef | null;
+  /** The unpacking box: whether it is open, and what pressing the chest does. */
+  chest: { open: boolean; onPress: () => void };
 }
 
 /** The same function on every draw, calling the latest one given: so a book is not drawn again just because its parent was. */
@@ -76,7 +83,7 @@ function useSteady<T extends unknown[]>(f: (...args: T) => void): (...args: T) =
   return useCallback((...args: T) => latest.current(...args), []);
 }
 
-function Room({ library, selectedId, onOpen, onDoor, held, drag, wood }: RoomProps) {
+function Room({ library, selectedId, onOpen, onDoor, held, drag, wood, chest }: RoomProps) {
   const viewTop = topOf(library);
   const end = wallWidth(library.wall);
   const open = useSteady(onOpen);
@@ -90,7 +97,7 @@ function Room({ library, selectedId, onOpen, onDoor, held, drag, wood }: RoomPro
         <>
           <div className="room__dado" style={{ top: 420 - viewTop }} />
           <div className="room__floor" style={{ top: 790 - viewTop }} />
-          <Scenery wall={library.wall} viewTop={viewTop} waiting={library.boxed} />
+          <Scenery wall={library.wall} viewTop={viewTop} />
           {library.wall.bookcases
             .filter((c) => isNear(near, c.x, shapeOf(c).W))
             .map((c) => (
@@ -102,6 +109,7 @@ function Room({ library, selectedId, onOpen, onDoor, held, drag, wood }: RoomPro
             const t = stop.thing;
             return <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} drawn={isNear(near, t.box.x, t.box.w)} held={held.has(t.id)} onOpen={open} />;
           })}
+          <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />
           <Door end={end} viewTop={viewTop} onOpen={door} />
           <DragLayer store={drag} viewTop={viewTop} crate={crateOf(library.wall)} />
         </>
@@ -116,6 +124,8 @@ export interface LibraryRoomProps {
   selectedId?: string;
   onOpen: (item: Item) => void;
   onClose: () => void;
+  /** An item was deleted from the unpacking box, or brought back: the collection is to be read again. */
+  onItemsChanged?: () => void;
 }
 
 const DOOR_SAYS = 'The Crypt comes later. Your figures and Funko Pops are safe in their own tabs.';
@@ -176,13 +186,14 @@ function Arrange({ session, thing, intoTheBox, carpentry, look }: Omit<ArrangePr
   );
 }
 
-/** The line above the room: how many books, what the last change said, and Carpentry, Undo and Redo (spec M5, W1). */
-function TopLine({ session, open, carpentry, children }: Pick<ArrangeProps, 'session' | 'open' | 'carpentry'> & { children: ReactNode }) {
+/** The line above the room: how many books, what the last change said, and Unpack, Carpentry, Undo and Redo (spec M5, W1, U2). */
+function TopLine({ session, open, carpentry, unpack, children }: Pick<ArrangeProps, 'session' | 'open' | 'carpentry'> & { unpack: ComponentProps<typeof HistoryBar>['unpack']; children: ReactNode }) {
   return (
     <div className="library__top">
       {/* What the door or a change says stands beside the count, so the room does not move and nothing drops below the fold. */}
       <p className="muted">{children}</p>
       <HistoryBar
+        unpack={unpack}
         canUndo={!!open?.canUndo}
         canRedo={!!open?.canRedo}
         onUndo={() => void session.undo()}
@@ -209,33 +220,62 @@ function useArranging(root: RefObject<HTMLDivElement | null>, { session, view, i
   const drag = useBookDrag(root, { session, view, items, library, viewTop: library ? topOf(library) : 0, say });
   const keys = useRoomKeys({ session, view, items, library, ask, dragging: drag.dragging });
   const carpentry = useCarpentry(root, { session, items, ask, dragging: drag.dragging });
-  return { note, say, question, drag, keys, carpentry };
+  return { note, say, question, ask, drag, keys, carpentry };
 }
 
-export function LibraryRoom({ items, selectedId, onOpen, onClose }: LibraryRoomProps) {
-  const { session, view } = useRoomSession(items);
+/** The collection as the room shows it, and telling the app when the room deleted from it or brought something back. */
+function useCollection(items: readonly Item[], view: RoomView, onItemsChanged?: () => void): readonly Item[] {
+  const own = view.kind === 'open' ? view.own : undefined;
+  const changed = useSteady(() => onItemsChanged?.());
+  useEffect(() => {
+    if (own) changed();
+  }, [own, changed]);
+  return useMemo(() => withOwn(items, own), [items, own]);
+}
+
+type PanelDeps = Pick<BoxDeps, 'session' | 'library' | 'ask' | 'dragging'> & Omit<Parameters<typeof useBookLook>[1], 'dragging'>;
+
+/** The panels beside the room that are not Carpentry: the book's look and the unpacking box, only one open at a time. */
+function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, ask, ...rest }: PanelDeps) {
+  const look = useBookLook(root, rest);
+  const { carpentry, selectedId, onClose, dragging } = rest;
+  const shutOthers = () => {
+    carpentry.setWood(null);
+    look.shut();
+    if (selectedId) onClose(); // the details would leave no room for it
+  };
+  const box = useBox(root, { session, library, ask, dragging, otherOpen: !!carpentry.wood || !!look.thing, shutOthers });
+  return { look, box };
+}
+
+/** What stands beside the room: the unpacking box while it is open, else the other panels (which may be shut). */
+function Beside({ box, library, drag, children }: { box: ReturnType<typeof useBox>; library: Library; drag: ReturnType<typeof useBookDrag>; children: ReactNode }) {
+  if (!box.open) return children;
+  return <BoxPanel box={box} things={library.box} unread={library.unread} boards={boardsOfWall(library.wall)} held={drag.held} drag={drag.store} />;
+}
+
+export function LibraryRoom({ items: read, selectedId, onOpen, onClose, onItemsChanged }: LibraryRoomProps) {
+  const { session, view } = useRoomSession(read);
+  const items = useCollection(read, view, onItemsChanged);
   const ref = useRef<HTMLDivElement>(null);
   useFocusBack(ref, selectedId);
   const library = useMemo(() => (view.kind === 'open' ? libraryOf(items, view.parts) : null), [items, view]);
-  const { note, say, question, drag, keys, carpentry } = useArranging(ref, { session, view, items, library });
+  const { note, say, question, ask, drag, keys, carpentry } = useArranging(ref, { session, view, items, library });
   const { thing, choose } = useChosen(library);
-  const look = useBookLook(ref, { thing, selectedId, onClose, carpentry, dragging: drag.dragging });
+  const { look, box } = usePanels(ref, { session, library, ask, carpentry, thing, selectedId, onClose, dragging: drag.dragging });
   if (view.kind === 'broken') return <Broken onRetry={() => void session.open()} />;
   if (!library) return <p className="muted">Opening the Library…</p>;
   const open = view.kind === 'open' ? view : null;
-  const pick = (e: FocusEvent | PointerEvent) => {
-    choose(e);
-    carpentry.chooseFrom(e);
-  };
+  const pick = (e: FocusEvent | PointerEvent) => (choose(e), carpentry.chooseFrom(e));
   return (
     <div
       ref={ref}
       className="library"
       onFocus={pick}
       onPointerDown={pick}
-      onKeyDown={(e) => (e.key === 'Escape' && selectedId ? onClose() : look.onKey(e) || carpentry.onKey(e) || keys.onKey(e))}
+      onKeyDown={(e) => (e.key === 'Escape' && selectedId ? onClose() : box.onKey(e) || look.onKey(e) || carpentry.onKey(e) || keys.onKey(e))}
     >
-      <TopLine session={session} open={open} carpentry={carpentry}>
+      <TopLine session={session} open={open} carpentry={carpentry} unpack={{ waiting: library.boxed, open: box.open, toggle: () => box.toggle('bar') }}>
         {summary(library)}
         {said(view, note) && ' · '}
         <span role="status">{said(view, note)}</span>
@@ -243,8 +283,10 @@ export function LibraryRoom({ items, selectedId, onOpen, onClose }: LibraryRoomP
       {open?.failed && <Failed text={open.say} />}
       <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carpentry={carpentry} look={look} />
       <div className="library__body">
-        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => say(DOOR_SAYS)} held={drag.held} drag={drag.store} wood={carpentry.wood} />
-        <SidePanel root={ref} library={library} look={look} carpentry={carpentry} say={say} said={open?.say ?? ''} />
+        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => say(DOOR_SAYS)} held={drag.held} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} />
+        <Beside box={box} library={library} drag={drag}>
+          <SidePanel root={ref} library={library} look={look} carpentry={carpentry} say={say} said={open?.say ?? ''} />
+        </Beside>
       </div>
       {question}
     </div>

@@ -196,6 +196,24 @@ describe('M4 quick presses', () => {
   });
 });
 
+describe('B-028 undo after the room tidied something into the box', () => {
+  it('taking a packed book back out still works, and what was tidied in stays in the box', async () => {
+    const session = await opened();
+    const start = await picture();
+    await session.act(intoBox('b1'));
+    // Another laptop's change leaves b2 on a shelf that is not there: it is shown in the box.
+    await anotherDeviceChanges(db, placeId('b2'), () => ({ id: placeId('b2'), kind: 'place', at: { room: 'lib', on: 'c9:s1', x: 0, pose: 'stand' } }));
+    await session.open();
+    await session.act(right('b3')); // the owner's next change writes the box as shown: b1, b2
+    await session.undo();
+    expect(await session.undo()).toMatchObject({ say: PUT_BACK, changed: true });
+    expect((await picture()).b1).toEqual(start.b1);
+    expect((await stored()).find((p) => p.kind === 'box')!.order).toEqual(['b2']);
+    expect(await session.redo()).toMatchObject({ say: 'Done again.', changed: true });
+    expect((await stored()).find((p) => p.kind === 'box')!.order).toEqual(['b1', 'b2']);
+  });
+});
+
 describe('M5 undo and redo survive closing the app', () => {
   it('undo, close, open again, undo again; redo; a new change ends redo', async () => {
     let session = await opened();

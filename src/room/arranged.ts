@@ -24,18 +24,24 @@ export interface ShownRoom {
   wall: Wall;
   spots: Spots;
   hidden: readonly string[];
+  /** Things with no place in either room that wait in the box all the same: new books (package P9, spec U1). */
+  waiting?: readonly string[];
 }
 
 /** True for a thing that goes into the box when it cannot stand where it was saved: not a decoration, not a wish. */
 const boxable = (t: Thing) => t.shape !== 'decoration' && !t.placeOnly;
 
-/** The basis with the room here as shown: things left out go into the box, unless they are decorations or wishes. */
+/**
+ * The basis with the room here as shown: things left out go into the box, unless they are decorations or wishes, and
+ * after them the new ones that wait there. The box's order is what the owner sees.
+ */
 export function arrangedHome(basis: Home, room: ShownRoom): Arranged {
   const { here, there } = basis;
   // Two devices can leave a thing both placed and in the box (one put it up, the other packed something else): placed wins, as libraryOf shows it.
   const placed = new Set([...Object.keys(room.spots), ...Object.keys(there.state.spots)]);
   const kept = here.state.box.filter((id) => !placed.has(id));
-  const box = [...kept, ...room.hidden.filter((id) => boxable(here.thing(id)) && !kept.includes(id))];
+  const listed = new Set([...kept, ...room.hidden.filter((id) => boxable(here.thing(id)))]);
+  const box = [...listed, ...(room.waiting ?? []).filter((id) => !listed.has(id) && !placed.has(id))];
   const state = { ...here.state, spots: room.spots, box };
   const shown = actedHere({ ...basis, here: { ...here, wall: room.wall } }, state);
   return { basis, shown, hidden: [...room.hidden, ...hiddenThere(basis.there)] };

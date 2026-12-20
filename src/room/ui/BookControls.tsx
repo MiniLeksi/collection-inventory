@@ -83,8 +83,8 @@ function Colours({ c, run }: { c: Of<'colours'>; run: Kit['run'] }) {
   );
 }
 
-/** A shelf picked from a list, moved there with its button: picking alone moves nothing. */
-function Move({ c, run }: { c: Of<'move'>; run: Kit['run'] }) {
+/** A shelf picked from a list, moved there with its button: picking alone moves nothing. Also used by the unpacking box. */
+export function Move({ c, run }: { c: Of<'move'>; run: Kit['run'] }) {
   const [to, setTo] = useState('');
   return (
     <div className="wood__move">

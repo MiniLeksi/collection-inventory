@@ -8,6 +8,8 @@ export interface Question {
   text: string;
   yes?: string;
   no?: string;
+  /** The focus starts on the no button: for what cannot be done by accident (deleting from the collection). */
+  safe?: boolean;
 }
 
 interface Asking extends Question {
@@ -18,7 +20,7 @@ function Ask({ asking }: { asking: Asking }) {
   const id = useId();
   const yes = useRef<HTMLButtonElement>(null);
   const no = useRef<HTMLButtonElement>(null);
-  useEffect(() => yes.current?.focus(), []);
+  useEffect(() => (asking.safe ? no : yes).current?.focus(), [asking]);
   const onKey = (e: KeyboardEvent) => {
     e.stopPropagation(); // the room's keys and Ctrl Z wait until it is answered
     if (e.key === 'Escape') {

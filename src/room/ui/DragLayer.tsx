@@ -1,7 +1,10 @@
 // What follows the pointer while a book is carried (package P6 stage 2, spec M9 and M10): the book and what lies on
 // it, always drawn, however far along the wall; the outline where it would land; the unpacking box lit when letting
-// go would put it in. A drawing only: the books stay buttons in their places for Tab and screen readers.
+// go would put it in. Outside the room (over the open box, or on the way to it) the drawing follows the pointer on the
+// page itself (package P9). A drawing only: the books stay buttons in their places for Tab and screen readers.
 import { useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import type { LibraryThing } from '../library';
 import { Picture } from './BookButton';
 import type { DragStore } from './dragShow';
 
@@ -12,11 +15,26 @@ interface Props {
   crate: { x: number; y: number; w: number; h: number };
 }
 
+/** The thing held, under the pointer wherever it is on the page; the page's zoom is taken out of the screen's pixels. */
+function Ghost({ thing, at }: { thing: LibraryThing; at: { x: number; y: number } }) {
+  const zoom = Number(document.documentElement.style.getPropertyValue('--zoom')) || 1;
+  const { w, h } = thing.box;
+  return createPortal(
+    <div className="dragghost" aria-hidden="true" style={{ left: at.x / zoom - w / 2, top: at.y / zoom - h / 2 }}>
+      <span className="book drag__book" style={{ width: w, height: h }}>
+        <Picture thing={thing} />
+      </span>
+    </div>,
+    document.body,
+  );
+}
+
 export function DragLayer({ store, viewTop, crate }: Props) {
   const show = useSyncExternalStore(store.subscribe, () => store.current);
   if (!show) return null;
   const [held] = show.things;
   if (!held) return null;
+  if (show.pointer) return <Ghost thing={held} at={show.pointer} />;
   return (
     <div className="drag" aria-hidden="true">
       {show.outline?.map((b, i) => (

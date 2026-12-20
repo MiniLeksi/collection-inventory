@@ -3,15 +3,18 @@
 // change log as items, so it syncs and goes into backups. The table is then rebuilt from the change log, so what is
 // stored is always what every other device will rebuild, even when a sync arrived in between.
 // The store of the room on screen (package P6, `roomStore`) reads, works out and writes each change in one transaction,
-// with this device's undo steps (decision 76), which are kept in `meta` and never synced.
+// with this device's undo steps (decision 76), which are kept in `meta` and never synced. Deleting from the unpacking
+// box (package P9) deletes the item in the same transaction.
 import type { Transaction } from 'dexie';
-import type { Plan, Saved } from '../room/editing';
+import type { Item } from '../domain/item';
+import type { ItemEdits, Plan, Saved } from '../room/editing';
 import { roomEdits, type RoomEdit, type RoomPart } from '../room/parts';
 import type { RoomStore } from '../room/session';
 import { stepsFrom, touchedOf, type Mine, type Steps } from '../room/undoSteps';
 import type { Change } from '../sync/change';
-import { materializeRoomPart } from '../sync/merge';
+import { materialize, materializeRoomPart } from '../sync/merge';
 import { recordManyChanges, type CollectionDb, type DeviceState } from './db';
+import { removeItem, restoreItem } from './itemsRepo';
 
 /** Where this device keeps its undo steps of the rooms. A name of stored data: never change it (handoff). */
 export const ROOM_UNDO_KEY = 'roomUndo';
@@ -76,27 +79,54 @@ async function ownerOf(db: CollectionDb, steps: Steps): Promise<Mine> {
   };
 }
 
-async function readSaved(db: CollectionDb): Promise<Saved> {
+/** The items `wanted` and those the next undo or redo would bring back or delete, as they are in the collection now. */
+async function readItems(db: CollectionDb, steps: Steps, wanted: readonly string[]): Promise<Map<string, Item>> {
+  const ids = [...wanted, ...[steps.past[steps.past.length - 1], steps.future[0]].flatMap((s) => (s?.items ?? []).map((g) => g.id))];
+  const found = ids.length ? await db.items.bulkGet(ids) : [];
+  return new Map(found.flatMap((item) => (item ? [[item.id, item] as const] : [])));
+}
+
+async function readSaved(db: CollectionDb, wanted: readonly string[] = []): Promise<Saved> {
   const steps = stepsFrom((await db.meta.get(ROOM_UNDO_KEY))?.value);
-  return { parts: await db.roomParts.toArray(), steps, mine: await ownerOf(db, steps) };
+  return { parts: await db.roomParts.toArray(), steps, mine: await ownerOf(db, steps), items: await readItems(db, steps, wanted) };
+}
+
+/**
+ * Deletes and brings back items as the plan says, each recorded so that it syncs. A thing brought back is as its change
+ * log has it now (another device may have edited it meanwhile), or as the undo step kept it. Returns what each id is now.
+ */
+async function writeItems(db: CollectionDb, { remove = [], restore = [] }: ItemEdits): Promise<Map<string, Item | null>> {
+  const written = new Map<string, Item | null>();
+  for (const id of remove) {
+    await removeItem(db, id);
+    written.set(id, null);
+  }
+  for (const kept of restore) {
+    await restoreItem(db, kept);
+    const item = materialize(kept.id, await db.changes.where('itemId').equals(kept.id).toArray()) ?? kept;
+    await db.items.put(item);
+    written.set(kept.id, item);
+  }
+  return written;
 }
 
 /**
  * The rooms' store for the screen (room/session.ts). A change reads what is stored, works out what to write and writes
- * it in one transaction, which does not include the items: a room change can never write an item.
+ * it in one transaction. An item is written only when the plan says so (**Delete** in the box, its undo and redo).
  */
 export function roomStore(db: CollectionDb): RoomStore {
   return {
-    read: () => db.transaction('r', db.roomParts, db.changes, db.meta, () => readSaved(db)),
-    change: <T>(plan: (saved: Saved) => Plan<T>) =>
-      db.transaction('rw', db.roomParts, db.changes, db.meta, async (tx) => {
-        const saved = await readSaved(db);
-        const { write, steps, result } = plan(saved); // pure and synchronous, so the transaction stays open
+    read: () => db.transaction('r', db.roomParts, db.changes, db.meta, db.items, () => readSaved(db)),
+    change: <T>(plan: (saved: Saved) => Plan<T>, wanted?: readonly string[]) =>
+      db.transaction('rw', db.roomParts, db.changes, db.meta, db.items, async (tx) => {
+        const saved = await readSaved(db, wanted);
+        const { write, steps, items, result } = plan(saved); // pure and synchronous, so the transaction stays open
         const edits = write ? roomEdits(write.before, write.after) : [];
         const rebuilt = await recordRoomEdits(db, tx, edits);
+        const written = items ? await writeItems(db, items) : undefined;
         if (steps) await db.meta.put({ key: ROOM_UNDO_KEY, value: steps });
         const parts = edits.length ? partsAfter(saved.parts, rebuilt) : saved.parts;
-        return { saved: { parts, steps: steps ?? saved.steps, mine: saved.mine }, result };
+        return { saved: { ...saved, parts, steps: steps ?? saved.steps }, result, ...(written ? { written } : {}) };
       }),
   };
 }

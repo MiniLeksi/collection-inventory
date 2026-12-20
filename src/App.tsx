@@ -509,7 +509,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
             <section className="content__list" aria-labelledby="list-title">
               {view.kind === 'collection' && collectionContent()}
               {view.kind === 'library' && load.kind === 'ready' && (
-                <LibraryRoom items={items} selectedId={selectedId} onOpen={openItem} onClose={() => setPanel({ kind: 'none' })} />
+                <LibraryRoom items={items} selectedId={selectedId} onOpen={openItem} onClose={() => setPanel({ kind: 'none' })} onItemsChanged={() => void refresh()} />
               )}
               {view.kind === 'library' && load.kind !== 'ready' && collectionContent()}
               {view.kind === 'series-list' && <SeriesList series={allSeries} onOpen={openSeries} />}

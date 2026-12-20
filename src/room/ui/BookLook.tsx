@@ -54,7 +54,8 @@ export function useBookLook(root: RefObject<HTMLDivElement | null>, { thing, sel
   };
   /** While the panel is open, a press on a book chooses it and opens no details (spec K1). */
   const opening = (details: (item: Item) => void) => (shown ? () => {} : details);
-  return { thing: shown, button: book ? { open: !!shown, onLook: () => open('bar') } : undefined, close, onKey, opening };
+  const shut = () => setFrom(null);
+  return { thing: shown, button: book ? { open: !!shown, onLook: () => open('bar') } : undefined, close, shut, onKey, opening };
 }
 
 interface Props {

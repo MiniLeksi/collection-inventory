@@ -5,14 +5,15 @@ import { roomStore } from '../../data/roomRepo';
 import type { Item } from '../../domain/item';
 import { useDb } from '../../ui/DbContext';
 import { libraryHome } from '../library';
+import { withOwn } from '../ownItems';
 import { RoomSession } from '../session';
 
 /** The session and what it shows now. */
 export function useRoomSession(items: readonly Item[]) {
   const db = useDb();
-  const [session] = useState(() => new RoomSession(roomStore(db), (parts) => libraryHome(items, parts)));
+  const [session] = useState(() => new RoomSession(roomStore(db), (parts, own) => libraryHome(withOwn(items, own), parts)));
   useEffect(() => {
-    void session.open((parts) => libraryHome(items, parts));
+    void session.open((parts, own) => libraryHome(withOwn(items, own), parts));
   }, [session, items]);
   const view = useSyncExternalStore(session.subscribe, () => session.current);
   return { session, view };

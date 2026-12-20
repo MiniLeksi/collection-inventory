@@ -114,6 +114,8 @@ export function ArrangeBar({ chosen, onStep, onBox, onGap, look }: Props) {
 }
 
 interface HistoryProps {
+  /** How many wait in the unpacking box, whether it is open, and the way to open or close it (spec U2). */
+  unpack: { waiting: number; open: boolean; toggle: () => void };
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -124,12 +126,15 @@ interface HistoryProps {
 }
 
 /**
- * Carpentry, Undo and Redo: always there, on the line above the chosen book's buttons, so choosing a book never moves
+ * Unpack, Carpentry, Undo and Redo: always there, on the line above the chosen book's buttons, so choosing a book never moves
  * the room (a press that moved the room under the pointer would lose its click).
  */
-export function HistoryBar({ canUndo, canRedo, onUndo, onRedo, carpentry, onCarpentry }: HistoryProps) {
+export function HistoryBar({ unpack, canUndo, canRedo, onUndo, onRedo, carpentry, onCarpentry }: HistoryProps) {
   return (
     <span className="arrange__history">
+      <button type="button" className="button button--secondary" aria-expanded={unpack.open} data-unpack="" onClick={unpack.toggle}>
+        {`Unpack ${unpack.waiting}`}
+      </button>
       <button type="button" className="button button--secondary" aria-expanded={carpentry} data-carpentry="" onClick={onCarpentry}>
         Carpentry
       </button>

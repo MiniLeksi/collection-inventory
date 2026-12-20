@@ -146,6 +146,9 @@ function readable(p: RoomPart): boolean {
   return p.kind === 'box' && p.id === BOX_ID;
 }
 
+/** How many saved parts of the rooms this version knows the kind of but cannot read: left out, and kept (spec U2). */
+export const unreadCount = (parts: readonly RoomPart[]): number => parts.filter((p) => isManaged(p.kind) && !readable(p)).length;
+
 const along = <T extends { id: string; x: number }>(l: T[]) => l.sort((a, b) => a.x - b.x || (a.id < b.id ? -1 : 1));
 const ofKind = (parts: readonly RoomPart[], kind: RoomKind) => parts.filter((p) => p.kind === kind && readable(p)).sort((a, b) => (a.id < b.id ? -1 : 1));
 

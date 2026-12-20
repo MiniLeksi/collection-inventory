@@ -12,7 +12,7 @@ export function RoomsSection({ on, onChange }: { on: boolean; onChange: (on: boo
         <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
         <span>Try the new rooms</span>
       </label>
-      <p className="muted">Adds the Library: your manga and books on gothic bookcases. You can arrange the shelves and change how a book looks; the list of what you have or want stays as it is.</p>
+      <p className="muted">Adds the Library: your manga and books on gothic bookcases. You can arrange the shelves and change how a book looks; new books wait in the unpacking box. Nothing in it changes your list, except Delete in the unpacking box, which asks first.</p>
     </section>
   );
 }

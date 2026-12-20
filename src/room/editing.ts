@@ -1,12 +1,15 @@
 // What one change of the owner's writes (package P6, spec M2 to M6): an action, an undo or a redo, worked out on what is
 // stored at that moment. Pure: it is given the stored parts and undo steps, and says what to write; room/session.ts
-// and the store (data/roomRepo.ts) do the writing, in one transaction with the reading.
+// and the store (data/roomRepo.ts) do the writing, in one transaction with the reading. Items are written only by
+// **Delete** in the unpacking box and by its undo and redo (package P9, spec U6 and U7).
+import type { Item } from '../domain/item';
 import type { Arranged } from './arranged';
 import type { Question, Wish } from './carpentry';
 import { actedHere, newId, type Home } from './home';
 import type { RoomPart } from './parts';
+import { sameData } from './sameData';
 import { partsOf } from './saving';
-import { CHANGED_SINCE, redoneSteps, stepOf, turned, undoneSteps, withStep, type Mine, type Step, type Steps, type Way } from './undoSteps';
+import { CHANGED_SINCE, listedInBox, redoneSteps, stepOf, turned, undoneSteps, withStep, type Gone, type Mine, type Step, type Steps, type Way } from './undoSteps';
 
 /** What is stored: the parts of both rooms, this device's undo steps, and who changed the details they would turn last. */
 export interface Saved {
@@ -14,12 +17,21 @@ export interface Saved {
   steps: Steps;
   /** Answers for the parts of the next step to undo and to redo. */
   mine: Mine;
+  /** Of the items the action or the next undo or redo would delete or bring back, those in the collection now. */
+  items: ReadonlyMap<string, Item>;
+}
+
+/** What to delete from the collection, and what to bring back to it. */
+export interface ItemEdits {
+  remove?: readonly string[];
+  restore?: readonly Item[];
 }
 
 /** What to write: the edits between two lists of parts (only those differ), and the undo steps; then the result. */
 export interface Plan<T> {
   write?: { before: readonly RoomPart[]; after: readonly RoomPart[] };
   steps?: Steps;
+  items?: ItemEdits;
   result: T;
 }
 
@@ -40,6 +52,8 @@ export interface Done extends Extra {
   changed: boolean;
   /** For what the home does not hold (a series' numbering, package P8): the parts to save, given those of the home. */
   also?: (parts: readonly RoomPart[]) => readonly RoomPart[];
+  /** Items the action deletes from the collection: only **Delete** in the unpacking box (package P9, spec U6). */
+  gone?: readonly string[];
 }
 
 /** What the owner is told, whether anything changed, and the "press again to go past" memory. */
@@ -69,6 +83,10 @@ export const NOTHING_TO_REDO = 'Nothing to redo.';
 export const UNDO_CHANGED_SINCE = 'Another device has changed this since, so undo cannot go further back.';
 export const REDO_CHANGED_SINCE = 'Another device has changed this since, so it cannot be redone.';
 export const TURN_BLOCKED = 'Something else stands there now (moved on another device), so nothing changed.';
+export const ITEM_GONE = 'It is no longer in your collection.';
+export const UNDO_ITEM_CHANGED = 'It has been changed since, so undo cannot go further back.';
+export const REDO_ITEM_CHANGED = 'It has been changed since, so it cannot be redone.';
+export const BACK_ELSEWHERE = 'It is back. Another device has changed the rooms since, so it may not be where it was.';
 
 const told = (say: string): Said => ({ say, changed: false, push: '' });
 
@@ -86,10 +104,30 @@ export function planAction(saved: Saved, { arrange, act, push, mark }: { arrange
   if (done.home.here.wall.room !== shown.here.wall.room) throw new Error('A room change must stay in the room it was made in');
   const result: Said = { say: done.say, changed: done.changed, push: done.home.here.state.push ?? '', ...extraOf(done) };
   if (!done.changed) return { result };
+  const gone = goneOf(done, saved.items);
+  if (!gone) return { result: told(ITEM_GONE) };
   const made = partsOf(done.home, saved.parts);
   const after = done.also ? done.also(made) : made;
-  const step = stepOf(partsOf(shown, saved.parts), after);
-  return { write: { before: partsOf(basis, saved.parts), after }, steps: step ? withStep(saved.steps, step) : saved.steps, result };
+  const found = stepOf(partsOf(shown, saved.parts), after);
+  const step = found && { ...found, ...(gone.length ? { items: gone } : {}) };
+  const items = gone.length ? { items: { remove: gone.map((g) => g.id) } } : {};
+  return { write: { before: partsOf(basis, saved.parts), after }, steps: step ? withStep(saved.steps, step) : saved.steps, ...items, result };
+}
+
+/** The items the action deletes, as stored now; null when one of them is not in the collection any more. */
+function goneOf({ gone = [] }: Done, items: ReadonlyMap<string, Item>): Gone[] | null {
+  const found = gone.flatMap((id) => (items.has(id) ? [{ id, item: items.get(id)! }] : []));
+  return found.length === gone.length ? found : null;
+}
+
+/**
+ * What turning a step does to the collection: its deleted items come back (undo) or go again (redo). Null when one of
+ * them is not as the step left it: brought back or deleted elsewhere, or changed since it was brought back.
+ */
+function itemsTurned({ items = [] }: Step, saved: Saved, way: Way): ItemEdits | null {
+  const sound = ({ id, item }: Gone) => (way === 'back' ? !saved.items.has(id) : sameData(saved.items.get(id), item)) && saved.mine(id, '_deleted');
+  if (!items.every(sound)) return null;
+  return way === 'back' ? { restore: items.map((g) => g.item) } : { remove: items.map((g) => g.id) };
 }
 
 /** Only the extras that are there, so a plain step says exactly what it did before. */
@@ -112,18 +150,47 @@ interface Turn {
 }
 
 function turn(saved: Saved, arrange: Arrange, { step, way, moved, forgotten }: Turn): Plan<Said> {
-  const parts = turned(step, saved.parts, { way, mine: saved.mine });
-  if (parts === CHANGED_SINCE) return { steps: forgotten, result: told(way === 'back' ? UNDO_CHANGED_SINCE : REDO_CHANGED_SINCE) };
-  if (newlyHidden(arrange, { was: saved.parts, now: parts })) return { result: told(TURN_BLOCKED) };
-  return { write: { before: saved.parts, after: parts }, steps: moved, result: { say: way === 'back' ? PUT_BACK : DONE_AGAIN, changed: true, push: '' } };
+  const back = way === 'back';
+  const items = itemsTurned(step, saved, way);
+  if (!items) return { steps: forgotten, result: told(back ? UNDO_ITEM_CHANGED : REDO_ITEM_CHANGED) };
+  const parts = turnedIfFree(saved, arrange, { step, way });
+  if (parts === CHANGED_SINCE || parts === BLOCKED) {
+    if (back && step.items) return backElsewhere(saved, step.items, items);
+    if (parts === BLOCKED) return { result: told(TURN_BLOCKED) };
+    return { steps: forgotten, result: told(back ? UNDO_CHANGED_SINCE : REDO_CHANGED_SINCE) };
+  }
+  return { write: { before: saved.parts, after: parts }, steps: moved, items, result: { say: back ? PUT_BACK : DONE_AGAIN, changed: true, push: '' } };
 }
 
-/** Undo: the last step taken back. Changed since on another device: that step and all older ones are forgotten. */
+/** Turning the step would leave something that can be drawn now with no room to stand. */
+const BLOCKED = Symbol('blocked');
+
+/** The parts with the step turned, or why they cannot be. */
+function turnedIfFree(saved: Saved, arrange: Arrange, { step, way }: Pick<Turn, 'step' | 'way'>) {
+  const parts = turned(step, saved.parts, { way, mine: saved.mine });
+  if (parts === CHANGED_SINCE) return parts;
+  return newlyHidden(arrange, { was: saved.parts, now: parts }) ? BLOCKED : parts;
+}
+
+/**
+ * Deleted things come back even when their old spot cannot (bug B-029): an undo step is the only place they are kept.
+ * The rooms are left as they are, and each thing without a place is listed in the box.
+ */
+function backElsewhere(saved: Saved, gone: readonly Gone[], items: ItemEdits): Plan<Said> {
+  const { past, future } = saved.steps;
+  const after = listedInBox(saved.parts, gone.map((g) => g.id));
+  return { write: { before: saved.parts, after }, steps: { past: past.slice(0, -1), future }, items, result: { say: BACK_ELSEWHERE, changed: true, push: '' } };
+}
+
+/** Steps given up after a clash still keep those that hold a deleted thing (bug B-029). */
+const holdingItems = (steps: readonly Step[]): Step[] => steps.filter((s) => s.items);
+
+/** Undo: the last step taken back. Changed since on another device: it and older ones are forgotten, but no deleted thing. */
 export function planUndo(saved: Saved, arrange: Arrange): Plan<Said> {
   const { past, future } = saved.steps;
   const step = past[past.length - 1];
   if (!step) return { result: told(NOTHING_TO_UNDO) };
-  return turn(saved, arrange, { step, way: 'back', moved: undoneSteps(saved.steps), forgotten: { past: [], future } });
+  return turn(saved, arrange, { step, way: 'back', moved: undoneSteps(saved.steps), forgotten: { past: holdingItems(past.slice(0, -1)), future } });
 }
 
 /** Redo: the step undone last made again. Changed since on another device: it and all later ones are forgotten. */

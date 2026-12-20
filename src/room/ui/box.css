@@ -1,0 +1,156 @@
+/* The unpacking box beside the room (package P9, spec U2 to U8). It is a panel like Carpentry's (wood.css), with the
+   things in it standing in rows, and the card of one of them over the room. */
+.boxpanel--over {
+  box-shadow: 0 0 0 4px var(--room-focus), 0 0 24px 8px var(--room-glow);
+}
+
+.boxlist {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-2) 4px;
+  /* The panel scrolls as one; the list is never squeezed. */
+  flex: none;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  font-family: var(--room-font);
+}
+
+.boxlist__item {
+  display: flex;
+}
+
+.boxed {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--room-panel-text);
+  cursor: pointer;
+  /* A finger swiped over the box scrolls it; held still, it picks the thing up (spec M11). */
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.boxed[aria-expanded='true'] {
+  box-shadow: 0 0 0 3px var(--room-focus), 0 0 18px 6px var(--room-glow);
+}
+
+/* The picture's own box: its spine is placed inside it as on a shelf. */
+.boxed__thing {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.boxlist__mark {
+  align-self: stretch;
+  min-height: 100px;
+  border-left: 3px dashed var(--room-focus);
+}
+
+/* The card of one thing, over the room as in the prototype; it goes while something is carried. It is placed in the row
+   that the room and the panel share. */
+.library__body {
+  position: relative;
+  container-type: inline-size;
+}
+
+.boxcard {
+  position: absolute;
+  left: var(--sp-2);
+  top: var(--sp-2);
+  z-index: 10;
+  width: 300px;
+  max-width: calc(100% - 2 * var(--sp-2));
+  max-height: calc(clamp(340px, calc(100vh / var(--zoom) - 300px), 900px) - 2 * var(--sp-2));
+  overflow: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-top: 8px solid var(--room-floor-edge);
+  border-radius: var(--radius-md);
+  background: var(--room-panel);
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.55);
+  color: var(--room-panel-text);
+  font-family: var(--room-panel-font);
+}
+
+.boxcard > * {
+  flex: none;
+}
+
+/* The shelf list and its button side by side, so that the whole card fits over the room at 1280 by 720. */
+.boxcard .wood__move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.boxcard__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.boxcard__words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.boxcard__words > p {
+  margin: var(--sp-1) 0 0;
+}
+
+.boxcard__name {
+  margin: 0;
+  font-family: var(--room-font);
+  font-size: var(--fs-4);
+  line-height: 1.1;
+}
+
+.boxcard__at {
+  font-weight: 700;
+  color: var(--room-panel-muted);
+}
+
+.boxcard__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.boxcard .wood__btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.boxcard__delete {
+  border-color: var(--room-wish);
+  background: var(--room-wish);
+  color: var(--room-wish-text);
+}
+
+/* Narrower than the room's 520 and the panel's 312 with the gap between, the panel is under the room, and a card over
+   the room would be off the screen: it opens right under the thing it is about. */
+@container (max-width: 843px) {
+  .boxlist__item:has(> .boxcard) {
+    flex-direction: column;
+    flex-basis: 100%;
+    align-items: flex-start;
+    gap: var(--sp-2);
+  }
+
+  .boxcard {
+    position: static;
+    width: 100%;
+    max-width: 360px;
+    max-height: none;
+  }
+}

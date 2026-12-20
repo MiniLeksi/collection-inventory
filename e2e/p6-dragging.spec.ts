@@ -3,6 +3,7 @@
 // room's own question. The collection is the invented sample one; the Library is on through "Try the new rooms".
 import { expect, test, type Page } from '@playwright/test';
 import { scanAxe } from './helpers/axe';
+import { finger } from './helpers/finger';
 import { seedCollection } from './helpers/seedCollection';
 
 const region = (page: Page) => page.getByRole('region', { name: 'The Library' });
@@ -132,7 +133,7 @@ test.describe('dragging with the mouse', () => {
     await page.mouse.move(c.x, c.y);
     await page.mouse.down();
     await page.mouse.move(room.x + room.width - 20, room.y + room.height - 60, { steps: 20 });
-    const crate = page.getByRole('img', { name: /^Unpacking box/ });
+    const crate = page.getByRole('button', { name: /^Unpacking box/ });
     // The wall walks until the box is in the window; the book stays drawn under the pointer all the way.
     await expect.poll(async () => ((await crate.boundingBox())?.x ?? Infinity) + 200 < room.x + room.width - 70, { timeout: 10_000 }).toBe(true);
     await expect(page.locator('.drag__carried .book__body')).toHaveCount(1);
@@ -162,21 +163,6 @@ test.describe('dragging with the mouse', () => {
 
 test.describe('by touch, on a laptop with a touch screen', () => {
   test.use({ hasTouch: true });
-
-  /** One finger through the browser's own touch input (Chrome DevTools), so the page sees real touch pointers. */
-  async function finger(page: Page) {
-    const cdp = await page.context().newCDPSession(page);
-    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    return {
-      async slide(from: { x: number; y: number }, to: { x: number; y: number }, { restMs }: { restMs: number }) {
-        await send('touchStart', from.x, from.y);
-        await page.waitForTimeout(restMs);
-        for (let i = 1; i <= 12; i++) await send('touchMove', from.x + ((to.x - from.x) * i) / 12, from.y + ((to.y - from.y) * i) / 12);
-      },
-      lift: () => send('touchEnd', 0, 0),
-    };
-  }
 
   test.beforeEach(async ({ page, isMobile }) => {
     test.skip(isMobile, 'The phone has its own pages; arranging is for the laptop');

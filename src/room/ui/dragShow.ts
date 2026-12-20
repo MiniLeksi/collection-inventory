@@ -3,6 +3,7 @@
 // state, in a small store, so that following the pointer redraws only the drag, never the 2,000 books (decision 140).
 import type { LibraryThing } from '../library';
 import type { Box } from '../things';
+import type { OverBox } from './boxDrop';
 
 export interface DragShow {
   /** The carried things as they were drawn when picked up, the first one the book held. */
@@ -13,6 +14,10 @@ export interface DragShow {
   outline: readonly Box[] | null;
   /** Over the unpacking box: letting go puts it in. */
   toBox: boolean;
+  /** Over the open box's panel: letting go puts it at that place there (package P9). */
+  over: OverBox | null;
+  /** Where the pointer is on the screen while it is outside the room: the drawing follows it there. */
+  pointer: { x: number; y: number } | null;
 }
 
 /** One value that changes, and who wants to know. */

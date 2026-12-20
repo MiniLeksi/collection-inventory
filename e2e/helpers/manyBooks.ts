@@ -68,11 +68,14 @@ async function store(page: Page, parts: readonly RoomPart[]): Promise<void> {
   );
 }
 
-/** Opens the app with `n` books (saved in their places, or never arranged), the new rooms switched on. */
-export async function openWithManyBooks(page: Page, { n, saved }: { n: number; saved: boolean }): Promise<void> {
+/**
+ * Opens the app with `n` books (saved in their places, or never arranged), the new rooms switched on. With `waiting`,
+ * that many of a saved room's books have no place yet, so they wait in the unpacking box.
+ */
+export async function openWithManyBooks(page: Page, { n, saved, waiting = 0 }: { n: number; saved: boolean; waiting?: number }): Promise<void> {
   const books = manyBooks(n);
   await seedCollection(page, books);
-  await store(page, saved ? savedRoom(books) : []);
+  await store(page, saved ? savedRoom(books.slice(0, n - waiting)) : []);
   await page.evaluate(() => localStorage.setItem('shelf-rooms', 'on'));
   await page.reload();
 }

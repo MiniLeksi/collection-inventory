@@ -35,9 +35,9 @@ function Window({ x, viewTop }: { x: number; viewTop: number }) {
   );
 }
 
-function Crate({ x, viewTop, waiting }: { x: number; viewTop: number; waiting: number }) {
+function Crate({ x, viewTop }: { x: number; viewTop: number }) {
   return (
-    <svg role="img" aria-label={`Unpacking box, ${waiting} waiting`} className="room__built" style={{ left: x, top: CRATE.y - 50 - viewTop }} width={CRATE.w} height={150}>
+    <svg aria-hidden="true" className="room__built" style={{ left: x, top: CRATE.y - 50 - viewTop }} width={CRATE.w} height={150}>
       <path d="M0 50H200V150H0Z" fill="#4d3a2c" />
       <path d="M0 50H200V56H0ZM0 81H200V85H0ZM0 115H200V119H0Z" fill="#231812" />
       <path d="M0 50H16V150H0ZM184 50H200V150H184Z" fill="#6a5140" />
@@ -46,18 +46,41 @@ function Crate({ x, viewTop, waiting }: { x: number; viewTop: number; waiting: n
   );
 }
 
-interface Props {
+interface ChestProps {
   wall: Wall;
   viewTop: number;
   /** How many things wait in the unpacking box. */
   waiting: number;
+  open: boolean;
+  onPress: () => void;
 }
 
-export function Scenery({ wall, viewTop, waiting }: Props) {
+/** The chest as a button over its drawing: pressing it opens the unpacking box (package P9, spec U2). */
+export function Chest({ wall, viewTop, waiting, open, onPress }: ChestProps) {
+  return (
+    <button
+      type="button"
+      className="room__built room__chest"
+      data-crate=""
+      aria-label={`Unpacking box, ${waiting} waiting`}
+      title={`Unpacking box, ${waiting} waiting`}
+      aria-expanded={open}
+      style={{ left: CRATE.x + wall.built.box, top: CRATE.y - viewTop, width: CRATE.w, height: CRATE.h }}
+      onClick={onPress}
+    />
+  );
+}
+
+interface Props {
+  wall: Wall;
+  viewTop: number;
+}
+
+export function Scenery({ wall, viewTop }: Props) {
   return (
     <>
       <Window x={wall.built.bay} viewTop={viewTop} />
-      <Crate x={CRATE.x + wall.built.box} viewTop={viewTop} waiting={waiting} />
+      <Crate x={CRATE.x + wall.built.box} viewTop={viewTop} />
     </>
   );
 }

@@ -291,6 +291,34 @@
   background: var(--room-glow);
 }
 
+/* Outside the room the thing carried is drawn on the page, over everything. */
+.dragghost {
+  position: fixed;
+  z-index: 40;
+  font-family: var(--room-font);
+  pointer-events: none;
+}
+
+.dragghost > .drag__book {
+  position: relative;
+  display: block;
+}
+
+/* The chest as a button, over its drawing. */
+.room__chest {
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.room__chest:focus-visible {
+  z-index: 6;
+  outline: 4px solid var(--room-focus);
+  outline-offset: 3px;
+}
+
 /* Over the unpacking box: the box lights up, as in the prototype. */
 .drag__box {
   position: absolute;
