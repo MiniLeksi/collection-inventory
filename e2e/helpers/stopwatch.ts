@@ -41,11 +41,20 @@ export async function addStopwatch(page: Page): Promise<void> {
       },
       async quiet() {
         await document.fonts.ready;
-        for (let i = 0; i < 2; i++) {
-          await nextFrame();
-          await drawn();
+        // The app may put a long list on the page a while after the change that asked for it, and drawing it comes
+        // later still. So: rounds of "idle, then two drawn frames" until one passes with nothing changed on the page.
+        let changed = true;
+        const watcher = new MutationObserver(() => (changed = true));
+        watcher.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+        while (changed) {
+          changed = false;
+          await new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout: GIVE_UP_MS }));
+          for (let i = 0; i < 2; i++) {
+            await nextFrame();
+            await drawn();
+          }
         }
-        await new Promise<void>((resolve) => requestIdleCallback(() => resolve(), { timeout: GIVE_UP_MS }));
+        watcher.disconnect();
       },
       async time(act, shown) {
         await stopwatch.quiet();
