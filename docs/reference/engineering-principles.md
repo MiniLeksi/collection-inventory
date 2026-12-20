@@ -64,7 +64,8 @@ From many to few: pure rules (unit) → screens as a person uses them (Testing L
 
 - Tests sit next to the code (`item.ts` → `item.test.ts`); a test's name reads as a sentence of behaviour and carries its spec check ID (`F13`, `P8`, `R5`, `G3`).
 - **Random promise tests use `fast-check`.** A working example is `scripts/secretScan.property.test.ts`. **Trap:** in fast-check 5, `fc.assert` always returns a promise, so the test must be `async` and must `await` it. Without the `await` a failing property shows only as a stray background error and the test still reads as passed (found and proven in P0).
-- **Accessibility uses axe.** The example is `e2e/accessibility.spec.ts`: after opening a screen, call `problemsOn(page, 'screen name')` and expect an empty list. Every new screen is added to it.
+- **Accessibility uses axe.** The example is `e2e/accessibility.spec.ts`: after opening a screen, call `problemsOn(page, 'screen name')` (it uses `scanAxe`) and expect an empty list. Every new screen is added to it.
+- An axe check in the browser goes through `scanAxe` in `e2e/helpers/axe.ts`, which waits for colour fades to end first (bug B-020).
 - **Tools that can fail silently get a test that makes them fail.** The axe test plants a problem and requires it to be reported; the secret scan was broken on purpose five ways to prove its tests notice.
 - Fakes, not mocks: `MemoryRemote`, `fake-indexeddb`, a fake `CoverSource`.
 - Tests are repeatable: a fixed clock, a seeded random, and waiting for a condition, never `sleep`. Where "later" matters (sync), set the clock between the edits.

@@ -1,10 +1,10 @@
 // The Library with 2,000 books (package P5b, spec L6, L8, L10 and L12) in the built app at laptop size: only the
 // bookcases near the window are drawn and only their pictures read, while every book is still a button in reading
 // order that Tab and screen readers reach, axe finds nothing, and nothing is saved.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Item } from '../src/domain/item';
 import { libraryOf } from '../src/room/library';
+import { scanAxe } from './helpers/axe';
 import { coversAmong, manyBooks, openWithManyBooks } from './helpers/manyBooks';
 
 test.skip(({ isMobile }) => isMobile, 'The phone never shows the Library (spec L1)');
@@ -77,7 +77,7 @@ test('L6, L12: every book is a button in reading order, and Tab draws each far b
 test('L8, L10: with 2,000 books axe finds nothing, and walking the whole wall saves nothing', async ({ page }) => {
   await open(page);
   const before = await page.evaluate(() => localStorage.length);
-  const axe = await new AxeBuilder({ page }).analyze();
+  const axe = await scanAxe(page);
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length} ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
   for (let at = 0; at < 30; at++) await region(page).evaluate((room) => (room.scrollLeft += room.clientWidth));
   const stored = await page.evaluate(async () => {

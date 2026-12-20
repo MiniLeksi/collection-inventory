@@ -1,8 +1,8 @@
 // Package P2a (spec P1 to P5 and P9, decisions 93, 110 and 118) in a real browser, at phone size: the four pages,
 // Show, Group, one item with nothing to change, and what Search looks in. The items are written straight into the
 // database, because the phone cannot add anything.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { scanAxe } from './helpers/axe';
 import { seedCollection } from './helpers/seedCollection';
 import { addStopwatch, inWords, judged } from './helpers/stopwatch';
 
@@ -171,7 +171,7 @@ test('with 1,000 things, typing in Search answers within 150 ms (F6) and a page 
 
 test('no accessibility problems axe can find, on every page, an item, the sheet and Settings', async ({ page }) => {
   const problems = async (screen: string) =>
-    (await new AxeBuilder({ page }).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${screen}: [${v.impact}] ${v.id}: ${n.target.join(' ')}`));
+    (await scanAxe(page)).violations.flatMap((v) => v.nodes.map((n) => `${screen}: [${v.impact}] ${v.id}: ${n.target.join(' ')}`));
   const found: string[] = [];
   await page.keyboard.type('jujutsu');
   found.push(...(await problems('search')));

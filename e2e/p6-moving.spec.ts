@@ -1,8 +1,8 @@
 // Moving books with the keys (package P6 stage 1, spec M1 to M5) in the built app at laptop size: choose a book, move
 // it with the arrows, undo, close the app, undo again, redo, and Delete with its question. The collection is the
 // invented sample one; the Library is on through Settings → "Try the new rooms".
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { scanAxe } from './helpers/axe';
 import { seedCollection } from './helpers/seedCollection';
 
 const region = (page: Page) => page.getByRole('region', { name: 'The Library' });
@@ -52,7 +52,7 @@ test.describe('on the laptop', () => {
     await expect(status(page)).toHaveText('Nothing to undo.');
     await page.keyboard.press('Control+y');
     await expect.poll(() => xOf(page, id)).toBe(x + 4);
-    expect(await new AxeBuilder({ page }).include('.library').analyze().then((r) => r.violations.map((v) => v.id))).toEqual([]);
+    expect(await scanAxe(page, '.library').then((r) => r.violations.map((v) => v.id))).toEqual([]);
   });
 
   test('M1: pressed past its neighbour, a book keeps the focus though it moves on in reading order', async ({ page }) => {

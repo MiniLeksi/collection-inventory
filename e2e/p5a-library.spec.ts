@@ -1,7 +1,7 @@
 // The Library, looking only (spec L1 to L10, package P5a), in the built app: on the laptop, in a narrow window, and
 // not on the phone. The collection is the invented sample one.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { scanAxe } from './helpers/axe';
 import { seedCollection } from './helpers/seedCollection';
 
 /** Owned manga and books of the sample collection: 13 Berserk, 10 Jujutsu Kaisen, Dracula. */
@@ -132,11 +132,11 @@ test.describe('on the laptop', () => {
 
   test('L10: the Library has no accessibility problems axe can find, with the details open too', async ({ page }) => {
     await openLibrary(page);
-    const closed = await new AxeBuilder({ page }).analyze();
+    const closed = await scanAxe(page);
     expect(closed.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
     await books(page).first().click();
     await expect(page.getByRole('complementary', { name: 'Item details' })).toBeVisible();
-    const open = await new AxeBuilder({ page }).analyze();
+    const open = await scanAxe(page);
     expect(open.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 

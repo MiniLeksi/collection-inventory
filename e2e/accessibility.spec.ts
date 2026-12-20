@@ -1,12 +1,12 @@
 // Accessibility check with axe (spec G6, principles section 7), on the main screens at laptop and phone size.
 // This is also the working example of @axe-core/playwright for later packages: call `problemsOn(page, screen)`
 // after opening a screen, and expect the list to be empty.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { scanAxe } from './helpers/axe';
 
 /** Every problem axe finds on the screen as it is now, described so a failure says which rule and which element. */
 async function problemsOn(page: Page, screen: string): Promise<string[]> {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await scanAxe(page);
   return violations.flatMap((violation) =>
     violation.nodes.map((node) => `${screen}: [${violation.impact}] ${violation.id}: ${node.target.join(' ')}`),
   );

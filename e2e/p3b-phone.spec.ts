@@ -1,7 +1,7 @@
 // Package P3b (spec P6, T3 to T5) in a real browser: the eight templates, my own, the readability warning, the
 // background picture, text and picture size, and templates made on the laptop reaching the phone.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { scanAxe } from './helpers/axe';
 import { fakeDropbox } from './helpers/fakeDropbox';
 import { seedCollection } from './helpers/seedCollection';
 import { addStopwatch, inWords, judged } from './helpers/stopwatch';
@@ -154,7 +154,7 @@ test('settings with a template open: 44 px controls, nothing for axe, and nothin
           .map((el) => `${screen}: "${(el.getAttribute('aria-label') ?? el.textContent ?? '').slice(0, 30)}" is smaller than 44 px`),
       screen,
     );
-    const axe = (await new AxeBuilder({ page }).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${screen}: [${v.impact}] ${v.id}: ${n.target.join(' ')}`));
+    const axe = (await scanAxe(page)).violations.flatMap((v) => v.nodes.map((n) => `${screen}: [${v.impact}] ${v.id}: ${n.target.join(' ')}`));
     return [...small, ...axe];
   };
   await openSettings(page);

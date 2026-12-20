@@ -1,8 +1,8 @@
 // Find a picture in a real browser (spec C6, decision 115), at laptop and phone size. The picture services are
 // answered by Playwright, so the test needs no live internet and cannot be slowed by the services' limits; the real
 // services were checked by hand (status.md). The real browser's own image code shrinks the picture and stores it.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { scanAxe } from './helpers/axe';
 
 test.skip(({ isMobile }) => isMobile, 'The phone only looks (decision 118): adding and editing are checked at laptop size; the phone is checked in p2a-phone.spec.ts');
 
@@ -40,7 +40,7 @@ test('finds a cover, uses it, and keeps it with its credit on the saved book', a
   await expect(first).toContainText('Cover: Open Library');
   await expect(page.locator('.match img').first()).toHaveJSProperty('complete', true);
 
-  const problems = (await new AxeBuilder({ page }).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
+  const problems = (await scanAxe(page)).violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
   expect(problems).toEqual([]);
 
   await first.click();

@@ -1,7 +1,7 @@
 // Package P2b (spec P8 and P10, decision 119) in a real browser, at phone size: each page's own search, Filter,
 // and "All of ..." from an item.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { scanAxe } from './helpers/axe';
 import { seedCollection } from './helpers/seedCollection';
 import { addStopwatch, inWords, judged } from './helpers/stopwatch';
 
@@ -134,7 +134,7 @@ test('every control on a filtered page and in the Filter sheet is at least 44 px
           .map((el) => `${screen}: "${(el.textContent ?? '').trim().slice(0, 25)}" is smaller than 44 px`),
       screen,
     );
-    const axe = (await new AxeBuilder({ page }).analyze()).violations.flatMap((v) => v.nodes.map((n) => `${screen}: [${v.impact}] ${v.id}: ${n.target.join(' ')}`));
+    const axe = (await scanAxe(page)).violations.flatMap((v) => v.nodes.map((n) => `${screen}: [${v.impact}] ${v.id}: ${n.target.join(' ')}`));
     return [...small, ...axe];
   };
   await goTo(page, 'CDs');

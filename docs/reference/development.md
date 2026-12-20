@@ -60,7 +60,7 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/data/backup.ts`, `src/data/autoBackup.ts` | Backup files (ZIP: data.json + photos), import by merging, and the weekly folder backup |
 | `src/styles/` | `tokens.css` (design tokens, the only place colours and sizes are defined) and `app.css` |
 | `src/test/` | Test setup (in-memory database, cleanup) |
-| `e2e/` | Browser tests (Playwright), one file per slice or flow. `accessibility.spec.ts` runs axe on the main screens |
+| `e2e/` | Browser tests (Playwright), one file per slice or flow. `accessibility.spec.ts` runs axe on the main screens; shared helpers are in `e2e/helpers/` |
 | `scripts/` | Tools that are not part of the app: the secret scan (`secretScan.mjs` holds the rules, `scan-secrets.mjs` runs them on git's changes, both tested next to them) and `coverage-summary.mjs` (the table CI shows). Plain `.mjs`, so CI runs them with no build step |
 | `public/icon.png` | The app icon (approved Nevermore symbol, decision 104); all icon sizes are generated from it at build time (`pwa-assets.config.ts`). It must stay in `public/`, because the generator writes the sizes next to it, and it is left out of the offline copy (`globIgnores` in `vite.config.ts`) because no page uses it |
 
