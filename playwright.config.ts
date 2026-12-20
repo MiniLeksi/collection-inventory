@@ -5,6 +5,9 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4173;
 // Set LIVE_URL to run the same tests against the published site instead of a local build (npm run test:live).
 const LIVE_URL = process.env.LIVE_URL;
+const SPEED = /@speed/;
+const laptop = { ...devices['Desktop Chrome'] };
+const phone = { ...devices['Pixel 7'] };
 
 export default defineConfig({
   testDir: 'e2e',
@@ -24,8 +27,12 @@ export default defineConfig({
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
       },
+  // The speed tests (tag @speed) measure the app, so nothing else may run beside them: they come after all the
+  // others, one at a time (decision 133). To run one quickly by itself: npx playwright test <file> --no-deps.
   projects: [
-    { name: 'laptop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    { name: 'laptop', grepInvert: SPEED, use: laptop },
+    { name: 'phone', grepInvert: SPEED, use: phone },
+    { name: 'laptop-speed', grep: SPEED, use: laptop, workers: 1, dependencies: ['laptop', 'phone'] },
+    { name: 'phone-speed', grep: SPEED, use: phone, workers: 1, dependencies: ['laptop-speed'] },
   ],
 });

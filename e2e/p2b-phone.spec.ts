@@ -3,6 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { seedCollection } from './helpers/seedCollection';
+import { addStopwatch, inWords, judged } from './helpers/stopwatch';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -189,7 +190,7 @@ test('with sixty artists, Close is on the screen without scrolling the sheet', a
   expect(under).toEqual([]);
 });
 
-test('with 1,000 things, a page’s search answers within 150 ms and Filter opens within half a second', async ({ page }) => {
+test('with 1,000 things, a page’s search answers within 150 ms and Filter opens within half a second', { tag: '@speed' }, async ({ page }) => {
   const words = ['Chainsaw', 'Berserk', 'Monster', 'Vagabond', 'Frieren', 'Dandadan', 'Blame', 'Pluto', 'Akira', 'Hellsing'];
   const many = Array.from({ length: 1000 }, (_, i) => ({
     id: `perf-${i}`,
@@ -201,29 +202,24 @@ test('with 1,000 things, a page’s search answers within 150 ms and Filter open
   }));
   await seedCollection(page, many);
   await goTo(page, 'Books');
-  const ms = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
-        const start = performance.now();
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-        setter.call(input, 'ber');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        const check = () => (document.querySelector('.ph-line')!.textContent!.includes('found') ? resolve(performance.now() - start) : requestAnimationFrame(check));
-        check();
-      }),
-  );
-  const filterMs = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Filter')!;
-        const start = performance.now();
-        button.click();
-        const check = () => (document.querySelector('.ph-choice') ? requestAnimationFrame(() => resolve(performance.now() - start)) : requestAnimationFrame(check));
-        check();
-      }),
-  );
-  console.log(`page search ${Math.round(ms)} ms, Filter opens ${Math.round(filterMs)} ms`);
-  expect(ms).toBeLessThan(150);
+  await addStopwatch(page);
+  // Five different words, each typed into an emptied field, so that no try can reuse the one before.
+  const searches = await page.evaluate(async () => {
+    const box = 'input[type="search"]';
+    const found = () => document.querySelector('.ph-line')!.textContent!.includes('found');
+    const tries: number[] = [];
+    for (const word of ['ber', 'mon', 'aki', 'plu', 'bla']) {
+      window.stopwatch.type(box, '');
+      tries.push(await window.stopwatch.time(() => window.stopwatch.type(box, word), found));
+    }
+    window.stopwatch.type(box, '');
+    return tries;
+  });
+  const filterMs = await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Filter')!;
+    return window.stopwatch.time(() => button.click(), () => document.querySelector('.ph-choice') !== null);
+  });
+  console.log(`page search ${inWords(searches)} ms, Filter opens ${Math.round(filterMs)} ms`);
+  expect(judged(searches)).toBeLessThan(150);
   expect(filterMs).toBeLessThan(500);
 });

@@ -1,10 +1,11 @@
 // F6 in a real browser: with 1000 items (the spec's upper bound), typing a letter updates the results within
 // 150 ms, with no button press. The items are written straight into the app's database to save time.
 import { expect, test } from '@playwright/test';
+import { addStopwatch, inWords, judged } from './helpers/stopwatch';
 
 test.skip(({ isMobile }) => isMobile, 'The phone only looks (decision 118): adding and editing are checked at laptop size; the phone is checked in p2a-phone.spec.ts');
 
-test('F6: with 1000 items, results update within 150 ms of typing', async ({ page }) => {
+test('F6: with 1000 items, results update within 150 ms of typing', { tag: '@speed' }, async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Add your first item' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Jujutsu Kaisen');
@@ -38,27 +39,22 @@ test('F6: with 1000 items, results update within 150 ms of typing', async ({ pag
 
   const search = page.getByLabel('Search names, series, authors');
   await search.click();
-  // Time from the key press until the list on screen has changed.
-  const ms = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
-        const list = document.querySelector('[aria-label="Your items"]')!;
-        const before = list.children.length;
-        const start = performance.now();
-        const check = () => {
-          const now = document.querySelector('[aria-label="Your items"]');
-          if (now && now.children.length !== before) resolve(performance.now() - start);
-          else requestAnimationFrame(check);
-        };
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }));
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-        setter.call(input, 'j');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        requestAnimationFrame(check);
-      }),
-  );
-  test.info().annotations.push({ type: 'F6 time', description: `${Math.round(ms)} ms` });
-  console.log(`F6: results updated ${Math.round(ms)} ms after typing`);
-  expect(ms).toBeLessThan(150);
+  // Time from a typed letter until the shorter list is drawn. None of these letters is in the author's name, which
+  // every item shares, so each leaves only some of the items.
+  await addStopwatch(page);
+  const tries = await page.evaluate(async () => {
+    const box = 'input[type="search"]';
+    const shown = () => document.querySelector('[aria-label="Your items"]')?.children.length ?? 0;
+    const all = shown();
+    const times: number[] = [];
+    for (const letter of ['j', 'b', 'v', 'h', 'p']) {
+      window.stopwatch.type(box, '');
+      while (shown() !== all) await window.stopwatch.quiet();
+      times.push(await window.stopwatch.time(() => window.stopwatch.type(box, letter), () => shown() > 0 && shown() < all));
+    }
+    return times;
+  });
+  test.info().annotations.push({ type: 'F6 time', description: `${inWords(tries)} ms` });
+  console.log(`F6: results updated ${inWords(tries)} ms after typing`);
+  expect(judged(tries)).toBeLessThan(150);
 });

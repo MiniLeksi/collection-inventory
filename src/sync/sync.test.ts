@@ -1,5 +1,5 @@
 // Two devices syncing through a pretend Dropbox (slice 3a). The real Dropbox plugs into the same RemoteStore later (3b).
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionDb } from '../data/db';
 import { addItem, listItems, removeItem, updateItem } from '../data/itemsRepo';
 import { addFoundPhoto, createItem, createManga, displayTitle, emptyInput, inputFromItem, itemPatch } from '../domain/item';
@@ -16,6 +16,7 @@ beforeEach(() => {
   remote = new MemoryRemote();
 });
 afterEach(async () => {
+  vi.useRealTimers();
   await laptop.delete();
   await phone.delete();
 });
@@ -64,8 +65,10 @@ describe('syncOnce', () => {
   it('a clash on the same field ends the same on both devices: the later edit wins', async () => {
     await addItem(laptop, manga('Jujutsu Kaisen', '1', 'j1'));
     await syncBoth();
+    vi.useFakeTimers({ toFake: ['Date'] }); // the devices' clocks are set by hand (B-016)
+    vi.setSystemTime(Date.now() + 1000);
     await updateItem(laptop, 'j1', { volume: 5 });
-    await new Promise((r) => setTimeout(r, 5)); // the phone edits a moment later
+    vi.setSystemTime(Date.now() + 1000); // the phone edits a moment later
     await updateItem(phone, 'j1', { volume: 6 });
     await syncBoth();
     expect((await listItems(laptop))[0]?.volume).toBe(6);

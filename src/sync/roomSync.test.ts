@@ -1,7 +1,7 @@
 // The rooms between two devices through a pretend Dropbox (package P4a, ADR 0009): a new laptop gets the same rooms,
 // a move is never half of one device's and half of the other's, old change files still read, and kinds made by a
 // later version are kept and passed on without being shown.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionDb } from '../data/db';
 import { addItem, listItems } from '../data/itemsRepo';
 import { savePhoto } from '../data/photos';
@@ -22,6 +22,7 @@ beforeEach(() => {
   remote = new MemoryRemote();
 });
 afterEach(async () => {
+  vi.useRealTimers();
   await laptop.delete();
   await other.delete();
 });
@@ -45,9 +46,13 @@ describe('the rooms reach the other device', () => {
   });
 
   it('the same book moved on both: the later move wins whole, on both devices, never a mix', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); // moves in the same millisecond have no later one (B-016)
+    vi.setSystemTime(Date.UTC(2026, 11, 18, 10, 0));
     await saveRooms(laptop, [], [bookcase, place('b1', 10)]);
     await syncBoth();
+    vi.setSystemTime(Date.UTC(2026, 11, 18, 10, 1));
     await saveRooms(laptop, [bookcase, place('b1', 10)], [bookcase, place('b1', 300)]);
+    vi.setSystemTime(Date.UTC(2026, 11, 18, 10, 2));
     await saveRooms(other, [bookcase, place('b1', 10)], [bookcase, place('b1', 40, 'floor')]); // made after the laptop's move
     await syncBoth();
     for (const db of [laptop, other]) expect(await loadRoom(db)).toContainEqual(place('b1', 40, 'floor'));

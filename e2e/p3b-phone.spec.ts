@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { fakeDropbox } from './helpers/fakeDropbox';
 import { seedCollection } from './helpers/seedCollection';
+import { addStopwatch, inWords, judged } from './helpers/stopwatch';
 
 const PHONE = { width: 390, height: 844 };
 /** A 4 by 4 red PNG. */
@@ -216,30 +217,56 @@ test('with text the colour of the background, the Settings button can still be s
   }
 });
 
-test('with 1,000 things loaded, a colour or text size change shows within 150 ms', async ({ page }) => {
+/** The background colour of my own template as saved on this device (edits are saved a moment after the last one). */
+const storedBackground = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open('collection-inventory');
+        open.onsuccess = () => {
+          const all = open.result.transaction('templates').objectStore('templates').getAll();
+          all.onsuccess = () => (open.result.close(), resolve((all.result[0] as { bg: string }).bg));
+          all.onerror = () => reject(all.error);
+        };
+      }),
+  );
+
+/** Changes the background colour once for each given colour, timing each. */
+const timeColours = (page: Page, colours: string[]) =>
+  page.evaluate(async (colours) => {
+    const phone = document.querySelector<HTMLElement>('.phone')!;
+    const tries: number[] = [];
+    for (const value of colours) {
+      tries.push(await window.stopwatch.time(() => window.stopwatch.type('input[aria-label="Background colour"]', value), () => phone.style.getPropertyValue('--ph-bg') === value));
+    }
+    return tries;
+  }, colours);
+
+/** Changes the text size once for each given percentage (with the size in pixels it gives), timing each. */
+const timeTextSizes = (page: Page, sizes: [string, string][]) =>
+  page.evaluate(async (sizes) => {
+    const phone = document.querySelector<HTMLElement>('.phone')!;
+    const tries: number[] = [];
+    for (const [percent, px] of sizes) {
+      tries.push(await window.stopwatch.time(() => window.stopwatch.type('input[aria-label="Text size"]', percent), () => getComputedStyle(phone).fontSize === px));
+    }
+    return tries;
+  }, sizes);
+
+test('with 1,000 things loaded, a colour or text size change shows within 150 ms', { tag: '@speed' }, async ({ page }) => {
   const many = Array.from({ length: 1000 }, (_, i) => ({ id: `perf-${i}`, type: 'Manga' as const, names: [`Series ${Math.floor(i / 10)}`], creator: `Author ${i % 25}`, volume: (i % 10) + 1, status: 'Owned' as const }));
   await seedCollection(page, many);
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Books' }).click();
   await openSettings(page);
   await make(page);
   await expect(tile(page, 'My look 1')).toHaveAttribute('aria-pressed', 'true');
-  const times = await page.evaluate(async () => {
-    const change = (input: HTMLInputElement, value: string, done: () => boolean) =>
-      new Promise<number>((resolve) => {
-        const start = performance.now();
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        const check = () => (done() ? resolve(performance.now() - start) : requestAnimationFrame(check));
-        requestAnimationFrame(check);
-      });
-    const phone = document.querySelector<HTMLElement>('.phone')!;
-    const colour = await change(document.querySelector('input[aria-label="Background colour"]')!, '#123456', () => phone.style.getPropertyValue('--ph-bg') === '#123456');
-    const size = await change(document.querySelector('input[aria-label="Text size"]')!, '140', () => getComputedStyle(phone).fontSize === '23.8px');
-    return { colour, size };
-  });
-  console.log(`colour ${Math.round(times.colour)} ms, text size ${Math.round(times.size)} ms`);
-  expect(times.colour).toBeLessThan(150);
-  expect(times.size).toBeLessThan(150);
+  await addStopwatch(page);
+  const colours = await timeColours(page, ['#123456', '#654321', '#204060', '#402060', '#123450']);
+  await expect.poll(() => storedBackground(page)).toBe('#123450'); // so that saving it does not fall into a text size
+  const sizes = await timeTextSizes(page, [['140', '23.8px'], ['130', '22.1px'], ['150', '25.5px'], ['120', '20.4px'], ['140', '23.8px']]);
+  console.log(`colour ${inWords(colours)} ms, text size ${inWords(sizes)} ms`);
+  expect(judged(colours)).toBeLessThan(150);
+  expect(judged(sizes)).toBeLessThan(150);
 });
 
 test('every font a template offers is in the app itself (decision 103), so it looks as picked, also offline', async ({ page }) => {

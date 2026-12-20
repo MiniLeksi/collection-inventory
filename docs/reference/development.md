@@ -15,7 +15,7 @@ Commands, folder layout and code style for this repo. CLAUDE.md points here. The
 | `npm run coverage` | Runs the unit tests and prints how much of `src/` they run. `src/room/` must reach 90 % |
 | `npm run scan:secrets` | Fails if a line added since `origin/main` looks like a key or password (this repo is public). `-- --all` reads every file. Run it before every push |
 | `npm run build` | Builds the finished app into `dist/` (with the offline helper and icons) |
-| `npm run test:e2e` | Browser tests (Playwright) against the real build, at laptop and phone size. First time: `npx playwright install chromium` |
+| `npm run test:e2e` | Browser tests (Playwright) against the real build, at laptop and phone size. The speed tests (tag `@speed`) run last, one at a time; to run one file without the rest, add `--no-deps` and `--project=laptop-speed` (decision 133). First time: `npx playwright install chromium` |
 | `npm run check:all` | Everything: typecheck, unit tests and browser tests |
 | `npm run test:live` | The same browser tests against the published site (https://minileksi.github.io/collection-inventory/). Run after each publish |
 

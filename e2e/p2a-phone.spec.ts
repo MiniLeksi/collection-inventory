@@ -4,6 +4,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { seedCollection } from './helpers/seedCollection';
+import { addStopwatch, inWords, judged } from './helpers/stopwatch';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -137,7 +138,7 @@ test('text at 160 % and tiny pictures: nothing runs off the screen, and long nam
   expect(wide).toBe(0);
 });
 
-test('with 1,000 things, typing in Search answers within 150 ms (F6) and a page opens quickly', async ({ page }) => {
+test('with 1,000 things, typing in Search answers within 150 ms (F6) and a page opens quickly', { tag: '@speed' }, async ({ page }) => {
   const words = ['Chainsaw', 'Berserk', 'Monster', 'Vagabond', 'Frieren', 'Dandadan', 'Blame', 'Pluto', 'Akira', 'Hellsing'];
   const many = Array.from({ length: 1000 }, (_, i) => ({
     id: `perf-${i}`,
@@ -150,19 +151,18 @@ test('with 1,000 things, typing in Search answers within 150 ms (F6) and a page 
   await seedCollection(page, many);
   const field = page.getByRole('searchbox', { name: /Search everything/ });
   await field.click();
-  const ms = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
-        const start = performance.now();
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-        setter.call(input, 'ber');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        const check = () => (document.querySelector('.ph-big') ? resolve(performance.now() - start) : requestAnimationFrame(check));
-        check();
-      }),
-  );
-  expect(ms).toBeLessThan(150);
+  await addStopwatch(page);
+  const searches = await page.evaluate(async () => {
+    const box = 'input[type="search"]';
+    const tries: number[] = [];
+    for (const word of ['ber', 'mon', 'aki', 'plu', 'bla']) {
+      window.stopwatch.type(box, '');
+      tries.push(await window.stopwatch.time(() => window.stopwatch.type(box, word), () => document.querySelector('.ph-big') !== null));
+    }
+    return tries;
+  });
+  console.log(`Search ${inWords(searches)} ms`);
+  expect(judged(searches)).toBeLessThan(150);
   const opened = Date.now();
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'Books' }).click();
   await expect(page.getByText('1028 · you have 824 · 204 missing')).toBeVisible(); // the 1,000 and the 28 books of the shared sample

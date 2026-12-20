@@ -1,5 +1,5 @@
 // Own templates between two devices through a pretend Dropbox (spec T1, T2, T4, T5, T7; decision 117).
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionDb } from '../data/db';
 import { addItem, listItems } from '../data/itemsRepo';
 import { savePhoto } from '../data/photos';
@@ -19,6 +19,7 @@ beforeEach(() => {
   remote = new MemoryRemote();
 });
 afterEach(async () => {
+  vi.useRealTimers();
   await laptop.delete();
   await phone.delete();
 });
@@ -39,14 +40,25 @@ describe('T1 own templates sync', () => {
     expect((await listTemplates(phone)).shown).toEqual([made]);
   });
 
-  it('edits of different details on both devices are both kept; the later edit of the same colour wins on both', async () => {
+  it('edits of different details on both devices are both kept; the later edit of the same detail wins on both', async () => {
+    // The devices' clocks are set by hand: left to run, two edits can fall in the same millisecond, where neither is
+    // the later one and the device's name decides (B-016). Only the clock is faked, not the timers.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const editedAt = (minute: number) => vi.setSystemTime(at(minute));
+    editedAt(0);
     const made = await addTemplate(laptop, look, at(0));
     await syncBoth();
-    await updateTemplate(phone, made.id, { accent: '#aa0000' });
+    editedAt(1);
+    await updateTemplate(phone, made.id, { accent: '#aa0000', ink: '#eeeeee' });
+    editedAt(2);
     await updateTemplate(laptop, made.id, { name: 'Shop at night', bg: '#111111' });
-    await updateTemplate(phone, made.id, { bg: '#222222' }); // made after the laptop's edit
+    editedAt(3);
+    await updateTemplate(phone, made.id, { bg: '#222222' }); // later than the laptop's: the phone's colour wins
+    editedAt(4);
+    await updateTemplate(laptop, made.id, { ink: '#dddddd' }); // later than the phone's: the laptop's colour wins
     await syncBoth();
-    for (const db of [laptop, phone]) expect((await listTemplates(db)).shown[0]).toMatchObject({ accent: '#aa0000', name: 'Shop at night', bg: '#222222' });
+    const both = { accent: '#aa0000', name: 'Shop at night', bg: '#222222', ink: '#dddddd' };
+    for (const db of [laptop, phone]) expect((await listTemplates(db)).shown[0]).toMatchObject(both);
   });
 
   it('T7: a template never shows up as an item, and items still sync next to templates', async () => {

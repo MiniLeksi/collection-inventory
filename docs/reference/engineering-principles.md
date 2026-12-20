@@ -67,7 +67,8 @@ From many to few: pure rules (unit) → screens as a person uses them (Testing L
 - **Accessibility uses axe.** The example is `e2e/accessibility.spec.ts`: after opening a screen, call `problemsOn(page, 'screen name')` and expect an empty list. Every new screen is added to it.
 - **Tools that can fail silently get a test that makes them fail.** The axe test plants a problem and requires it to be reported; the secret scan was broken on purpose five ways to prove its tests notice.
 - Fakes, not mocks: `MemoryRemote`, `fake-indexeddb`, a fake `CoverSource`.
-- Tests are repeatable: a fixed clock, a seeded random, and waiting for a condition, never `sleep`.
+- Tests are repeatable: a fixed clock, a seeded random, and waiting for a condition, never `sleep`. Where "later" matters (sync), set the clock between the edits.
+- A speed test in the browser uses `e2e/helpers/stopwatch.ts` and carries the tag `@speed`, so it runs alone (decision 133).
 - `npm run check` (types, lint, unit tests) before every commit; `npm run check:all` before a push that changes a screen. `npm run coverage` shows how much of `src/` the unit tests run (about 86 % on 2026-12-17); `src/room/` must reach 90 % (the run fails below it).
 - `npm run lint` measures the limits of section 3 (oxlint, `.oxlintrc.json`). Warnings never fail it, errors do (`any`, broken hook rules, unused names that do not start with `_`). The warnings that existed before the lint are listed in [what's missing](../project/whats-missing.md); new code adds none.
 
