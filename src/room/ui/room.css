@@ -298,14 +298,34 @@
   box-shadow: 0 0 0 4px var(--room-focus), 0 0 24px 10px var(--room-glow);
 }
 
-/* The buttons for the chosen book (M14). */
+/* The buttons for the chosen book (M14). Its two layers lie on each other: what is shown, and an unseen copy of the
+   buttons with the longest name. The bar is as high as the higher one, so choosing a book never moves the room, also
+   where the buttons need two lines (spec W14). */
 .arrange {
+  display: grid;
+}
+
+.arrange__row {
+  grid-area: 1 / 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   gap: var(--sp-2);
-  /* As high as its buttons also when no book is chosen, so choosing one does not move the room under the pointer. */
   min-height: 44px;
+}
+
+.arrange__room {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.arrange__room > .arrange__name {
+  width: 18ch;
+}
+
+.arrange__room > .button::before {
+  content: attr(data-words);
 }
 
 /* The count and what the last change said, with Carpentry, Undo and Redo on the right (P7a). */
@@ -323,7 +343,7 @@
 
 .arrange__name {
   font-weight: 700;
-  max-width: 24ch;
+  max-width: 18ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -382,98 +402,8 @@
   align-items: flex-start;
 }
 
+/* The room takes almost all of a line it shares with the panel; alone on its line each fills it (see wood.css). */
 .library__body > .room {
-  flex: 1 1 520px;
+  flex: 999 1 520px;
   min-width: 0;
-}
-
-/* The Carpentry panel (P7a, spec W1 to W5). Plain on purpose: package P7b draws the prototype's panels. */
-.wood {
-  flex: 0 1 340px;
-  min-width: 280px;
-  max-height: clamp(340px, calc(100vh / var(--zoom) - 300px), 900px);
-  overflow: auto;
-  box-sizing: border-box;
-  padding: var(--sp-4);
-  border-radius: var(--radius-md);
-  background: var(--c-surface);
-  border: var(--border-width) solid var(--c-border);
-}
-
-.wood__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-}
-
-.wood__title {
-  margin: 0;
-  font-size: var(--fs-4);
-}
-
-.wood__heading {
-  margin: var(--sp-3) 0 var(--sp-1);
-  font-size: var(--fs-2);
-}
-
-.wood__group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin-top: var(--sp-3);
-}
-
-.wood__heading,
-.wood__range,
-.wood__text,
-.wood__tip,
-.wood__pressed {
-  flex: 1 1 100%;
-}
-
-.wood__tip {
-  margin: var(--sp-2) 0 0;
-}
-
-.wood__range,
-.wood__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  font-weight: 700;
-}
-
-.wood__label {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--sp-2);
-}
-
-.wood__value {
-  font-weight: 400;
-}
-
-.wood__range input {
-  min-height: 44px;
-}
-
-.wood__pressed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.wood__choose {
-  flex: 1 1 60%;
-  justify-content: flex-start;
-  text-align: left;
-}
-
-/* The one chosen of a few (Made of, Which end is cut) is shown filled, not only told to a screen reader. */
-.wood__pressed [aria-pressed='true'] {
-  background: var(--c-primary);
-  border-color: var(--c-primary);
-  color: var(--c-on-primary);
 }

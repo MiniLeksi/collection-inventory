@@ -175,6 +175,17 @@ describe('W2, W6, W10 adding wood and a gap', () => {
     expect(await plate('Mine')).toBeInTheDocument();
   });
 
+  it('B-021: the panel closed while a new bookcase is still being saved stays closed', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Carpentry' }));
+    fireEvent.click(inPanel().getByRole('button', { name: 'Add a bookcase' }));
+    fireEvent.click(inPanel().getByRole('button', { name: 'Close' })); // at once, before the save has finished
+    await waitFor(() => expect(status()).toHaveTextContent(/^Four empty shelves/));
+    expect(await plate('New bookcase')).toBeInTheDocument(); // it was added all the same
+    expect(document.querySelector('.wood')).toBeNull();
+  });
+
   it('Add a row at the top of a bookcase: the new row is there with nothing on it', async () => {
     const user = userEvent.setup();
     show();

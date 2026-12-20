@@ -51,6 +51,21 @@ export function useHeldStep(step: (held: boolean) => Promise<unknown>) {
   };
 }
 
+const WORDS = { left: 'Move left', right: 'Move right', box: 'In the unpacking box', gap: 'Make a gap after it' };
+
+/**
+ * The room the buttons take, unseen: the same buttons beside a name as wide as a name can be. The words are drawn by
+ * the style sheet, so there is nothing here to press, read out or find twice.
+ */
+const RoomForButtons = () => (
+  <div className="arrange__row arrange__room" aria-hidden="true">
+    <span className="arrange__name" />
+    {Object.values(WORDS).map((words) => (
+      <span key={words} className="button button--secondary" data-words={words} />
+    ))}
+  </div>
+);
+
 interface Props {
   /** The chosen book's name as written on it, or null when none is chosen. */
   chosen: string | null;
@@ -65,25 +80,28 @@ export function ArrangeBar({ chosen, onStep, onBox, onGap }: Props) {
   const right = useHeldStep((held) => onStep(1, held));
   return (
     <div className="arrange" role="group" aria-label="Arrange the Library">
-      {chosen ? (
-        <>
-          <span className="arrange__name">{chosen}:</span>
-          <button type="button" className="button button--secondary arrange__move" {...left}>
-            Move left
-          </button>
-          <button type="button" className="button button--secondary arrange__move" {...right}>
-            Move right
-          </button>
-          <button type="button" className="button button--secondary" onClick={onBox}>
-            In the unpacking box
-          </button>
-          <button type="button" className="button button--secondary" onClick={onGap}>
-            Make a gap after it
-          </button>
-        </>
-      ) : (
-        <span className="muted">Choose a book to move it: press it, or Tab to it.</span>
-      )}
+      <div className="arrange__row">
+        {chosen ? (
+          <>
+            <span className="arrange__name">{chosen}:</span>
+            <button type="button" className="button button--secondary arrange__move" {...left}>
+              {WORDS.left}
+            </button>
+            <button type="button" className="button button--secondary arrange__move" {...right}>
+              {WORDS.right}
+            </button>
+            <button type="button" className="button button--secondary" onClick={onBox}>
+              {WORDS.box}
+            </button>
+            <button type="button" className="button button--secondary" onClick={onGap}>
+              {WORDS.gap}
+            </button>
+          </>
+        ) : (
+          <span className="muted">Choose a book to move it: press it, or Tab to it.</span>
+        )}
+      </div>
+      <RoomForButtons />
     </div>
   );
 }

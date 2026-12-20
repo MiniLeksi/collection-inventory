@@ -38,6 +38,20 @@
   --room-focus: #f0d9a0;
   --room-glow: rgb(240 217 160 / 0.45);
   --room-font: 'Grenze', Georgia, serif;
+  /* The Carpentry panel, as the approved prototype draws it (package P7b). Text pairs: room/ui/roomColours.test.ts. */
+  --room-panel: #171316;
+  --room-panel-line: #5f555a;
+  --room-panel-text: #e4dac6;
+  --room-panel-muted: #c4b89f;
+  --room-row: #3a2b2d;
+  --room-off: #2b2529;
+  --room-tile: #1c171b;
+  --room-tile-glow: #352b30;
+  --room-field: #0b0a0c;
+  --room-field-line: #8d8378;
+  --room-wish: #6e1a1f;
+  --room-wish-text: #f3ebdb;
+  --room-panel-font: 'Alegreya Sans', 'Segoe UI', sans-serif;
 
   /* Drawn covers for items with no photo: 6 tones, each background/text pair at 4.5:1 or more. */
   --cover-0-bg: #0e6b58;

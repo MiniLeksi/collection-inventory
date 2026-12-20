@@ -52,7 +52,7 @@ export function useWoodWork(kit: Kit) {
       const view = session.current;
       if (said.made && view.kind === 'open') {
         const wall = libraryOf(items, view.parts).wall;
-        setWood((now) => refOf(wall, { made: said.made!, within: bookcaseOfRef(now) }) ?? now); // made is there: `said.made` checked above
+        setWood((now) => now && (refOf(wall, { made: said.made!, within: bookcaseOfRef(now) }) ?? now)); // a panel closed while saving stays closed (B-021)
         if (wall.bookcases.some((c) => c.id === said.made) || wall.shelves.some((b) => b.id === said.made)) toShowRef.current = said.made;
       }
       return said;

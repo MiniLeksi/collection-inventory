@@ -6,7 +6,7 @@ import { WOOD } from './carpentry';
 import { addDivider, addRowAt, addRowBeside, cutEnd, lengthenDivider, lengthenRow, moveBoardUnder, placeDivider, slideAsideFor, spaceAboveRow, standDividerOn, takeOutDivider, takeOutRow, thickenDivider, thickenRow } from './joinery';
 import type { BookcaseLook } from './look';
 import type { Wall } from './wall';
-import { cm, resolved, shelfPanel, wallPanel, type Control, type Group, type Panel, type PanelKit, type WoodRef } from './woodPanel';
+import { cm, resolved, SAMPLE_BOOKCASES, shelfPanel, wallPanel, type Control, type Group, type Panel, type PanelKit, type WoodRef } from './woodPanel';
 
 /** How far Move left and Move right take a bookcase (the prototype's buttons; an arrow key: ui/roomKeys.ts). */
 export const BOOKCASE_BUTTON_STEP = 14;
@@ -26,7 +26,7 @@ const things = (n: number) => (n ? `${n} ${n === 1 ? 'thing' : 'things'}` : 'emp
 function wishGroup(c: Bookcase, kit: PanelKit): Group[] {
   const wish = kit.wish;
   if (wish?.bookcase !== c.id) return [];
-  return [{ key: 'wish', controls: [{ kind: 'button', key: 'wish', label: 'Slide the books aside for it', act: () => slideAsideFor(wish) }] }];
+  return [{ key: 'wish', controls: [{ kind: 'button', key: 'wish', label: 'Slide the books aside for it', look: 'wish', act: () => slideAsideFor(wish) }] }];
 }
 
 /** The rows from the top, with a place to add one above, between and below each (the prototype's `rowsList`). */
@@ -35,6 +35,7 @@ function rowsGroup(c: Bookcase, g: Shape, kit: PanelKit): Group {
   const add = (j: number): Control => ({
     kind: 'button',
     key: `add${j}`,
+    look: 'add',
     label: j === 0 ? 'Add a row at the top' : j === n ? 'Add a row at the bottom' : 'Add a row here',
     ...(j > 0 && j < n ? { aria: `Add a row here, under the ${rowName(j - 1, n).toLowerCase()}` } : {}),
     act: () => addRowAt({ bookcase: c.id, at: j }),
@@ -44,7 +45,7 @@ function rowsGroup(c: Bookcase, g: Shape, kit: PanelKit): Group {
     { kind: 'choose', key: q.id, label: rowName(j, n), note: things(kit.thingsOn(rowBoardId(c.id, q.id))), to: { kind: 'row', bookcase: c.id, row: q.id } },
     { kind: 'button', key: `out${q.id}`, label: 'Take out', aria: `Take out the ${rowName(j, n).toLowerCase()}`, act: (agreed) => takeOutRow({ bookcase: c.id, row: q.id, agreed }) },
   ]);
-  return { key: 'rows', heading: 'Rows', controls: [...controls, add(n)] };
+  return { key: 'rows', heading: 'Rows', layout: 'rows', controls: [...controls, add(n)] };
 }
 
 /** The dividers, to choose one (the prototype chose them in the room; here they are reachable by keyboard too). */
@@ -63,14 +64,14 @@ function bookcasePanel(c: Bookcase, kit: PanelKit): Panel {
   const look = c.shape ?? 'wood';
   const size: Control[] = [
     { kind: 'text', key: 'name', label: 'Name', value: c.name, max: NAME_MAX, act: (name) => renameBookcase({ id, name }) },
-    { kind: 'pressed', key: 'look', label: 'Made of', options: LOOKS.map(([k, label]) => ({ label, pressed: k === look, act: () => lookOfBookcase({ id, look: k }) })) },
+    { kind: 'pressed', key: 'look', label: 'Made of', options: LOOKS.map(([k, label]) => ({ label, pressed: k === look, picture: { kind: 'bookcase', bookcase: SAMPLE_BOOKCASES[k] }, act: () => lookOfBookcase({ id, look: k }) })) },
     { kind: 'range', key: 'width', label: 'Width', value: g.w, min: WOOD.w[0], max: WOOD.w[1], words: (v) => cm(v + 120), act: (want) => widenBookcase({ id, want }) },
     { kind: 'range', key: 'height', label: 'Height', value: Math.round(g.H), min: WOOD.H[0], max: WOOD.H[1], words: (v) => `${cm(v)}, ${n} ${n === 1 ? 'row' : 'rows'}`, act: (want) => heightenBookcase({ id, want }) },
   ];
   const along: Control[] = [
     { kind: 'held', key: 'left', label: 'Move left', act: (held) => stepTheBookcase({ id, dx: -BOOKCASE_BUTTON_STEP, held }) },
     { kind: 'held', key: 'right', label: 'Move right', act: (held) => stepTheBookcase({ id, dx: BOOKCASE_BUTTON_STEP, held }) },
-    { kind: 'button', key: 'compact', label: 'Compact: close the gaps on the wall', act: () => compactWall() },
+    { kind: 'button', key: 'compact', label: 'Compact: close the gaps on the wall', wide: true, act: () => compactWall() },
   ];
   const divider: Control = { kind: 'button', key: 'divider', label: n === 1 ? 'Add a divider' : `Divider through all ${n} rows`, act: () => addDivider({ bookcase: id, from: g.rows[0]!.id, to: g.rows[n - 1]!.id, middle: kit.middle() }) };
   return {
@@ -79,7 +80,7 @@ function bookcasePanel(c: Bookcase, kit: PanelKit): Panel {
     lines: [`${c.name}. ${things(g.rows.reduce((t, q) => t + kit.thingsOn(rowBoardId(id, q.id)), 0)).replace('empty', 'Nothing')} on it.`],
     groups: [
       { key: 'size', controls: size },
-      { key: 'along', heading: 'Move it along the wall', controls: along },
+      { key: 'along', heading: 'Move it along the wall', layout: 'pair', controls: along },
       rowsGroup(c, g, kit),
       ...dividersGroup(c, g),
       { key: 'divider', controls: [divider] },
@@ -111,10 +112,10 @@ function rowPanel(c: Bookcase, row: string, kit: PanelKit): Panel {
   const ref = { bookcase: c.id, row };
   const board: Control[] = j < n - 1 ? [-1, 1].map((d): Control => ({ kind: 'button', key: d < 0 ? 'up' : 'down', label: d < 0 ? 'Up' : 'Down', aria: `Move the board under it ${d < 0 ? 'up' : 'down'}`, act: () => moveBoardUnder({ ...ref, dy: d * BOARD_STEP }) })) : [];
   const more: Control[] = [
-    { kind: 'button', key: 'divider', label: 'Put a divider in this row', act: () => addDivider({ bookcase: c.id, from: row, to: row, middle: kit.middle() }) },
+    { kind: 'button', key: 'divider', label: 'Put a divider in this row', wide: true, act: () => addDivider({ bookcase: c.id, from: row, to: row, middle: kit.middle() }) },
     { kind: 'button', key: 'above', label: 'Add a row above', act: () => addRowBeside({ ...ref, below: false }) },
     { kind: 'button', key: 'below', label: 'Add a row below', act: () => addRowBeside({ ...ref, below: true }) },
-    { kind: 'button', key: 'tight', label: 'Compact this row', act: () => closeRowGaps(ref) },
+    { kind: 'button', key: 'tight', label: 'Compact this row', wide: true, act: () => closeRowGaps(ref) },
   ];
   return {
     ref: { kind: 'row', ...ref },
@@ -123,10 +124,10 @@ function rowPanel(c: Bookcase, row: string, kit: PanelKit): Panel {
     groups: [
       { key: 'size', controls: [{ kind: 'range', key: 'thickness', label: 'Thickness', value: q.thickness, min: WOOD.t[0], max: WOOD.t[1], words: cm, act: (want) => thickenRow({ ...ref, want }) }, ...lengthControls(c, g, j)] },
       { key: 'space', controls: [{ kind: 'range', key: 'space', label: 'Space above it', value: q.height, min: WOOD.h[0], max: WOOD.h[1], words: cm, act: (want) => spaceAboveRow({ ...ref, want }) }] },
-      ...(board.length ? [{ key: 'board', heading: 'The board under it', controls: board }] : []),
-      { key: 'more', controls: more },
+      ...(board.length ? [{ key: 'board', heading: 'The board under it', layout: 'pair' as const, controls: board }] : []),
+      { key: 'more', layout: 'pair', controls: more },
       ...wishGroup(c, kit),
-      { key: 'end', controls: [{ kind: 'choose', key: 'back', label: 'Bookcase', to: { kind: 'bookcase', id: c.id } }, { kind: 'button', key: 'out', label: 'Take it out', act: (agreed) => takeOutRow({ ...ref, agreed }) }] },
+      { key: 'end', layout: 'pair', controls: [{ kind: 'choose', key: 'back', label: 'Bookcase', to: { kind: 'bookcase', id: c.id } }, { kind: 'button', key: 'out', label: 'Take it out', act: (agreed) => takeOutRow({ ...ref, agreed }) }] },
     ],
   };
 }
@@ -149,7 +150,7 @@ function dividerPanel(c: Bookcase, divider: string, kit: PanelKit): Panel {
     groups: [
       { key: 'size', controls: size },
       ...wishGroup(c, kit),
-      { key: 'end', controls: [{ kind: 'choose', key: 'back', label: 'Bookcase', to: { kind: 'bookcase', id: c.id } }, { kind: 'button', key: 'out', label: 'Take it out', act: () => takeOutDivider(ref) }] },
+      { key: 'end', layout: 'pair', controls: [{ kind: 'choose', key: 'back', label: 'Bookcase', to: { kind: 'bookcase', id: c.id } }, { kind: 'button', key: 'out', label: 'Take it out', act: () => takeOutDivider(ref) }] },
     ],
   };
 }

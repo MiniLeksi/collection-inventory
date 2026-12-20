@@ -2,10 +2,11 @@
 // its controls (a slider, a button, a choice), each with the action it makes, worked out from the wall as shown. No
 // React: the panel on screen (ui/WoodPanel.tsx) only draws this, so package P7b can restyle it without touching the
 // logic. The bookcase, row and divider panels, and `panelFor`, are in bookcasePanel.ts.
-import { shapeOf } from './bookcase';
+import { shapeOf, type Bookcase } from './bookcase';
 import { addBookcase, addPlinth, addWallShelf, compactWall, lengthenWallShelf, moveWallShelf, putAwayWallShelf, raiseWallShelf, thickenWallShelf } from './carpenter';
 import type { Wish } from './carpentry';
 import type { Act } from './editing';
+import type { BookcaseLook } from './look';
 import { FLOOR, type Wall, type WallShelf } from './wall';
 
 /** The wood chosen: the whole wall (nothing in particular), a bookcase, one of its rows or dividers, or a wall shelf. */
@@ -16,21 +17,29 @@ export type WoodRef =
   | { kind: 'divider'; bookcase: string; divider: string }
   | { kind: 'shelf'; id: string };
 
+/** The picture on a button (spec W13): a bookcase drawn as the room draws it, a wall shelf or a plinth. */
+export type Picture = { kind: 'bookcase'; bookcase: Bookcase } | { kind: 'shelf' } | { kind: 'plinth' };
+
+/** How a button stands out: a thin dashed line that adds a row, or the strong red one for a wish. */
+export type ButtonLook = 'add' | 'wish';
+
 /** One control. An `act` is made when it is used; one that asks first is made again with the question agreed to. */
 export type Control =
   | { kind: 'text'; key: string; label: string; value: string; max: number; act: (value: string) => Act }
   | { kind: 'range'; key: string; label: string; value: number; min: number; max: number; words: (value: number) => string; act: (value: number) => Act }
-  | { kind: 'button'; key: string; label: string; aria?: string; act: (agreed?: string) => Act }
+  | { kind: 'button'; key: string; label: string; aria?: string; picture?: Picture; look?: ButtonLook; wide?: boolean; act: (agreed?: string) => Act }
   | { kind: 'held'; key: string; label: string; act: (held: boolean) => Act }
-  | { kind: 'choose'; key: string; label: string; note?: string; to: WoodRef }
+  | { kind: 'choose'; key: string; label: string; note?: string; picture?: Picture; to: WoodRef }
   | { kind: 'pick'; key: string; label: string; value: string; options: ReadonlyArray<{ value: string; label: string }>; act: (value: string) => Act }
-  | { kind: 'pressed'; key: string; label: string; options: ReadonlyArray<{ label: string; pressed: boolean; act: () => Act }> }
+  | { kind: 'pressed'; key: string; label: string; options: ReadonlyArray<{ label: string; pressed: boolean; picture?: Picture; act: () => Act }> }
   | { kind: 'note'; key: string; text: string };
 
 /** A part of the panel, with its heading when it has one. */
 export interface Group {
   key: string;
   heading?: string;
+  /** How its controls stand: picture tiles side by side, buttons two by two, or rows with their Take out beside. */
+  layout?: 'tiles' | 'pair' | 'rows';
   controls: Control[];
 }
 
@@ -58,6 +67,20 @@ export const cm = (v: number) => `${+(v / 7).toFixed(1)} cm`;
 /** How far a wall shelf moves with one press of its buttons, and with an arrow key (Shift: 1). */
 export const SHELF_STEP = 6;
 
+const sample = (look: BookcaseLook): Bookcase => ({
+  id: `picture-${look}`,
+  x: 0,
+  name: '',
+  width: 520,
+  ...(look === 'wood' ? {} : { shape: look }),
+  rows: [1, 2, 3].map((n) => ({ id: `s${n}`, height: 205, thickness: 18 })),
+});
+
+/** The approved prototype's small bookcase of each kind, only for the pictures on the buttons. */
+export const SAMPLE_BOOKCASES: Readonly<Record<BookcaseLook, Bookcase>> = { wood: sample('wood'), glass: sample('glass'), stone: sample('stone'), coffin: sample('coffin') };
+
+const shelfPicture = (b: WallShelf): Picture => ({ kind: b.plinth ? 'plinth' : 'shelf' });
+
 const bookcaseOf = (wall: Wall, id: string) => wall.bookcases.find((c) => c.id === id);
 
 /** The wood as it is now: what was chosen, or what it stood in when that is gone (undone, or taken away elsewhere). */
@@ -82,23 +105,27 @@ export function refOf(wall: Wall, { made, within }: { made: string; within?: str
   return c.dividers?.some((d) => d.id === made) ? { kind: 'divider', bookcase: c.id, divider: made } : null;
 }
 
-/** Nothing in particular chosen: the bookcases and wall shelves to choose, new wood, and Compact (the prototype's Decorate). */
-export function wallPanel(wall: Wall, kit: PanelKit): Panel {
-  const cases = wall.bookcases.map((c): Control => ({ kind: 'choose', key: c.id, label: c.name, to: { kind: 'bookcase', id: c.id } }));
-  const shelves = wall.shelves.map((b): Control => ({ kind: 'choose', key: b.id, label: b.name, to: { kind: 'shelf', id: b.id } }));
-  const add: Control[] = [
-    { kind: 'button', key: 'case', label: 'Bookcase', aria: 'Add a bookcase', act: () => addBookcase() },
-    { kind: 'button', key: 'shelf', label: 'Wall shelf', aria: 'Add a wall shelf', act: () => addWallShelf({ middle: kit.middle() }) },
-    { kind: 'button', key: 'plinth', label: 'Plinth', aria: 'Add a plinth', act: () => addPlinth({ middle: kit.middle() }) },
+/** The three pieces of furniture to add, each with its picture (the prototype's "Furniture"). */
+function furniture(kit: PanelKit): Control[] {
+  return [
+    { kind: 'button', key: 'case', label: 'Bookcase', aria: 'Add a bookcase', picture: { kind: 'bookcase', bookcase: SAMPLE_BOOKCASES.wood }, act: () => addBookcase() },
+    { kind: 'button', key: 'shelf', label: 'Wall shelf', aria: 'Add a wall shelf', picture: { kind: 'shelf' }, act: () => addWallShelf({ middle: kit.middle() }) },
+    { kind: 'button', key: 'plinth', label: 'Plinth', aria: 'Add a plinth', picture: { kind: 'plinth' }, act: () => addPlinth({ middle: kit.middle() }) },
   ];
+}
+
+/** Nothing in particular chosen: new wood, the bookcases and wall shelves to choose, and Compact (the prototype's Decorate). */
+export function wallPanel(wall: Wall, kit: PanelKit): Panel {
+  const cases = wall.bookcases.map((c): Control => ({ kind: 'choose', key: c.id, label: c.name, picture: { kind: 'bookcase', bookcase: c }, to: { kind: 'bookcase', id: c.id } }));
+  const shelves = wall.shelves.map((b): Control => ({ kind: 'choose', key: b.id, label: b.name, picture: shelfPicture(b), to: { kind: 'shelf', id: b.id } }));
   return {
     ref: { kind: 'wall' },
     title: 'Carpentry',
     lines: ['Choose a bookcase or a wall shelf to change it, or add one.'],
     groups: [
-      { key: 'cases', heading: 'Change a bookcase', controls: cases },
-      ...(shelves.length ? [{ key: 'shelves', heading: 'Wall shelves', controls: shelves }] : []),
-      { key: 'add', heading: 'Add', controls: add },
+      { key: 'add', heading: 'Furniture', layout: 'tiles', controls: furniture(kit) },
+      { key: 'cases', heading: 'Change a bookcase', layout: 'tiles', controls: cases },
+      ...(shelves.length ? [{ key: 'shelves', heading: 'Wall shelves', layout: 'tiles' as const, controls: shelves }] : []),
       { key: 'compact', controls: [{ kind: 'button', key: 'compact', label: 'Compact: close the gaps on the wall', act: () => compactWall() }] },
     ],
   };
@@ -123,7 +150,7 @@ export function shelfPanel(b: WallShelf): Panel {
     lines: [b.plinth ? 'A stone column for one big piece. What stands on it comes along.' : 'What stands on it comes along when it moves.'],
     groups: [
       { key: 'size', controls: size },
-      { key: 'move', heading: 'Move it', controls: moves },
+      { key: 'move', heading: 'Move it', layout: 'pair', controls: moves },
       { key: 'away', controls: [{ kind: 'button', key: 'away', label: 'Put it away', act: () => putAwayWallShelf({ id }) }] },
     ],
   };
