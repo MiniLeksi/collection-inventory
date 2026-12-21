@@ -32,10 +32,9 @@ test('DE10, DE12: a poster is hung, dragged, and still there after the app is op
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
-  // Dragged along, or sent back with the reason: either way it says what happened.
-  await expect(page.locator('.library [role="status"]')).not.toHaveText('');
+  // The drop is saved before the poster is drawn in its new place, so wait for that: reading at once found the old one.
+  await expect.poll(() => leftOf(page)).toBeGreaterThan(before);
   const after = await leftOf(page);
-  expect(after).toBeGreaterThanOrEqual(before);
 
   await page.reload();
   await openLibrary(page);
@@ -60,4 +59,21 @@ test('HA4, HA5: Bats now sends a bat across; asked for less movement, nothing mo
   await page.getByRole('button', { name: 'Decorate' }).click();
   await expect(panel(page).getByRole('button', { name: 'Bats now' })).toHaveCount(0);
   await expect(page.locator('.haunt__dust')).toBeHidden();
+});
+
+test('DD1, DD2: a candle is put on a shelf, the panel stays accessible, and it is there after the app is opened again', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The phone has its own pages; arranging is for the laptop');
+  await seedCollection(page);
+  await page.evaluate(() => localStorage.setItem('shelf-rooms', 'on'));
+  await page.reload();
+  await openLibrary(page);
+  await page.getByRole('button', { name: 'Decorate' }).click();
+  await panel(page).getByRole('button', { name: 'Candle', exact: true }).click();
+  const candle = page.getByRole('button', { name: /^Candle, .*Press to change it$/ });
+  await expect(candle).toHaveAttribute('aria-pressed', 'true');
+  const violations = (await scanAxe(page, '.library')).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`);
+  expect(violations).toEqual([]);
+  await page.reload();
+  await openLibrary(page);
+  await expect(candle).toBeVisible();
 });

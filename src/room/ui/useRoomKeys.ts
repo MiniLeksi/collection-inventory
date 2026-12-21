@@ -46,14 +46,23 @@ function useQueue() {
   return { run, busy: () => pending.current > 0 };
 }
 
+/** What the screen calls a book or a decoration. */
+function nameOf(library: Library | null, id: string): string | undefined {
+  const thing = library?.things.find((t) => t.id === id);
+  return thing ? writtenOn(thing) : library?.decorations.find((d) => d.id === id)?.name;
+}
+
 /** Into the unpacking box, asking first when it (or what lies on it) is something the owner has. True when it went in. */
 async function askAndBox({ session, view, items, library, ask }: Omit<Keys, 'dragging'>, id: string): Promise<boolean> {
   if (view.kind !== 'open') return false;
-  const thing = library?.things.find((t) => t.id === id);
-  const question = thing && boxQuestion(libraryHome(items, view.parts, library!.wall.room).shown, { id, name: writtenOn(thing) });
+  const name = nameOf(library, id);
+  const question = name && boxQuestion(libraryHome(items, view.parts, library!.wall.room).shown, { id, name });
   if (question && !(await ask({ text: question }))) return false;
   return (await session.act(intoBox(id))).changed;
 }
+
+/** The book or decoration the key was pressed on. */
+const thingAt = (el: HTMLElement) => el.dataset?.book ?? el.dataset?.deco;
 
 /** The key handler for the books, and putting a book in the box (for the button too). */
 export function useRoomKeys(keys: Keys) {
@@ -62,7 +71,7 @@ export function useRoomKeys(keys: Keys) {
   useHistoryKeys(session, dragging);
   const intoTheBox = (id: string) => run(askAndBox(keys, id));
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const id = (e.target as HTMLElement).dataset?.book;
+    const id = thingAt(e.target as HTMLElement);
     const command = bookCommand(e);
     if (!id || !command || view.kind !== 'open' || dragging()) return;
     e.preventDefault();

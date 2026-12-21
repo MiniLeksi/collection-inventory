@@ -8,42 +8,29 @@
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
-import { crateOf } from '../aim';
-import { shapeOf } from '../bookcase';
 import { gapAfter } from '../carpenter';
 import { libraryOf, type Library, type LibraryThing } from '../library';
 import { stepAlong } from '../moving';
 import type { RoomSession, RoomView } from '../session';
-import type { WoodRef } from '../woodPanel';
-import { FLOOR, type RoomName } from '../wall';
+import { type RoomName } from '../wall';
 import { DecorPanel } from './DecorPanel';
-import { Hangings, type HangingMoves } from './Hangings';
-import { Bats, Dust, Glass } from './Haunt';
-import { HangDefs } from './HangArt';
 import { useDecor } from './useDecor';
 import { ArrangeBar, HistoryBar } from './ArrangeBar';
 import { BoxPanel } from './BoxPanel';
-import { BookButton, writtenOn } from './BookButton';
+import { writtenOn } from './BookButton';
 import { SidePanel, useBookLook } from './BookLook';
-import { BookcaseArt } from './BookcaseArt';
 import { ChoirRoom } from './ChoirRoom';
 import { SummoningRoom } from './SummoningRoom';
-import { useCollection, useSteady } from './useCollection';
+import { useCollection } from './useCollection';
 import { LookingFor, useArriveAt, useWalk } from './useSeek';
-import { DragLayer } from './DragLayer';
-import type { DragStore } from './dragShow';
-import { bookcaseChosen, useCarpentry } from './LibraryWood';
-import { isNear } from './near';
+import { useCarpentry } from './LibraryWood';
 import { useQuestion } from './RoomQuestion';
-import { RoomStage } from './RoomStage';
-import { Chest, Door, DOOR, Scenery } from './Scenery';
 import { useBookDrag } from './useBookDrag';
 import { useBox, type BoxDeps } from './useBox';
 import { useRoomKeys } from './useRoomKeys';
 import { useRoomSession } from './useRoomSession';
+import { RoomWall, summary, topOf } from './RoomWall';
 import { RoomsNav } from './RoomsNav';
-import { Plate, ShelfButton } from './WoodButtons';
-import { inReadingOrder } from './woodOrder';
 import { boardsOfWall } from '../wall';
 import './room.css';
 
@@ -56,80 +43,6 @@ function useFocusBack(room: RefObject<HTMLDivElement | null>, selectedId: string
     if (selectedId || !id || (document.activeElement && document.activeElement !== document.body)) return;
     [...(room.current?.querySelectorAll<HTMLElement>('[data-book]') ?? [])].find((b) => b.dataset.book === id)?.focus();
   }, [room, selectedId]);
-}
-
-const books = (n: number) => `${n} ${n === 1 ? 'book' : 'books'} on the shelves`;
-const figures = (n: number) => `${n} ${n === 1 ? 'figure or Pop' : 'figures and Pops'} on the shelves`;
-
-function summary({ things, boxed, wall }: Library): string {
-  const crypt = wall.room === 'crypt';
-  if (!things.length && !boxed) return crypt ? 'Your figures and Funko Pops will stand here.' : 'Your manga and books will stand here.';
-  const count = (crypt ? figures : books)(things.length);
-  return boxed ? `${count} · ${boxed} waiting in the unpacking box` : count;
-}
-
-/** The highest point to show: the ceiling side of the tallest bookcase or pile, or what hangs on the wall. */
-function topOf({ wall, things, hangings }: Library): number {
-  return Math.floor(Math.min(0, ...wall.bookcases.map((c) => shapeOf(c).up + 14), ...things.map((t) => t.box.y - 20), ...hangings.filter(({ h }) => !h.on).map(({ top }) => top - 10)));
-}
-
-interface RoomProps {
-  library: Library;
-  selectedId?: string;
-  onOpen: (item: Item) => void;
-  onDoor: () => void;
-  /** The book being carried and what lies on it: drawn faint in their places. */
-  held: ReadonlySet<string>;
-  /** Those called in the Summoning: they glow (spec SU6). */
-  called: ReadonlySet<string>;
-  drag: DragStore;
-  /** The wood chosen for the Carpentry panel: its plate or shelf is shown as chosen. */
-  wood: WoodRef | null;
-  /** The unpacking box: whether it is open, and what pressing the chest does. */
-  chest: { open: boolean; onPress: () => void };
-  /** Choosing, dragging and putting away what hangs on the wall (package P13b). */
-  hanging: { moves: HangingMoves; scale: () => number };
-}
-
-function Room({ library, selectedId, onOpen, onDoor, held, called, drag, wood, chest, hanging }: RoomProps) {
-  const viewTop = topOf(library);
-  const end = library.width;
-  const open = useSteady(onOpen);
-  const door = useSteady(onDoor);
-  const stops = useMemo(() => inReadingOrder({ things: library.things, bookcases: library.wall.bookcases, shelves: library.wall.shelves }), [library]);
-  const inCase = bookcaseChosen(wood);
-  const shelf = wood?.kind === 'shelf' ? wood.id : undefined;
-  return (
-    <RoomStage width={end + DOOR} height={FLOOR + 32 - viewTop} name={library.wall.room === 'lib' ? 'The Library' : 'The Crypt'}>
-      {(near) => (
-        <>
-          <div className="room__dado" style={{ top: 420 - viewTop }} />
-          <div className="room__floor" style={{ top: 790 - viewTop }} />
-          <Scenery wall={library.wall} viewTop={viewTop} />
-          <HangDefs />
-          <Glass room={library.wall.room} bay={library.wall.built.bay} top={-viewTop} />
-          <Hangings drawn={library.hangings} stuck={false} viewTop={viewTop} {...hanging} />
-          {library.wall.bookcases
-            .filter((c) => isNear(near, c.x, shapeOf(c).W))
-            .map((c) => (
-              <BookcaseArt key={c.id} bookcase={c} viewTop={viewTop} />
-            ))}
-          {stops.map((stop) => {
-            if (stop.kind === 'bookcase') return <Plate key={`plate:${stop.bookcase.id}`} bookcase={stop.bookcase} viewTop={viewTop} chosen={stop.bookcase.id === inCase} />;
-            if (stop.kind === 'shelf') return <ShelfButton key={`shelf:${stop.shelf.id}`} shelf={stop.shelf} viewTop={viewTop} chosen={stop.shelf.id === shelf} />;
-            const t = stop.thing;
-            return <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} drawn={isNear(near, t.box.x, t.box.w)} held={held.has(t.id)} called={called.has(t.id)} onOpen={open} />;
-          })}
-          <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />
-          <Hangings drawn={library.hangings} stuck viewTop={viewTop} {...hanging} />
-          <Door to={library.wall.room === 'lib' ? 'Crypt' : 'Library'} end={end} viewTop={viewTop} onOpen={door} />
-          <DragLayer store={drag} viewTop={viewTop} crate={crateOf(library.wall)} />
-          <Dust room={library.wall.room} />
-          <Bats />
-        </>
-      )}
-    </RoomStage>
-  );
 }
 
 export interface LibraryRoomProps {
@@ -264,7 +177,7 @@ function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, a
 
 /** What stands beside the room: the unpacking box or Decorate while open, else the other panels (which may be shut). */
 function Beside({ box, decor, library, drag, children }: { box: ReturnType<typeof useBox>; decor: ReturnType<typeof useDecor>; library: Library; drag: ReturnType<typeof useBookDrag>; children: ReactNode }) {
-  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} moves={decor.panel} haunting={decor.haunting} room={library.wall.room} />;
+  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} standing={library.decorations.find((d) => d.id === decor.chosen) ?? null} moves={decor.panel} haunting={decor.haunting} room={library.wall.room} />;
   if (!box.open) return children;
   return <BoxPanel box={box} things={library.box} unread={library.unread} boards={boardsOfWall(library.wall)} held={drag.held} drag={drag.store} />;
 }
@@ -345,7 +258,7 @@ function RoomScreen({ room, arrival, target, called, onDoor, rooms, items: read,
       {open?.failed && <Failed text={open.say} />}
       <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carry={() => void (thing && keys.carry(thing.id).then((went) => went && onDoor(CARRIED)))} room={room} carpentry={carpentry} look={look} />
       <div className="library__body">
-        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => onDoor()} held={drag.held} called={called} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} hanging={{ moves: decor.onWall, scale: decor.scale }} />
+        <RoomWall library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => onDoor()} held={drag.held} called={called} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} hanging={{ moves: decor.onWall, scale: decor.scale }} smoke={decor.haunting.on.smoke} />
         <Beside box={box} decor={decor} library={library} drag={drag}>
           <SidePanel root={ref} library={library} look={look} carpentry={carpentry} say={say} said={open?.say ?? ''} />
         </Beside>

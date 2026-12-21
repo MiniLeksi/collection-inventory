@@ -24,3 +24,46 @@
 .decor__row { display: flex; flex-wrap: wrap; gap: 6px; }
 /* A switch that is on. */
 .decor__row [aria-pressed='true'] { background: #d8cdb8; color: #141113; }
+
+/* Decorations on the shelves (part 3). */
+.deco { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; }
+.deco__art { display: block; width: 100%; height: 100%; overflow: visible; }
+.decor__kind .deco__art { width: 40px; height: 40px; }
+.deco-peek { animation: peek 9s steps(1) infinite; }
+.deco-lids { opacity: 0; animation: lids 7s steps(1) infinite; }
+.puff {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(closest-side, rgb(176 168 172 / 0.5), transparent 68%);
+  animation: puff 5.8s ease-out infinite;
+}
+.puff--green {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  background: radial-gradient(closest-side, rgb(142 176 120 / 0.55), transparent 68%);
+  animation-duration: 4.6s;
+}
+@keyframes puff {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  20% { opacity: 0.55; }
+  100% { transform: translate(12px, -112px) scale(2.5); opacity: 0; }
+}
+@keyframes lids { 0% { opacity: 0; } 92% { opacity: 1; } 95% { opacity: 0; } 97% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes peek {
+  0% { transform: translate(0, 0); }
+  40% { transform: translate(2.5px, 0); }
+  55% { transform: translate(-2.5px, 0); }
+  70% { transform: translate(0, 1.5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .puff { display: none; }
+  .deco-peek,
+  .deco-lids { animation: none; }
+}

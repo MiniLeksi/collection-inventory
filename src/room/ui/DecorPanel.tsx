@@ -3,6 +3,9 @@
 import { useEffect, useRef } from 'react';
 import { HANG, hangSize, isSticker, specOf, type HangKind, type Hanging } from '../hangings';
 import { PART_NAMES, PARTS } from '../haunting';
+import { DECORATION_KINDS, DECORATIONS, FLAMES, type DecorationKind } from '../decorations';
+import type { LibraryDecoration } from '../library';
+import { DecoArt } from './Decorations';
 import type { RoomName } from '../wall';
 import { wantsStill, type HauntingNow } from './useHaunting';
 import { HangArt } from './HangArt';
@@ -16,6 +19,11 @@ export interface DecorMoves {
   onTurn: (id: string) => void;
   onTilt: (change: { id: string; angle: number }) => void;
   onPutAway: (id: string) => void;
+  /** The same for the decorations on the shelves (spec DD1 to DD4). */
+  onAdd: (kind: DecorationKind) => void;
+  onSlide: (move: { id: string; d: 1 | -1 }) => void;
+  onFlame: (flame: { id: string; lit: boolean }) => void;
+  onRemove: (id: string) => void;
   onClose: () => void;
 }
 
@@ -65,6 +73,22 @@ function Chosen({ h, moves }: { h: Hanging; moves: DecorMoves }) {
   );
 }
 
+/** What can be done to the chosen decoration. */
+function Standing({ d, moves }: { d: LibraryDecoration; moves: DecorMoves }) {
+  return (
+    <div className="wood__group" role="group" aria-label={d.name}>
+      <h3 className="wood__heading">{d.name}</h3>
+      <p className="wood__tip">On: {d.board}</p>
+      <div className="decor__row">
+        <Button words="← Left" onPress={() => moves.onSlide({ id: d.id, d: -1 })} />
+        <Button words="→ Right" onPress={() => moves.onSlide({ id: d.id, d: 1 })} />
+        {FLAMES.has(d.kind) && <Button words={d.lit ? 'Blow it out' : 'Light it'} onPress={() => moves.onFlame({ id: d.id, lit: !d.lit })} />}
+      </div>
+      <Button words="Put it away" onPress={() => moves.onRemove(d.id)} />
+    </div>
+  );
+}
+
 /** The switches, and a way to make bats or a visitor come at once. */
 function Haunted({ haunting, room }: { haunting: HauntingNow; room: RoomName }) {
   const { on, toggle, calm, now } = haunting;
@@ -91,12 +115,14 @@ function Haunted({ haunting, room }: { haunting: HauntingNow; room: RoomName }) 
 
 interface Props {
   chosen: Hanging | null;
+  /** The chosen decoration, when it is one of those on the shelves. */
+  standing: LibraryDecoration | null;
   moves: DecorMoves;
   haunting: HauntingNow;
   room: RoomName;
 }
 
-export function DecorPanel({ chosen, moves, haunting, room }: Props) {
+export function DecorPanel({ chosen, standing, moves, haunting, room }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Takes the focus on opening, unless a hanging already has it (chosen by a press).
   useEffect(() => {
@@ -112,12 +138,22 @@ export function DecorPanel({ chosen, moves, haunting, room }: Props) {
           ✕
         </button>
       </div>
-      {chosen ? <Chosen h={chosen} moves={moves} /> : <p className="wood__tip">Choose something below to hang it, or press one on the wall to change it.</p>}
+      {chosen && <Chosen h={chosen} moves={moves} />}
+      {standing && <Standing d={standing} moves={moves} />}
+      {!chosen && !standing && <p className="wood__tip">Choose something below, or press one in the room to change it.</p>}
       <div className="decor__kinds" role="group" aria-label="Hang up">
         {KINDS.map((k) => (
           <button key={k} type="button" className="wood__btn decor__kind" onClick={() => moves.onHang(k)}>
             <HangArt kind={k} />
             {HANG[k].name}
+          </button>
+        ))}
+      </div>
+      <div className="decor__kinds" role="group" aria-label="Put on a shelf">
+        {DECORATION_KINDS.map((k) => (
+          <button key={k} type="button" className="wood__btn decor__kind" onClick={() => moves.onAdd(k)}>
+            <DecoArt kind={k} />
+            {DECORATIONS[k].name}
           </button>
         ))}
       </div>

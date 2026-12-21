@@ -6,19 +6,20 @@ import type { RoomName } from './wall';
 export interface Haunting {
   bats: boolean;
   guest: boolean;
+  smoke: boolean;
   dust: boolean;
   sound: boolean;
 }
 
 export type HauntPart = keyof Haunting;
 
-export const ALL_ON: Haunting = { bats: true, guest: true, dust: true, sound: true };
+export const ALL_ON: Haunting = { bats: true, guest: true, smoke: true, dust: true, sound: true };
 export const PARTS = Object.keys(ALL_ON) as HauntPart[];
 
 /** The two that have their own name in each room. */
 export const PART_NAMES: Record<RoomName, Record<HauntPart, string>> = {
-  lib: { bats: 'Bats', guest: 'Someone at the window', dust: 'Dust in the air', sound: 'Sounds' },
-  crypt: { bats: 'Bats', guest: 'Something in the tomb', dust: 'Fog on the floor', sound: 'Sounds' },
+  lib: { bats: 'Bats', guest: 'Someone at the window', smoke: 'Smoke', dust: 'Dust in the air', sound: 'Sounds' },
+  crypt: { bats: 'Bats', guest: 'Something in the tomb', smoke: 'Smoke', dust: 'Fog on the floor', sound: 'Sounds' },
 };
 
 export const NOISES = {

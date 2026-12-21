@@ -1,7 +1,8 @@
 // The Decorate panel's state and its moves (package P13b): whether it is open, which hanging is chosen, and each move
 // run through the same session as everything else, so it is saved and undone like any step.
 import { useState, type RefObject } from 'react';
-import { hang, drag as dragAct, nudgeHanging, sizeHanging, takeDown, tiltHanging, turnHanging } from '../decorActs';
+import { addDecoration, hang, drag as dragAct, nudgeHanging, sizeHanging, takeDown, tiltHanging, turnHanging, setFlame } from '../decorActs';
+import { stepAlong, intoBox } from '../moving';
 import type { Act } from '../editing';
 import type { RoomSession } from '../session';
 import type { RoomName } from '../wall';
@@ -12,7 +13,7 @@ import { middleOfView } from './RoomStage';
 
 interface Kit {
   run: (act: Act) => void;
-  choose: (id: string) => void;
+  choose: (id: string | null) => void;
   chosen: string | null;
   putAway: (id: string) => void;
   close: () => void;
@@ -35,6 +36,13 @@ function movesFor({ run, choose, chosen, putAway, close, middle }: Kit): { onWal
       onPutAway: putAway,
     },
     panel: {
+      onAdd: (kind) => run(addDecoration({ kind, middle: middle() })),
+      onSlide: ({ id, d }) => run(stepAlong({ id, d, held: false })),
+      onFlame: (flame) => run(setFlame(flame)),
+      onRemove: (id) => {
+        run(intoBox(id));
+        choose(null);
+      },
       onHang: (kind) => run(hang({ kind, middle: middle() })),
       onStep,
       onSize: (change) => run(sizeHanging(change)),
@@ -64,7 +72,7 @@ export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shut
   const [chosen, setChosen] = useState<string | null>(null);
   const stage = () => root.current?.querySelector<HTMLElement>('.room');
   const run = (act: Act) => void session.act(act).then((said) => said.made && setChosen(said.made));
-  const choose = (id: string) => {
+  const choose = (id: string | null) => {
     if (!open) shutOthers();
     setOpen(true);
     setChosen(id);

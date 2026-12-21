@@ -323,13 +323,24 @@ The rules for what hangs on the wall of the Library and the Crypt, carried over 
 
 | # | Rule | Check |
 |---|---|---|
-| HA1 | In the Library and the Crypt: bats, someone who looks in at the window (in the Crypt, something in the tomb's doorway), dust in the air (in the Crypt, fog on the floor) and sounds | `Haunt.test.tsx` |
+| HA1 | In the Library and the Crypt: smoke (DD6), bats, someone who looks in at the window (in the Crypt, something in the tomb's doorway), dust in the air (in the Crypt, fog on the floor) and sounds | `Haunt.test.tsx` |
 | HA2 | A few seconds after the room opens, then every 13 to 32 seconds, one thing happens: bats, a visitor (only while the window is seen) or a noise. Nothing while the page is hidden or a book is being carried | `haunting.test.ts`, `Haunt.test.tsx` |
 | HA3 | Each of the four has its own switch in Decorate, and **Calm the room** turns them all off (then **Wake the room** all on). The choice is kept on this device. All are on at first | `haunting.test.ts`, `Haunt.test.tsx` |
 | HA4 | **Bats now** and **A visitor now** make one come at once (the room scrolls to the window) | `Haunt.test.tsx`, `e2e/p13b-decorate.spec.ts` |
 | HA5 | On a computer that asks for less movement, nothing moves (no bats, visitor, dust or fog) and the panel says so; sounds still follow their switch | `haunting.test.ts`, `Haunt.test.tsx`, `e2e/p13b-decorate.spec.ts` |
 | HA6 | Sounds are made by the browser (no files) and only after the first click on the page, as browsers require | by ear (the test page has no sound) |
 | HA7 | None of the pieces can be pressed, take the focus or be read out; a press goes through them to the room | `Haunt.test.tsx`, the accessibility scan in `e2e/p13b-decorate.spec.ts` |
+
+### Decorations on the shelves (package P13b, part 3, decision 187)
+
+| # | Rule | Check |
+|---|---|---|
+| DD1 | Decorate offers fifteen decorations (candle, candelabra, lantern, skull, raven, hourglass, ivy, potion, dead roses, crystal ball, jar of eyes, head in a jar, brain in a jar, skeleton hand, cauldron). The one chosen is put on the free spot nearest the middle of what is seen, lower boards first; the room says where, or that there is no space | `Decorations.test.tsx` |
+| DD2 | A decoration stands as a button that says its name and its shelf; it is saved, so it is there after closing the app and on the other computer. One of a shape this version does not know is left as it is and not shown | `Decorations.test.tsx` |
+| DD3 | The arrows (held down too) and the panel move it like a book; every change can be undone | `Decorations.test.tsx` |
+| DD4 | A candle, the candelabra and the lantern can be blown out and lit again | `Decorations.test.tsx` |
+| DD5 | **Put it away**, Delete or Backspace takes it off the shelves; it never goes into the unpacking box, and Undo brings it back as it was. Books standing on it go to the box, asked first | `Decorations.test.tsx` |
+| DD6 | Smoke rises from lit candles, the candelabra and the cauldron (six at most); **Smoke** in the haunting turns it off, and a computer that asks for less movement shows none | `Decorations.test.tsx` |
 
 ## 4. Tech (details in ADRs 0004 to 0006)
 

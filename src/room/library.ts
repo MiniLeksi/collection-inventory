@@ -14,6 +14,7 @@ import { drawable } from './drawable';
 import { fillCrypt, FIRST_CRYPT } from './firstCrypt';
 import type { Home } from './home';
 import { thingOfItem } from './itemThings';
+import { decorationsFrom, decorationThing, type SavedDecoration } from './decorations';
 import { seriesLookId, thingOf, type RoomPart } from './parts';
 import { sameData } from './sameData';
 import { homeFrom, unreadCount } from './saving';
@@ -49,6 +50,15 @@ export interface LibraryThing {
 
 export type InSeries = SeriesLook & { name: string; names: readonly string[] };
 
+/** A decoration where it stands. */
+export interface LibraryDecoration extends SavedDecoration {
+  id: string;
+  name: string;
+  box: Box;
+  flipped: boolean;
+  board: string;
+}
+
 export interface Library {
   wall: Wall;
   /** What hangs on its wall and lies on its things, where it is drawn (package P13b). */
@@ -61,6 +71,8 @@ export interface Library {
   box: readonly LibraryThing[];
   /** How many wait there. */
   boxed: number;
+  /** The candles, jars and the rest that stand in this room, in reading order (package P13b). */
+  decorations: readonly LibraryDecoration[];
   /** How many saved parts this version cannot read (spec U2). */
   unread: number;
 }
@@ -193,13 +205,14 @@ function openedNow(items: readonly Item[], parts: readonly RoomPart[], name: Roo
   const shelf: Shelf = { items, series: seriesByItem(items) };
   const byId = new Map(items.map((i) => [i.id, i]));
   // A place of a thing that is not an item (deleted, or a decoration not drawn yet) is left out.
-  const known = parts.filter((p) => p.kind !== 'place' || byId.has(thingOf(p.id)));
-  const home = homeFrom(known, { here: name, base: (id) => thingOfItem(byId.get(id)!) });
+  const decorations = decorationsFrom(parts);
+  const known = parts.filter((p) => p.kind !== 'place' || byId.has(thingOf(p.id)) || decorations.has(thingOf(p.id)));
+  const home = homeFrom(known, { here: name, base: (id) => (byId.has(id) ? thingOfItem(byId.get(id)!) : decorationThing(id, decorations.get(id)!.kind)) });
   const room = roomOf(shelf, home);
   const arranged = arrangedHome(home, { ...room, waiting: newThings(shelf, home, room) });
   // The Choir's wheel, from the rooms as shown: a CD that stands in a room or waits in the box is not on it (spec CH1).
   const wheel = wheelOf(items, { parts, home: arranged.shown });
-  return { shelf, byId, home, room, arranged: { ...arranged, basis: { ...arranged.basis, wheel }, shown: { ...arranged.shown, wheel } } };
+  return { shelf, byId, decorations, home, room, arranged: { ...arranged, basis: { ...arranged.basis, wheel }, shown: { ...arranged.shown, wheel } } };
 }
 
 type Opened = ReturnType<typeof openedNow>;
@@ -231,12 +244,24 @@ function boxThings({ byId, arranged }: Opened, series: (id: string) => InSeries 
   });
 }
 
+/** The decorations standing in the room, in reading order. */
+function standing({ decorations, room }: Opened): LibraryDecoration[] {
+  const found = Object.entries(room.spots).flatMap(([id, spot]) => {
+    const saved = decorations.get(id);
+    if (!saved) return [];
+    const box = rectOf(room.layout, room.spots, id);
+    const { board, key } = readingKey(room, id, box);
+    return [{ drawn: { ...saved, id, name: room.layout.thing(id).name, box, flipped: !!spot.flipped, board: board.name }, key }];
+  });
+  return found.sort((a, b) => byKey(a.key, b.key)).map((f) => f.drawn);
+}
+
 /** The Library (or the Crypt): its wall, everything that stands in it, and what waits in the box. */
 export function libraryOf(items: readonly Item[], parts: readonly RoomPart[], name: RoomName = 'lib'): Library {
   const found = opened(items, parts, name);
   const { shelf, byId, home, room } = found;
   const series = seriesLooks(shelf, parts);
-  const read = Object.entries(room.spots).map(([id, spot]) => {
+  const read = Object.entries(room.spots).filter(([id]) => byId.has(id)).map(([id, spot]) => {
     const item = byId.get(id)!;
     const box = rectOf(room.layout, room.spots, id);
     const { board, key } = readingKey(room, id, box);
@@ -250,7 +275,7 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[], na
   read.sort((a, b) => byKey(a.key, b.key));
   const box = boxThings(found, series);
   const { here } = found.arranged.shown;
-  return { wall: room.wall, hangings: drawnHangings(here), width: roomWidth(here), things: read.map((r) => r.thing), box, boxed: box.length, unread: unreadCount(parts) };
+  return { wall: room.wall, hangings: drawnHangings(here), width: roomWidth(here), things: read.map((r) => r.thing), decorations: standing(found), box, boxed: box.length, unread: unreadCount(parts) };
 }
 
 /**

@@ -47,7 +47,7 @@ async function open() {
 describe('the haunting on screen', () => {
   it('HA1, HA3: every part is on at first, and a switch turned off stays off after the room is opened again', async () => {
     const user = await open();
-    const names = ['Bats', 'Someone at the window', 'Dust in the air', 'Sounds'];
+    const names = ['Bats', 'Someone at the window', 'Smoke', 'Dust in the air', 'Sounds'];
     for (const name of names) expect(haunting().getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
     await user.click(haunting().getByRole('button', { name: 'Bats' }));
     expect(haunting().getByRole('button', { name: 'Bats' })).toHaveAttribute('aria-pressed', 'false');
@@ -58,7 +58,7 @@ describe('the haunting on screen', () => {
   it('HA3: Calm the room turns everything off, and Wake the room on again', async () => {
     const user = await open();
     await user.click(haunting().getByRole('button', { name: 'Calm the room' }));
-    for (const name of ['Bats', 'Someone at the window', 'Dust in the air', 'Sounds']) expect(haunting().getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
+    for (const name of ['Bats', 'Someone at the window', 'Smoke', 'Dust in the air', 'Sounds']) expect(haunting().getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
     await user.click(haunting().getByRole('button', { name: 'Wake the room' }));
     expect(haunting().getByRole('button', { name: 'Sounds' })).toHaveAttribute('aria-pressed', 'true');
   });
