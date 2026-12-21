@@ -459,6 +459,30 @@
   gap: var(--sp-2);
 }
 
+.rooms__seek {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.rooms__seek span {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library__top > .rooms__seek + p {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Looked for in the Summoning (spec SU6): it glows where it stands. */
+.book--called {
+  box-shadow: 0 0 0 3px var(--room-focus), 0 0 22px 9px var(--room-glow);
+}
+
 .rooms__room {
   min-height: 44px;
   padding: 0 var(--sp-2);

@@ -83,6 +83,8 @@ interface Props {
   drawn: boolean;
   /** Carried by the pointer: what follows the pointer is drawn instead, and the button stays here, faint (spec M9). */
   held: boolean;
+  /** Looked for in the Summoning (spec SU6). */
+  called?: boolean;
   onOpen: (item: Item) => void;
 }
 
@@ -119,15 +121,16 @@ const sameProps = (a: Props, b: Props) => {
 };
 
 /** Drawn again only when what it shows changes, not each time the drawn stretch of the wall moves or the room is read again. */
-export const BookButton = memo(function BookButton({ thing, viewTop, selected, drawn, held, onOpen }: Props) {
+export const BookButton = memo(function BookButton({ thing, viewTop, selected, drawn, held, called, onOpen }: Props) {
   const { box, board, owned, item } = thing;
   // The name starts with what is written on the spine, so that saying it aloud finds the book (WCAG 2.5.3).
   const label = `${writtenOn(thing)}, ${board}${owned ? '' : ', on your wishlist'}`;
   return (
     <button
       type="button"
-      className={`book ${owned ? '' : 'book--wished'} ${held ? 'book--held' : ''}`}
+      className={`book ${owned ? '' : 'book--wished'} ${held ? 'book--held' : ''} ${called ? 'book--called' : ''}`}
       data-book={thing.id}
+      data-called={called || undefined}
       aria-label={label}
       title={label}
       aria-current={selected ? 'true' : undefined}

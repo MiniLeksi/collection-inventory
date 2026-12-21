@@ -51,6 +51,11 @@
   border-radius: 9px 9px 3px 3px;
 }
 
+/* Looked for in the Summoning (spec SU6). */
+.cd--called .cd__face {
+  box-shadow: 0 0 0 3px var(--room-focus), 0 0 26px 10px var(--room-glow);
+}
+
 /* One case on its spoke. */
 .cd {
   position: absolute;

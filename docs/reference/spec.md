@@ -280,6 +280,20 @@ Behind the same switch as the Library. The owner's CDs stand on a wheel of spoke
 | CH15 | I don't have it | Given an open case of a CD you own, then **I don't have it, only keep its place** makes it a wished item in your collection; it keeps its place on the wheel, faint, is named as not yours, and is not counted among your CDs. **Found it** makes it yours again; **Give up its place** takes the faint one off the wheel (it stays wished). Undo and Redo turn it back. A CD changed to wished in the list keeps the place it had saved; a wished CD that never had a saved place stays off the wheel |
 | CH16 | Changed elsewhere since | Given a CD's ownership changed on another device (or in the list) since **I don't have it** or **Found it**, then Undo says it has been changed since and changes nothing |
 
+### The Summoning (package P12, decisions 177 to 180)
+
+Behind the same switch as the Library. A room only for finding: it is empty, you call a name, and everything of that name appears on its shelves (requests 53 and 60, decisions 77 and 79). Nothing there can be moved or changed.
+
+| ID | Rule | Check |
+|---|---|---|
+| SU1 | Getting there | Given the rooms bar, then **Summoning** opens it. Every visit starts empty: a field **Call a name** with the focus, and up to six names to call as buttons (the series with the most figures and Pops). Nothing done there is saved |
+| SU2 | Calling a name | Given a name typed, then after a short pause everything of that name appears, found as the list's search finds it (every spelling, series, maker, edition and kind; typos forgiven), a number picking that volume of a series named with it. Books and manga first, by series and volume; then CDs; then figures and Funko Pops together on a shelf of their own. Nothing of that name: **Nothing called “…”**. More than 200 show the first 200 and say how many more there are |
+| SU3 | What you have | The line above says what is yours ("You have 3 of 5 volumes and 2 figures.") and what is missing: volumes in runs, then names, more than four as "N things"; or "Nothing is missing." |
+| SU4 | Not yours | A wished item stands faint with a dashed outline and its name says you do not have it |
+| SU5 | Where it stands | Given a press on a thing, then a card shows its picture, name, maker and place ("In the Library, on …", "In the Crypt, on …", "On the wheel in the Choir.", "In the unpacking box.", or "On your wish list; it has no place.") with **Go to it**, which opens that room with the thing in view (in the Choir, with its case open). **Close** or Esc shuts the card |
+| SU6 | The search stays | Given a name called, when I go to another room, then that room says **Looking for “…”** with **Clear**, and the things of that name glow there (the Choir turns to the first). **Clear** ends it. In the Choir, with more than one CD of that name, **Next one** turns to the next. The next visit to Summoning is empty |
+| SU7 | Fits and quick | Given a 1280 by 720 laptop, then the room fits without scrolling the page (the shelves scroll), with no accessibility faults; with 2,000 books a called name shows as quickly as a search in the list (F6) |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

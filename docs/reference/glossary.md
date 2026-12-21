@@ -35,7 +35,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Connect | Signing in to Dropbox once per device, on Dropbox's own page, so that device syncs by itself |
 | Sync status | The line under the app name: Synced, Syncing, Offline (changes are saved and will sync), or Sync problem |
 | Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
-| Room | Prototype only: a place of its own for part of the collection. You arrange the Library (books) and the Crypt (figures and Funko Pops) by hand, the Choir holds the CDs, and Summoning is for searching |
+| Room | Prototype only: a place of its own for part of the collection. You arrange the Library (books) and the Crypt (figures and Funko Pops) by hand, the Choir holds the CDs, and Summoning is for searching. In the app since P5a to P12 |
 | Choir | The room for CDs (in the app since P11a). The cases stand on a wheel you turn; a click takes one apart. A CD you no longer have can keep its place, faint |
 | Compact | The button that closes the empty stretches along the wall: everything slides left, keeps its order, and keeps 60 apart. Nothing closes a gap by itself (P4b, in `src/room/along.ts`) |
 | Wall shelf | A board on the wall, not part of a bookcase. It may go anywhere it covers nothing |
@@ -46,7 +46,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Filter (phone) | Prototype only: on a phone page, show only one artist, album, manga series or anime. Shown as a chip under the title; tap the chip to remove it. |
 | Look (phone) | The phone's own choice of template, text size and picture size. The choice stays on that phone; the templates themselves are shared with the desktop (decision 105). |
 | Template (phone) | One look for the phone: colours, text font, heading font and maybe a background picture. Eight are ready; you can make up to six of your own, on the phone or the desktop. |
-| Summoning | Prototype only: the third room. It is empty every time you open it. Type a name and everything of that name appears on one bookcase; nothing in it is saved or moved |
+| Summoning | **The Summoning** (in the app since P12): the room for finding. It is empty every time you open it. Call a name and everything of that name appears on its shelves; nothing in it is saved or moved. The name stays in the other rooms (**Looking for …**) until **Clear** |
 | Edit | Prototype only: one change you can undo and redo. Dragging a slider counts as one |
 | Undo step | In the app (P6): one change in the rooms that Ctrl Z can take back, kept as the parts it touched before and after. The last 100 are kept on each device. A step whose details another device has changed since cannot be undone |
 | Kept place | Prototype only: the dark silhouette of something you want, standing where it will go. Not counted as owned |

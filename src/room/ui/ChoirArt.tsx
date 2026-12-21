@@ -59,6 +59,8 @@ export interface SpokeProps {
   dark: number;
   /** Not the owner's (a CD only wished for): drawn faint. */
   faint: boolean;
+  /** Looked for in the Summoning: it glows. */
+  called?: boolean;
   onOpen: (id: string) => void;
   onFocus: (id: string) => void;
 }
@@ -67,13 +69,13 @@ export interface SpokeProps {
  * One case on its spoke: a button the size of the case, turned round the pole. Only the two in front take a click,
  * but every one takes the focus (Tab), and the wheel turns to the one that has it (spec CH6).
  */
-export const Spoke = memo(function Spoke({ item, cover, disc, angle, near, dark, faint, onOpen, onFocus }: SpokeProps) {
+export const Spoke = memo(function Spoke({ item, cover, disc, angle, near, dark, faint, called, onOpen, onFocus }: SpokeProps) {
   const url = usePhotoUrl(cover ?? item.photos?.[0]);
   const discUrl = usePhotoUrl(disc);
-  const by = item.creator ? `, ${item.creator}` : '';
+  const label = `${[item.names[0] ?? '', item.creator].filter(Boolean).join(', ')}${faint ? ', not yours yet' : ''}. Open the case`;
   const style = { transform: `rotateY(${(angle - 90).toFixed(2)}deg) translateX(var(--hub))`, pointerEvents: near ? 'auto' : 'none', '--dark': dark.toFixed(2) } as CSSProperties;
   return (
-    <button type="button" className={`cd${faint ? ' cd--faint' : ''}`} data-cd={item.id} data-front={near || undefined} aria-label={`${item.names[0] ?? ''}${by}${faint ? ', not yours yet' : ''}. Open the case`} style={style} onClick={() => onOpen(item.id)} onFocus={() => onFocus(item.id)}>
+    <button type="button" className={`cd${faint ? ' cd--faint' : ''}${called ? ' cd--called' : ''}`} data-called={called || undefined} data-cd={item.id} data-front={near || undefined} aria-label={label} style={style} onClick={() => onOpen(item.id)} onFocus={() => onFocus(item.id)}>
       <span className="cd__grow">
         <Face item={item} url={url} discUrl={discUrl} back={false} />
         <Face item={item} url={url} discUrl={discUrl} back />

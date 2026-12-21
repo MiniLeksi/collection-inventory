@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-21, package P12 (the Summoning; decisions 177 to 180, spec SU1 to SU7), built: **The Summoning** in the rooms bar opens an empty room; call a name and everything of it appears, with what is missing; a thing says where it stands, with **Go to it**; the name stays in the other rooms, glowing, until **Clear**. With 2,000 books a name shows in under 100 ms after the typing pause. Next: P13 (decorations).
+
 2026-12-21, package P11b (the Choir's order list and own photos; decisions 174 to 176, spec CH11 to CH16), built: **The order** lists the CDs, to move with buttons, ↑ ↓ or dragging, and one Undo takes a run of moves of one CD back; an open case takes your own photo of the case and of the disc; **I don't have it** moves a CD to the wish list and keeps its faint place. Next: P12 (Summoning).
 
 2026-12-21, GitHub checks side by side (decision 173, the owner's request 112): a run took 12 to 20 minutes, everything one after another on one machine. Now 13 machines at once; a run takes about 2.5 to 3.5 minutes, with the same checks and limits. Open: B-033, the L11 walking speed test with 2,000 books in a saved room fails now and then on GitHub (it did before the split too).

@@ -1,6 +1,7 @@
 // What the Library shows, from the collection and the saved rooms (spec L2 to L5, package P5a). Pure: it reads, and
 // changes nothing. A room nobody has arranged yet is shelved on the spot (room/shelving.ts); a saved one is shown as
 // saved (room/saving.ts), except what can no longer stand there (room/drawable.ts).
+import { faceWidth } from './things';
 import type { Item, ItemType } from '../domain/item';
 import { buildSeries, type Series } from '../domain/series';
 import { arrangedHome, type Arranged } from './arranged';
@@ -243,4 +244,25 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[], na
   read.sort((a, b) => byKey(a.key, b.key));
   const box = boxThings(found, series);
   return { wall: room.wall, things: read.map((r) => r.thing), box, boxed: box.length, unread: unreadCount(parts) };
+}
+
+/**
+ * Any item drawn as it looks, wherever it is (package P12: the Summoning shows likenesses). A CD shows its cover, the
+ * owner's own photo of the case when there is one.
+ */
+export function likenesses(items: readonly Item[], parts: readonly RoomPart[]): (id: string) => LibraryThing {
+  const { shelf, byId, arranged } = opened(items, parts, 'lib');
+  const series = seriesLooks(shelf, parts);
+  const { here } = arranged.shown;
+  return (id) => {
+    const item = byId.get(id)!;
+    const look = here.state.looks?.[id];
+    const cover = typeof look?.cover === 'string' ? look.cover : undefined;
+    const size = here.thing(id);
+    const thing = boxThing(cover ? { ...item, photos: [cover] } : item, { size, look, series: series(id) });
+    const owned = item.status === 'Owned';
+    if (item.type !== 'CD') return { ...thing, owned };
+    const w = faceWidth({ ...size, id, shape: 'book', name: '', cd: true });
+    return { ...thing, owned, spot: { ...thing.spot, pose: 'face' }, box: { ...thing.box, w } };
+  };
 }

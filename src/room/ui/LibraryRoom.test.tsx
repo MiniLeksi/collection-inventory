@@ -52,7 +52,7 @@ describe('the Library on screen', () => {
     show(two);
     const first = await bookButton(/Berserk 1,/);
     const rooms = within(screen.getByRole('navigation', { name: 'Rooms' }));
-    for (const name of ['The Library', 'The Crypt', 'The Choir']) {
+    for (const name of ['The Library', 'The Crypt', 'The Choir', 'The Summoning']) {
       await user.tab();
       expect(rooms.getByRole('button', { name })).toHaveFocus();
     }
@@ -263,7 +263,7 @@ describe('the Library on screen', () => {
     const drawnCases = () => [...document.querySelectorAll<HTMLElement>('.room__case')].map((c) => c.style.left);
     expect(drawnCases()).not.toContain('6000px');
     expect(screen.getByRole('button', { name: 'Far away, bookcase. Change it' })).toBeInTheDocument(); // W1: its plate is a button all the same
-    for (const _ of ['The Library', 'The Crypt', 'The Choir', 'Unpack', 'Carpentry', 'Oak', 'Berserk 2', 'Berserk 1', 'Far away', 'Berserk 3']) await user.tab();
+    for (const _ of ['The Library', 'The Crypt', 'The Choir', 'The Summoning', 'Unpack', 'Carpentry', 'Oak', 'Berserk 2', 'Berserk 1', 'Far away', 'Berserk 3']) await user.tab();
     expect(far).toHaveFocus();
     const room = screen.getByRole('region', { name: 'The Library' });
     room.scrollLeft = 6000;

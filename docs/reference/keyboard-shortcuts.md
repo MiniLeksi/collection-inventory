@@ -41,6 +41,14 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 
 `↑` and `↓` do nothing to a book. With the mouse, drag a book; with a finger, rest it on a book for a moment, then slide (spec M9 to M13). Every drag has its keys above, and the buttons over the room (Move left, Move right, In the unpacking box, Make a gap after it; Undo and Redo on the line above) do the same for the chosen book. While a book is carried, the keys above move nothing.
 
+### The Summoning (with "Try the new rooms" on; P12)
+
+| Key | What it does |
+|---|---|
+| Typing in **Call a name** (it has the focus when the room opens) | Everything of that name appears after a moment; `Enter` makes it appear at once |
+| `Tab`, `Enter` | Goes from thing to thing; opens its card, with where it stands |
+| `Esc` | Closes the card (the focus goes back to the thing) |
+
 ### The Choir (with "Try the new rooms" on; P11a, P11b)
 
 | Key | What it does |
