@@ -51,7 +51,9 @@ export default defineConfig({
       reportsDirectory: 'coverage',
       // The room rules (package P4) must be tested almost completely: they decide where the owner's things stand.
       // Applies once src/room/ exists.
-      thresholds: { 'src/room/**': { lines: 90, functions: 90, branches: 90, statements: 90 } },
+      // On GitHub the unit tests run in parts (decision 173): a part (COVERAGE_PART) covers only some of the code, so the
+      // limits are applied only when the parts are added up.
+      thresholds: process.env.COVERAGE_PART ? {} : { 'src/room/**': { lines: 90, functions: 90, branches: 90, statements: 90 } },
     },
   },
 });

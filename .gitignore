@@ -33,3 +33,6 @@ Thumbs.db
 # StrykerJS (P4c): its working copy and reports
 .stryker-tmp/
 reports/
+
+# The unit tests run in parts on GitHub; each part writes its report here (decision 173).
+.vitest/

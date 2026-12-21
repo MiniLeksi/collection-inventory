@@ -1,6 +1,14 @@
 # Publishes the app to GitHub Pages on every push to main (ADR 0004), but only when every check passes:
-# the secret scan (this repo is public), types, lint, unit tests, browser tests (install + offline, laptop and
-# phone sizes, plus accessibility) and the build.
+# the secret scan (this repo is public), types, lint, unit tests with coverage, browser tests (install + offline,
+# laptop and phone sizes, plus accessibility), the speed tests and the build.
+#
+# The checks run side by side on separate machines (decision 173), so a run takes about as long as its slowest
+# part instead of all parts one after another:
+#   checks    scan, types, lint, the build that is published
+#   unit      the unit tests in UNIT_SHARDS parts, each with coverage; `coverage` then adds them up and
+#             applies the coverage limits (vite.config.ts) to the whole
+#   browser   the browser tests in parts (matrix below); a part fails on its own, with its traces
+#   speed     the speed tests (tag @speed), alone on their own machine, as they need (decision 133)
 name: Test and publish
 
 on:
@@ -8,16 +16,42 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      browser_shards:
+        description: 'How many parts the browser tests are split into (for trying other splits)'
+        default: '4'
+      browser_workers:
+        description: 'Browsers at once on each machine (empty: Playwright decides)'
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
+  # A manual run (trying another split) never cancels another one.
+  group: pages-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}
   cancel-in-progress: true
 
+env:
+  UNIT_SHARDS: 3
+
 jobs:
-  test-and-build:
+  # How many parts the browser tests are split into: 4 on a push, or what a manual run asks for.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.split.outputs.shards }}
+      total: ${{ steps.split.outputs.total }}
+    steps:
+      - id: split
+        run: |
+          n="${INPUT_SHARDS:-4}"
+          echo "total=$n" >> "$GITHUB_OUTPUT"
+          echo "shards=[$(seq -s, 1 "$n")]" >> "$GITHUB_OUTPUT"
+        env:
+          INPUT_SHARDS: ${{ inputs.browser_shards }}
+
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -35,9 +69,54 @@ jobs:
         env:
           SCAN_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
       - run: npm ci
-      - run: npm run check
-      # Spec G5: how much of the code the unit tests run. Shown on the run's page and kept as a file.
-      - run: npm run coverage
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Each part writes its results and coverage to .vitest/blob; nothing is judged until they are added up.
+      - run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ env.UNIT_SHARDS }} --reporter=blob --reporter=dot
+        env:
+          COVERAGE_PART: 'true' # one part covers only some of the code: the limits are applied to the whole, below
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unit-blob-${{ matrix.shard }}
+          path: .vitest/blob/
+          include-hidden-files: true
+          retention-days: 1
+
+  # Spec G5: how much of the code the unit tests run, over all parts. Shown on the run's page and kept as a file.
+  coverage:
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: unit-blob-*
+          path: .vitest/blob
+          merge-multiple: true
+      - run: npx vitest run --merge-reports --coverage --reporter=dot
       - name: Show the coverage summary
         run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
@@ -45,25 +124,59 @@ jobs:
           name: coverage-summary
           path: coverage/coverage-summary.json
           retention-days: 30
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+
+  browser:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Get Chromium (kept between runs)
+        uses: ./.github/actions/chromium
+      - run: npx playwright test --project=laptop --project=phone --shard=${{ matrix.shard }}/${{ needs.plan.outputs.total }} ${{ inputs.browser_workers && format('--workers={0}', inputs.browser_workers) || '' }}
         env:
           CI: 'true'
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v5
+
+  speed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          path: dist
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Get Chromium (kept between runs)
+        uses: ./.github/actions/chromium
+      # Alone on this machine, one at a time (the projects' own setting), so nothing else runs beside them.
+      - run: npx playwright test --project=laptop-speed --project=phone-speed --no-deps
+        env:
+          CI: 'true'
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces-speed
+          path: test-results/
+          retention-days: 7
 
   publish:
-    # Pull requests are tested above but never published.
-    if: github.event_name != 'pull_request'
-    needs: test-and-build
+    # Only main is published; pull requests and other branches are tested above but never published.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [checks, coverage, browser, speed]
     runs-on: ubuntu-latest
     permissions:
       pages: write
