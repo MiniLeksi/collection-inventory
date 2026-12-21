@@ -309,6 +309,16 @@ The rules for what hangs on the wall of the Library and the Crypt, carried over 
 | DE7 | Your moves | Hang up (on free wall nearest what you see, at 100, 80 or 60 %; a web at the nearest edge; or "No free wall for it. Take something down first."), drag, step with the arrows (6, or 1 with Shift), size, turn a web around, tilt a sticker, put away. Each says what the prototype says, and what would cover something is refused with its name |
 | DE8 | Saved | Each hanging is a part of its own (kind, place, size, turned, tilt, what it holds on to or lies on). A part in another shape is left as it was and not shown |
 
+### Decorating on screen (package P13b, part 1, decision 185)
+
+| # | Rule | Check |
+|---|---|---|
+| DE9 | **Decorate** stands beside Carpentry in the Library and the Crypt. Its panel offers the posters, the spider web, the spider and the stickers (your own pictures are not offered yet). Opening it gives its title the focus | `Decorate.test.tsx` |
+| DE10 | Choosing one hangs it near the middle of what is seen; it is then the chosen one. What hangs is drawn from what is saved, so it is there again after closing the app, and what another device hung is shown too | `Decorate.test.tsx`, `e2e/p13b-decorate.spec.ts` |
+| DE11 | The panel moves the chosen one a step, makes it smaller or bigger, turns a web around, tilts a sticker and puts it away. Every change can be undone | `Decorate.test.tsx` |
+| DE12 | On the wall: press to choose, drag to move; the arrows move it (Shift: one unit), Delete puts it away. A move that is not allowed goes back and the room says why (DE1 to DE5) | `Decorate.test.tsx`, `e2e/p13b-decorate.spec.ts` |
+| DE13 | Only one panel is open beside the room at a time; Esc closes Decorate and gives the focus back to its button | `Decorate.test.tsx` |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

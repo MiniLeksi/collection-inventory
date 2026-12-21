@@ -394,8 +394,14 @@
   white-space: nowrap;
 }
 
+.arrange__history .button {
+  padding-inline: var(--sp-3);
+}
+
 .arrange__history {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--sp-2);
   margin-left: auto;
 }

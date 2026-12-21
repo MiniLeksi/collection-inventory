@@ -130,13 +130,16 @@ interface HistoryProps {
   /** Whether the Carpentry panel is open, and the way to open or close it (spec W1). */
   carpentry: boolean;
   onCarpentry: () => void;
+  /** The same for the Decorate panel (package P13b, spec DE9). */
+  decorate: boolean;
+  onDecorate: () => void;
 }
 
 /**
  * Unpack, Carpentry, Undo and Redo: always there, on the line above the chosen book's buttons, so choosing a book never moves
  * the room (a press that moved the room under the pointer would lose its click).
  */
-export function HistoryBar({ unpack, canUndo, canRedo, onUndo, onRedo, carpentry, onCarpentry }: HistoryProps) {
+export function HistoryBar({ unpack, canUndo, canRedo, onUndo, onRedo, carpentry, onCarpentry, decorate, onDecorate }: HistoryProps) {
   return (
     <span className="arrange__history">
       <button type="button" className="button button--secondary" aria-expanded={unpack.open} data-unpack="" onClick={unpack.toggle}>
@@ -144,6 +147,9 @@ export function HistoryBar({ unpack, canUndo, canRedo, onUndo, onRedo, carpentry
       </button>
       <button type="button" className="button button--secondary" aria-expanded={carpentry} data-carpentry="" onClick={onCarpentry}>
         Carpentry
+      </button>
+      <button type="button" className="button button--secondary" aria-expanded={decorate} data-decorate="" onClick={onDecorate}>
+        Decorate
       </button>
       <button type="button" className="button button--secondary" disabled={!canUndo} onClick={onUndo}>
         Undo

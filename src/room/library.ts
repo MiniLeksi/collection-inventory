@@ -8,6 +8,8 @@ import { arrangedHome, type Arranged } from './arranged';
 import { boxThing } from './boxThings';
 import type { Board } from './bookcase';
 import { layoutFor } from './carpentry';
+import { drawnHangings, type Drawn } from './drawnHangings';
+import { roomWidth } from './hangings';
 import { drawable } from './drawable';
 import { fillCrypt, FIRST_CRYPT } from './firstCrypt';
 import type { Home } from './home';
@@ -49,6 +51,10 @@ export type InSeries = SeriesLook & { name: string; names: readonly string[] };
 
 export interface Library {
   wall: Wall;
+  /** What hangs on its wall and lies on its things, where it is drawn (package P13b). */
+  hangings: readonly Drawn[];
+  /** The wall's width, out to what hangs past its end. */
+  width: number;
   /** In reading order: bookcase by bookcase, shelf by shelf from the top, left to right, piles from the bottom. */
   things: readonly LibraryThing[];
   /** What waits in the unpacking box, in its order (package P9, spec U1). */
@@ -243,7 +249,8 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[], na
   });
   read.sort((a, b) => byKey(a.key, b.key));
   const box = boxThings(found, series);
-  return { wall: room.wall, things: read.map((r) => r.thing), box, boxed: box.length, unread: unreadCount(parts) };
+  const { here } = found.arranged.shown;
+  return { wall: room.wall, hangings: drawnHangings(here), width: roomWidth(here), things: read.map((r) => r.thing), box, boxed: box.length, unread: unreadCount(parts) };
 }
 
 /**

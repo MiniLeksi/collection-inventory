@@ -15,7 +15,11 @@ import { libraryOf, type Library, type LibraryThing } from '../library';
 import { stepAlong } from '../moving';
 import type { RoomSession, RoomView } from '../session';
 import type { WoodRef } from '../woodPanel';
-import { FLOOR, wallWidth, type RoomName } from '../wall';
+import { FLOOR, type RoomName } from '../wall';
+import { DecorPanel } from './DecorPanel';
+import { Hangings, type HangingMoves } from './Hangings';
+import { HangDefs } from './HangArt';
+import { useDecor } from './useDecor';
 import { ArrangeBar, HistoryBar } from './ArrangeBar';
 import { BoxPanel } from './BoxPanel';
 import { BookButton, writtenOn } from './BookButton';
@@ -63,9 +67,9 @@ function summary({ things, boxed, wall }: Library): string {
   return boxed ? `${count} · ${boxed} waiting in the unpacking box` : count;
 }
 
-/** The highest point to show: the ceiling side of the tallest bookcase or pile. */
-function topOf({ wall, things }: Library): number {
-  return Math.floor(Math.min(0, ...wall.bookcases.map((c) => shapeOf(c).up + 14), ...things.map((t) => t.box.y - 20)));
+/** The highest point to show: the ceiling side of the tallest bookcase or pile, or what hangs on the wall. */
+function topOf({ wall, things, hangings }: Library): number {
+  return Math.floor(Math.min(0, ...wall.bookcases.map((c) => shapeOf(c).up + 14), ...things.map((t) => t.box.y - 20), ...hangings.filter(({ h }) => !h.on).map(({ top }) => top - 10)));
 }
 
 interface RoomProps {
@@ -82,11 +86,13 @@ interface RoomProps {
   wood: WoodRef | null;
   /** The unpacking box: whether it is open, and what pressing the chest does. */
   chest: { open: boolean; onPress: () => void };
+  /** Choosing, dragging and putting away what hangs on the wall (package P13b). */
+  hanging: { moves: HangingMoves; scale: () => number };
 }
 
-function Room({ library, selectedId, onOpen, onDoor, held, called, drag, wood, chest }: RoomProps) {
+function Room({ library, selectedId, onOpen, onDoor, held, called, drag, wood, chest, hanging }: RoomProps) {
   const viewTop = topOf(library);
-  const end = wallWidth(library.wall);
+  const end = library.width;
   const open = useSteady(onOpen);
   const door = useSteady(onDoor);
   const stops = useMemo(() => inReadingOrder({ things: library.things, bookcases: library.wall.bookcases, shelves: library.wall.shelves }), [library]);
@@ -99,6 +105,8 @@ function Room({ library, selectedId, onOpen, onDoor, held, called, drag, wood, c
           <div className="room__dado" style={{ top: 420 - viewTop }} />
           <div className="room__floor" style={{ top: 790 - viewTop }} />
           <Scenery wall={library.wall} viewTop={viewTop} />
+          <HangDefs />
+          <Hangings drawn={library.hangings} stuck={false} viewTop={viewTop} {...hanging} />
           {library.wall.bookcases
             .filter((c) => isNear(near, c.x, shapeOf(c).W))
             .map((c) => (
@@ -111,6 +119,7 @@ function Room({ library, selectedId, onOpen, onDoor, held, called, drag, wood, c
             return <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} drawn={isNear(near, t.box.x, t.box.w)} held={held.has(t.id)} called={called.has(t.id)} onOpen={open} />;
           })}
           <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />
+          <Hangings drawn={library.hangings} stuck viewTop={viewTop} {...hanging} />
           <Door to={library.wall.room === 'lib' ? 'Crypt' : 'Library'} end={end} viewTop={viewTop} onOpen={door} />
           <DragLayer store={drag} viewTop={viewTop} crate={crateOf(library.wall)} />
         </>
@@ -142,6 +151,8 @@ function said(view: RoomView, note: Note | null): string {
   if (note?.in === view) return note.text;
   return view.kind === 'open' && !view.failed ? view.say : '';
 }
+
+const Opening = ({ room }: { room: RoomName }) => <p className="muted">Opening the {room === 'lib' ? 'Library' : 'Crypt'}…</p>;
 
 function Broken({ room, onRetry }: { room: RoomName; onRetry: () => void }) {
   return (
@@ -190,7 +201,7 @@ function Arrange({ session, thing, intoTheBox, carry, room, carpentry, look }: O
 }
 
 /** The line above the room: how many books, what the last change said, and Unpack, Carpentry, Undo and Redo (spec M5, W1, U2). */
-function TopLine({ session, open, carpentry, unpack, rooms, children }: Pick<ArrangeProps, 'session' | 'open' | 'carpentry'> & { unpack: ComponentProps<typeof HistoryBar>['unpack']; rooms: ReactNode; children: ReactNode }) {
+function TopLine({ session, open, carpentry, unpack, decor, rooms, children }: Pick<ArrangeProps, 'session' | 'open' | 'carpentry'> & { unpack: ComponentProps<typeof HistoryBar>['unpack']; decor: { open: boolean; toggle: () => void }; rooms: ReactNode; children: ReactNode }) {
   return (
     <div className="library__top">
       {rooms}
@@ -204,6 +215,8 @@ function TopLine({ session, open, carpentry, unpack, rooms, children }: Pick<Arr
         onRedo={() => void session.redo()}
         carpentry={!!carpentry.wood}
         onCarpentry={carpentry.toggle}
+        decorate={decor.open}
+        onDecorate={decor.toggle}
       />
     </div>
   );
@@ -229,7 +242,7 @@ function useArranging(root: RefObject<HTMLDivElement | null>, { session, view, i
 
 type PanelDeps = Pick<BoxDeps, 'session' | 'library' | 'ask' | 'dragging'> & Omit<Parameters<typeof useBookLook>[1], 'dragging'>;
 
-/** The panels beside the room that are not Carpentry: the book's look and the unpacking box, only one open at a time. */
+/** The panels beside the room that are not Carpentry: the book's look, Decorate and the unpacking box, only one open at a time. */
 function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, ask, ...rest }: PanelDeps) {
   const look = useBookLook(root, rest);
   const { carpentry, selectedId, onClose, dragging } = rest;
@@ -238,12 +251,15 @@ function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, a
     look.shut();
     if (selectedId) onClose(); // the details would leave no room for it
   };
-  const box = useBox(root, { session, library, ask, dragging, otherOpen: !!carpentry.wood || !!look.thing, shutOthers });
-  return { look, box };
+  const decor = useDecor(root, { session, shutOthers: () => (shutOthers(), box.open && box.close()) });
+  if (decor.open && (carpentry.wood || look.thing)) decor.shut();
+  const box = useBox(root, { session, library, ask, dragging, otherOpen: !!carpentry.wood || !!look.thing || decor.open, shutOthers: () => (shutOthers(), decor.shut()) });
+  return { look, box, decor };
 }
 
-/** What stands beside the room: the unpacking box while it is open, else the other panels (which may be shut). */
-function Beside({ box, library, drag, children }: { box: ReturnType<typeof useBox>; library: Library; drag: ReturnType<typeof useBookDrag>; children: ReactNode }) {
+/** What stands beside the room: the unpacking box or Decorate while open, else the other panels (which may be shut). */
+function Beside({ box, decor, library, drag, children }: { box: ReturnType<typeof useBox>; decor: ReturnType<typeof useDecor>; library: Library; drag: ReturnType<typeof useBookDrag>; children: ReactNode }) {
+  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} moves={decor.panel} />;
   if (!box.open) return children;
   return <BoxPanel box={box} things={library.box} unread={library.unread} boards={boardsOfWall(library.wall)} held={drag.held} drag={drag.store} />;
 }
@@ -303,9 +319,9 @@ function RoomScreen({ room, arrival, target, called, onDoor, rooms, items: read,
   useArrival(arrival, { view, say });
   useArriveAt(ref, { ready: !!library, target, called });
   const { thing, choose } = useChosen(library);
-  const { look, box } = usePanels(ref, { session, library, ask, carpentry, thing, selectedId, onClose, dragging: drag.dragging });
+  const { look, box, decor } = usePanels(ref, { session, library, ask, carpentry, thing, selectedId, onClose, dragging: drag.dragging });
   if (view.kind === 'broken') return <Broken room={room} onRetry={() => void session.open()} />;
-  if (!library) return <p className="muted">Opening the {room === 'lib' ? 'Library' : 'Crypt'}…</p>;
+  if (!library) return <Opening room={room} />;
   const open = view.kind === 'open' ? view : null;
   const pick = (e: FocusEvent | PointerEvent) => (choose(e), carpentry.chooseFrom(e));
   return (
@@ -316,7 +332,7 @@ function RoomScreen({ room, arrival, target, called, onDoor, rooms, items: read,
       onPointerDown={pick}
       onKeyDown={(e) => (e.key === 'Escape' && selectedId ? onClose() : box.onKey(e) || look.onKey(e) || carpentry.onKey(e) || keys.onKey(e))}
     >
-      <TopLine session={session} open={open} carpentry={carpentry} rooms={rooms} unpack={{ waiting: library.boxed, open: box.open, toggle: () => box.toggle('bar') }}>
+      <TopLine session={session} open={open} carpentry={carpentry} decor={decor} rooms={rooms} unpack={{ waiting: library.boxed, open: box.open, toggle: () => box.toggle('bar') }}>
         {summary(library)}
         {said(view, note) && ' · '}
         <span role="status">{said(view, note)}</span>
@@ -324,8 +340,8 @@ function RoomScreen({ room, arrival, target, called, onDoor, rooms, items: read,
       {open?.failed && <Failed text={open.say} />}
       <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carry={() => void (thing && keys.carry(thing.id).then((went) => went && onDoor(CARRIED)))} room={room} carpentry={carpentry} look={look} />
       <div className="library__body">
-        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => onDoor()} held={drag.held} called={called} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} />
-        <Beside box={box} library={library} drag={drag}>
+        <Room library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => onDoor()} held={drag.held} called={called} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} hanging={{ moves: decor.onWall, scale: decor.scale }} />
+        <Beside box={box} decor={decor} library={library} drag={drag}>
           <SidePanel root={ref} library={library} look={look} carpentry={carpentry} say={say} said={open?.say ?? ''} />
         </Beside>
       </div>

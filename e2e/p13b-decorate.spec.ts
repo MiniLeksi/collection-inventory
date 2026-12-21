@@ -1,0 +1,44 @@
+// Decorating on screen (package P13b, spec DE10 and DE12) in the built app: hang a poster, drag it, open the app again,
+// and the room is still accessible with the panel open. The collection is the invented sample one.
+import { expect, test, type Page } from '@playwright/test';
+import { scanAxe } from './helpers/axe';
+import { seedCollection } from './helpers/seedCollection';
+
+const books = (page: Page) => page.getByRole('region', { name: 'The Library' }).locator('[data-book]');
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Decorate' });
+const poster = (page: Page) => page.getByRole('button', { name: /^Raven poster\. / });
+const leftOf = (page: Page) => poster(page).evaluate((b) => parseFloat((b as HTMLElement).style.left));
+
+async function openLibrary(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await expect(books(page)).toHaveCount(24);
+}
+
+test('DE10, DE12: a poster is hung, dragged, and still there after the app is opened again', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The phone has its own pages; arranging is for the laptop');
+  await seedCollection(page);
+  await page.evaluate(() => localStorage.setItem('shelf-rooms', 'on'));
+  await page.reload();
+  await openLibrary(page);
+  await page.getByRole('button', { name: 'Decorate' }).click();
+  await panel(page).getByRole('button', { name: 'Raven poster' }).click();
+  await expect(poster(page)).toHaveAttribute('aria-pressed', 'true');
+  const violations = (await scanAxe(page, '.library')).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`);
+  expect(violations).toEqual([]);
+
+  const before = await leftOf(page);
+  const box = (await poster(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  // Dragged along, or sent back with the reason: either way it says what happened.
+  await expect(page.locator('.library [role="status"]')).not.toHaveText('');
+  const after = await leftOf(page);
+  expect(after).toBeGreaterThanOrEqual(before);
+
+  await page.reload();
+  await openLibrary(page);
+  await expect(poster(page)).toBeVisible();
+  expect(await leftOf(page)).toBe(after);
+});

@@ -1,0 +1,73 @@
+// The Decorate panel's state and its moves (package P13b): whether it is open, which hanging is chosen, and each move
+// run through the same session as everything else, so it is saved and undone like any step.
+import { useState, type RefObject } from 'react';
+import { hang, drag as dragAct, nudgeHanging, sizeHanging, takeDown, tiltHanging, turnHanging } from '../decorActs';
+import type { Act } from '../editing';
+import type { RoomSession } from '../session';
+import type { DecorMoves } from './DecorPanel';
+import type { HangingMoves } from './Hangings';
+import { middleOfView } from './RoomStage';
+
+interface Kit {
+  run: (act: Act) => void;
+  choose: (id: string) => void;
+  chosen: string | null;
+  putAway: (id: string) => void;
+  close: () => void;
+  /** The middle of what the owner sees, where a new one is hung. */
+  middle: () => number;
+}
+
+/** What the wall and the panel can ask for. */
+function movesFor({ run, choose, chosen, putAway, close, middle }: Kit): { onWall: HangingMoves; panel: DecorMoves } {
+  const onStep = (move: { id: string; dx: number; dy: number }) => run(nudgeHanging(move));
+  return {
+    onWall: {
+      chosen,
+      onChoose: choose,
+      onDrag: (move) => {
+        choose(move.id);
+        run(dragAct(move));
+      },
+      onStep,
+      onPutAway: putAway,
+    },
+    panel: {
+      onHang: (kind) => run(hang({ kind, middle: middle() })),
+      onStep,
+      onSize: (change) => run(sizeHanging(change)),
+      onTurn: (id) => run(turnHanging({ id })),
+      onTilt: (change) => run(tiltHanging(change)),
+      onPutAway: putAway,
+      onClose: close,
+    },
+  };
+}
+
+export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shutOthers }: { session: RoomSession; shutOthers: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const stage = () => root.current?.querySelector<HTMLElement>('.room');
+  const run = (act: Act) => void session.act(act).then((said) => said.made && setChosen(said.made));
+  const choose = (id: string) => {
+    if (!open) shutOthers();
+    setOpen(true);
+    setChosen(id);
+  };
+  const close = () => {
+    setOpen(false);
+    setChosen(null);
+    root.current?.querySelector<HTMLElement>('[data-decorate]')?.focus();
+  };
+  const putAway = (id: string) => {
+    run(takeDown({ id }));
+    setChosen(null);
+  };
+  const { onWall, panel } = movesFor({ run, choose, chosen, putAway, close, middle: () => middleOfView(stage()) });
+  const toggle = () => (open ? close() : (shutOthers(), setOpen(true)));
+  const shut = () => {
+    setOpen(false);
+    setChosen(null);
+  };
+  return { open, chosen, toggle, shut, onWall, panel, scale: () => Number(stage()?.dataset.scale) || 1 };
+}

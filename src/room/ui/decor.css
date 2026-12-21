@@ -1,0 +1,24 @@
+/* What hangs on the wall (package P13b). */
+.hanging {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+  cursor: grab;
+}
+.hanging--sticker { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55)); }
+.hanging--chosen { outline: 2px solid #d8cdb8; outline-offset: 3px; }
+.hanging__art { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.decor__kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.decor__kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  font-size: 12px;
+}
+.decor__kind .hanging__art { width: 36px; height: 40px; }
+.decor__row { display: flex; flex-wrap: wrap; gap: 6px; }
