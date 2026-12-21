@@ -51,12 +51,14 @@ jobs:
       speed: ${{ steps.split.outputs.speed }}
       fully: ${{ steps.split.outputs.fully }}
     steps:
+      # Laptop and phone tests are split apart: most phone tests are skipped (the phone only looks), and in one
+      # list they filled whole parts with tests that do nothing while other parts did all the work.
       - id: split
         run: |
-          list() { echo "[$(seq -s, 1 "$1")]"; }
-          echo "browser=$(list "${BROWSER:-4}")" >> "$GITHUB_OUTPUT"
-          echo "unit=$(list "${UNIT:-3}")" >> "$GITHUB_OUTPUT"
-          echo "speed=$(list "${SPEED:-1}")" >> "$GITHUB_OUTPUT"
+          parts() { jq -cn --arg p "$1" --argjson n "$2" '[range(1; $n + 1) | {project: $p, shard: ., of: $n}]'; }
+          echo "browser=$(jq -cn --argjson a "$(parts laptop "${BROWSER:-4}")" --argjson b "$(parts phone 1)" '$a + $b')" >> "$GITHUB_OUTPUT"
+          echo "speed=$(jq -cn --argjson a "$(parts laptop-speed "${SPEED:-1}")" --argjson b "$(parts phone-speed 1)" '$a + $b')" >> "$GITHUB_OUTPUT"
+          echo "unit=[$(seq -s, 1 "${UNIT:-3}")]" >> "$GITHUB_OUTPUT"
           [ "${FULLY:-false}" = true ] && echo "fully=--fully-parallel" >> "$GITHUB_OUTPUT" || echo "fully=" >> "$GITHUB_OUTPUT"
         env:
           BROWSER: ${{ inputs.browser_shards }}
@@ -140,12 +142,13 @@ jobs:
           retention-days: 30
 
   browser:
+    name: browser ${{ matrix.part.project }} ${{ matrix.part.shard }}/${{ matrix.part.of }}
     needs: plan
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.browser) }}
+        part: ${{ fromJSON(needs.plan.outputs.browser) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -155,23 +158,24 @@ jobs:
       - run: npm ci
       - name: Get Chromium (kept between runs)
         uses: ./.github/actions/chromium
-      - run: npx playwright test --project=laptop --project=phone --shard=${{ matrix.shard }}/${{ strategy.job-total }} ${{ needs.plan.outputs.fully }} ${{ inputs.browser_workers && format('--workers={0}', inputs.browser_workers) || '' }}
+      - run: npx playwright test --project=${{ matrix.part.project }} --shard=${{ matrix.part.shard }}/${{ matrix.part.of }} ${{ needs.plan.outputs.fully }} ${{ inputs.browser_workers && format('--workers={0}', inputs.browser_workers) || '' }}
         env:
           CI: 'true'
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces-${{ matrix.shard }}
+          name: playwright-traces-${{ matrix.part.project }}-${{ matrix.part.shard }}
           path: test-results/
           retention-days: 7
 
   speed:
+    name: speed ${{ matrix.part.project }} ${{ matrix.part.shard }}/${{ matrix.part.of }}
     needs: plan
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.speed) }}
+        part: ${{ fromJSON(needs.plan.outputs.speed) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -182,13 +186,13 @@ jobs:
       - name: Get Chromium (kept between runs)
         uses: ./.github/actions/chromium
       # Alone on this machine, one at a time (the projects' own setting), so nothing else runs beside them.
-      - run: npx playwright test --project=laptop-speed --project=phone-speed --no-deps --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - run: npx playwright test --project=${{ matrix.part.project }} --no-deps --shard=${{ matrix.part.shard }}/${{ matrix.part.of }} ${{ needs.plan.outputs.fully }}
         env:
           CI: 'true'
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces-speed-${{ matrix.shard }}
+          name: playwright-traces-${{ matrix.part.project }}-${{ matrix.part.shard }}
           path: test-results/
           retention-days: 7
 

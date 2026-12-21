@@ -9,7 +9,7 @@ import { loadPrototype, type Prototype } from './reference/prototype';
 import { numbers } from './reference/steps';
 import { compact, takeAway, trade } from './along';
 import type { Cut } from './reference/carpentry';
-import { bookcaseCut, dropCut, newShelfCut, shelfCut, shelfDropCut, stepCut } from './reference/wallcuts';
+import { bookcaseCut, dropCut, inTurn, shelfCut, shelfDropCut, stepCut } from './reference/wallcuts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the prototype is untyped JavaScript */
 type Any = any;
@@ -39,16 +39,6 @@ function lockstep(proto: Prototype, { steps, seed }: { steps: number; seed: numb
     said.add(out.say);
   }
   return said;
-}
-
-/** Changes made one after another on both sides; the sentences they gave. */
-function inTurn(proto: Prototype, cuts: ReadonlyArray<() => Cut>): string[] {
-  let seen: Seen = { room: furnishedFrom(proto), wish: null };
-  return cuts.map((cut, t) => {
-    const out = compareCut(proto, seen, { cut: cut(), t });
-    seen = out;
-    return out.say;
-  });
 }
 
 /** Every bookcase pressed along the wall one way and then the other: it stops at what it touches, goes past on the
@@ -108,14 +98,8 @@ describe('along the wall, compared with the prototype', { timeout: 300_000 }, ()
       expect(said).toContain('No free wall there, so it stayed.');
     }
   });
-  it('new wall shelves until the wall is full, then plinths, in both rooms', async () => {
-    for (const home of ['lib', 'crypt'] as const) {
-      const p = await loadPrototype(home);
-      plainWalls(p);
-      const said = inTurn(p, [...Array.from({ length: 40 }, () => () => newShelfCut(p, { plinth: false })), ...Array.from({ length: 6 }, () => () => newShelfCut(p, { plinth: true }))]);
-      expect(said).toContain('No free wall for another shelf. Move one, or add a bookcase.');
-    }
-  });
+  // New wall shelves until the wall is full, then plinths: along-shelves-library and along-shelves-crypt, each a file of
+  // its own so the GitHub checks can run them on different machines (they are the slowest tests; decision 173).
   it('a wall shelf dragged as high as it goes, all along the Crypt, with a poster hung near the ceiling', async () => {
     const p = await loadPrototype('crypt');
     plainWalls(p);

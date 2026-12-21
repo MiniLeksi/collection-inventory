@@ -4,9 +4,9 @@
 import { compact, dropBookcase, newBookcase, stepBookcase, takeAway, trade } from '../along';
 import { CEILING } from '../wall';
 import { moveShelf, newPlinth, newShelf, putAwayShelf, shelfHeight, shelfLength, shelfThickness } from '../shelves';
-import type { Cut } from './carpentry';
+import { compareCut, furnishedFrom, plainWalls, type Cut, type Seen } from './carpentry';
 import { pick } from './cuts';
-import type { Prototype } from './prototype';
+import { loadPrototype, type Prototype } from './prototype';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the prototype is untyped JavaScript */
 type Any = any;
@@ -147,4 +147,21 @@ export function shelfCut(proto: Prototype, R: (n: number) => number): Cut {
     },
   ];
   return kinds[R(kinds.length)]!();
+}
+
+/** Changes made one after another on both sides; the sentences they gave. */
+export function inTurn(proto: Prototype, cuts: ReadonlyArray<() => Cut>): string[] {
+  let seen: Seen = { room: furnishedFrom(proto), wish: null };
+  return cuts.map((cut, t) => {
+    const out = compareCut(proto, seen, { cut: cut(), t });
+    seen = out;
+    return out.say;
+  });
+}
+
+/** New wall shelves until the wall is full, then plinths, in one room; the sentences they gave. */
+export async function shelvesUntilFull(home: 'lib' | 'crypt'): Promise<string[]> {
+  const p = await loadPrototype(home);
+  plainWalls(p);
+  return inTurn(p, [...Array.from({ length: 40 }, () => () => newShelfCut(p, { plinth: false })), ...Array.from({ length: 6 }, () => () => newShelfCut(p, { plinth: true }))]);
 }
