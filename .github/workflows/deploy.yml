@@ -5,7 +5,7 @@
 # The checks run side by side on separate machines (decision 173), so a run takes about as long as its slowest
 # part instead of all parts one after another:
 #   checks    scan, types, lint, the build that is published
-#   unit      the unit tests in UNIT_SHARDS parts, each with coverage; `coverage` then adds them up and
+#   unit      the unit tests in parts (plan), each with coverage; `coverage` then adds them up and
 #             applies the coverage limits (vite.config.ts) to the whole
 #   browser   the browser tests in parts (matrix below); a part fails on its own, with its traces
 #   speed     the speed tests (tag @speed), alone on their own machine, as they need (decision 133)
@@ -23,6 +23,15 @@ on:
       browser_workers:
         description: 'Browsers at once on each machine (empty: Playwright decides)'
         default: ''
+      fully_parallel:
+        description: 'Split the browser tests test by test instead of file by file (true or false)'
+        default: 'false'
+      unit_shards:
+        description: 'How many parts the unit tests are split into'
+        default: '3'
+      speed_shards:
+        description: 'How many machines the speed tests are spread over (each runs its own one at a time)'
+        default: '1'
 
 permissions:
   contents: read
@@ -32,24 +41,28 @@ concurrency:
   group: pages-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'push' }}
   cancel-in-progress: true
 
-env:
-  UNIT_SHARDS: 3
-
 jobs:
-  # How many parts the browser tests are split into: 4 on a push, or what a manual run asks for.
+  # How many parts each kind of test is split into: the defaults below on a push, or what a manual run asks for.
   plan:
     runs-on: ubuntu-latest
     outputs:
-      shards: ${{ steps.split.outputs.shards }}
-      total: ${{ steps.split.outputs.total }}
+      browser: ${{ steps.split.outputs.browser }}
+      unit: ${{ steps.split.outputs.unit }}
+      speed: ${{ steps.split.outputs.speed }}
+      fully: ${{ steps.split.outputs.fully }}
     steps:
       - id: split
         run: |
-          n="${INPUT_SHARDS:-4}"
-          echo "total=$n" >> "$GITHUB_OUTPUT"
-          echo "shards=[$(seq -s, 1 "$n")]" >> "$GITHUB_OUTPUT"
+          list() { echo "[$(seq -s, 1 "$1")]"; }
+          echo "browser=$(list "${BROWSER:-4}")" >> "$GITHUB_OUTPUT"
+          echo "unit=$(list "${UNIT:-3}")" >> "$GITHUB_OUTPUT"
+          echo "speed=$(list "${SPEED:-1}")" >> "$GITHUB_OUTPUT"
+          [ "${FULLY:-false}" = true ] && echo "fully=--fully-parallel" >> "$GITHUB_OUTPUT" || echo "fully=" >> "$GITHUB_OUTPUT"
         env:
-          INPUT_SHARDS: ${{ inputs.browser_shards }}
+          BROWSER: ${{ inputs.browser_shards }}
+          UNIT: ${{ inputs.unit_shards }}
+          SPEED: ${{ inputs.speed_shards }}
+          FULLY: ${{ inputs.fully_parallel }}
 
   checks:
     runs-on: ubuntu-latest
@@ -77,11 +90,12 @@ jobs:
           path: dist
 
   unit:
+    needs: plan
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.plan.outputs.unit) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -90,7 +104,7 @@ jobs:
           cache: npm
       - run: npm ci
       # Each part writes its results and coverage to .vitest/blob; nothing is judged until they are added up.
-      - run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ env.UNIT_SHARDS }} --reporter=blob --reporter=dot
+      - run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=blob --reporter=dot
         env:
           COVERAGE_PART: 'true' # one part covers only some of the code: the limits are applied to the whole, below
       - uses: actions/upload-artifact@v7
@@ -131,7 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+        shard: ${{ fromJSON(needs.plan.outputs.browser) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -141,7 +155,7 @@ jobs:
       - run: npm ci
       - name: Get Chromium (kept between runs)
         uses: ./.github/actions/chromium
-      - run: npx playwright test --project=laptop --project=phone --shard=${{ matrix.shard }}/${{ needs.plan.outputs.total }} ${{ inputs.browser_workers && format('--workers={0}', inputs.browser_workers) || '' }}
+      - run: npx playwright test --project=laptop --project=phone --shard=${{ matrix.shard }}/${{ strategy.job-total }} ${{ needs.plan.outputs.fully }} ${{ inputs.browser_workers && format('--workers={0}', inputs.browser_workers) || '' }}
         env:
           CI: 'true'
       - uses: actions/upload-artifact@v7
@@ -152,7 +166,12 @@ jobs:
           retention-days: 7
 
   speed:
+    needs: plan
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.speed) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -163,13 +182,13 @@ jobs:
       - name: Get Chromium (kept between runs)
         uses: ./.github/actions/chromium
       # Alone on this machine, one at a time (the projects' own setting), so nothing else runs beside them.
-      - run: npx playwright test --project=laptop-speed --project=phone-speed --no-deps
+      - run: npx playwright test --project=laptop-speed --project=phone-speed --no-deps --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           CI: 'true'
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces-speed
+          name: playwright-traces-speed-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
 
