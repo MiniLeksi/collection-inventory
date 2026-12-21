@@ -17,6 +17,7 @@ import { homeFrom, unreadCount } from './saving';
 import { shelve } from './shelving';
 import { spineOf, type SeriesLook, type SpineLook } from './spines';
 import { rectOf, rootOf, type Layout } from './support';
+import { wheelOf } from './wheel';
 import type { Box, Look, Spot, Spots, Thing } from './things';
 import type { RoomName, Wall } from './wall';
 
@@ -188,7 +189,10 @@ function openedNow(items: readonly Item[], parts: readonly RoomPart[], name: Roo
   const known = parts.filter((p) => p.kind !== 'place' || byId.has(thingOf(p.id)));
   const home = homeFrom(known, { here: name, base: (id) => thingOfItem(byId.get(id)!) });
   const room = roomOf(shelf, home);
-  return { shelf, byId, home, room, arranged: arrangedHome(home, { ...room, waiting: newThings(shelf, home, room) }) };
+  const arranged = arrangedHome(home, { ...room, waiting: newThings(shelf, home, room) });
+  // The Choir's wheel, from the rooms as shown: a CD that stands in a room or waits in the box is not on it (spec CH1).
+  const wheel = wheelOf(items, { parts, home: arranged.shown });
+  return { shelf, byId, home, room, arranged: { ...arranged, basis: { ...arranged.basis, wheel }, shown: { ...arranged.shown, wheel } } };
 }
 
 type Opened = ReturnType<typeof openedNow>;

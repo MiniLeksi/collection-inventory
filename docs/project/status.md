@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-21, package P11a (the Choir's wheel; decisions 168 to 172, spec CH1 to CH10), built: **The Library / The Crypt / The Choir** on the rooms' top line. In the Choir the CDs you own stand on a wheel round a pole, two facing you; it turns with ← →, a scroll or a drag, and every one of 50 can be reached (Tab too). The one under the mouse grows; a click opens the case and takes it apart into back, disc, booklet and lid. **One place earlier / later** and **In the unpacking box** are saved, with Undo; **Unpack** lists the CDs in the box with **Put it on the wheel**. Next: P11b (the order as a list, own photos of the case and the disc, "I don't have it").
+
 2026-12-20, speed (decision 162), built, to be reviewed: letting go of a dragged book and adding a row with 2,000 books were too close to their 300 ms limit on GitHub (344 and 299 ms). Measured where the time went and made the app faster, without changing a limit, a test or what the owner sees: on this computer a drop now shows in about 125 ms (was about 190) and an added row in about 110 ms (was about 210). The room no longer reads all its parts again at each change (the database marks every write instead; database version 6), and the Library is worked out again with less repeated work.
 
 2026-12-21, package P10b (the Crypt's drawings; decision 167, spec CR9 and CR10), built: figures and Pops are drawn as themselves (their photo, or a drawn figure or Pop), and the Crypt has its rose window and tomb. Not done: poses (several pictures of one figure), cutting a figure out of its photo, hangings.

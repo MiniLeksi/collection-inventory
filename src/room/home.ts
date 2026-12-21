@@ -8,6 +8,14 @@ import { layoutFor, type Furnished } from './carpentry';
 export interface Home {
   here: Furnished;
   there: Furnished;
+  /** The Choir's wheel (package P11a), when the home was opened with the collection: room/wheel.ts. */
+  wheel?: Wheel;
+}
+
+/** The CDs on the Choir's wheel, in order, and every CD the owner has (only those may go on it). */
+export interface Wheel {
+  order: readonly string[];
+  cds: ReadonlySet<string>;
 }
 
 export interface Walked {
@@ -28,13 +36,13 @@ const withShared = (room: Furnished, shared: Shared): Furnished => {
 /** The room here after an action in it; the other room sees the same box and looks. */
 export function actedHere(home: Home, state: RoomState): Home {
   const { looks: _, ...there } = home.there.state;
-  return { here: { ...home.here, state }, there: { ...home.there, state: { ...there, ...sharedOf(state) } } };
+  return { ...home, here: { ...home.here, state }, there: { ...home.there, state: { ...there, ...sharedOf(state) } } };
 }
 
 /** Through the door: the other room is where the owner is now. The box and looks come along; nothing moves. */
 export function walk(home: Home): Home {
   const shared = sharedOf(home.here.state);
-  return { here: withShared(home.there, shared), there: withShared(home.here, shared) };
+  return { ...home, here: withShared(home.there, shared), there: withShared(home.here, shared) };
 }
 
 /**

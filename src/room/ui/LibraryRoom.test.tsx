@@ -47,10 +47,16 @@ describe('the Library on screen', () => {
     expect(screen.getByText('2 books on the shelves')).toBeInTheDocument();
   });
 
-  it('L6, W1: Tab goes from the Carpentry button to the bookcase’s plate, then from one book to the next, and Enter opens it', async () => {
+  it('L6, W1, CH1: Tab goes through the rooms, Unpack and Carpentry to the bookcase’s plate, then from one book to the next, and Enter opens it', async () => {
     const user = userEvent.setup();
     show(two);
     const first = await bookButton(/Berserk 1,/);
+    const rooms = within(screen.getByRole('navigation', { name: 'Rooms' }));
+    for (const name of ['The Library', 'The Crypt', 'The Choir']) {
+      await user.tab();
+      expect(rooms.getByRole('button', { name })).toHaveFocus();
+    }
+    expect(rooms.getByRole('button', { name: 'The Library' })).toHaveAttribute('aria-current', 'page');
     await user.tab();
     expect(screen.getByRole('button', { name: /^Unpack / })).toHaveFocus();
     await user.tab();
@@ -257,7 +263,7 @@ describe('the Library on screen', () => {
     const drawnCases = () => [...document.querySelectorAll<HTMLElement>('.room__case')].map((c) => c.style.left);
     expect(drawnCases()).not.toContain('6000px');
     expect(screen.getByRole('button', { name: 'Far away, bookcase. Change it' })).toBeInTheDocument(); // W1: its plate is a button all the same
-    for (const _ of ['Unpack', 'Carpentry', 'Oak', 'Berserk 2', 'Berserk 1', 'Far away', 'Berserk 3']) await user.tab();
+    for (const _ of ['The Library', 'The Crypt', 'The Choir', 'Unpack', 'Carpentry', 'Oak', 'Berserk 2', 'Berserk 1', 'Far away', 'Berserk 3']) await user.tab();
     expect(far).toHaveFocus();
     const room = screen.getByRole('region', { name: 'The Library' });
     room.scrollLeft = 6000;

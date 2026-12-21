@@ -38,7 +38,7 @@ The always-true checks over all actions together are package P4c ("the promises"
 | The order in the box, deleting with a question | P9: `unpacking.test.ts`, `session.box.test.ts`, `ui/BoxPanel.test.tsx`, `e2e/p9-box.spec.ts` |
 | "I don't have it" keeps the place | Kept places: `actions.reference.test.ts` (they never go in the box); the owned or wanted status is the item's own data |
 | Request 70: things stand in front of the wall and do not stop a poster | P13a (posters) |
-| The Choir and its box | The Choir package (CDs) |
+| The Choir and its box | P11a: `wheelTurn.test.ts` (the two in front, all 50 reachable, turning to one the short way), `choir.test.ts` (the order, one place on or back, off the wheel and back on, with undo), `ui/ChoirRoom.test.tsx`, `e2e/p11a-choir.spec.ts`. The order as a list, own photos and "I don't have it": P11b. Searching in the Choir: P12 |
 | At random | `rows.reference.test.ts`, `along.reference.test.ts`, `look.reference.test.ts` |
 
 ## unit-rooms.mjs

@@ -81,6 +81,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   // Straight to Settings when a code sign-in waits for its code: the iPhone may have restarted Shelf (B-007).
   const [view, setView] = useState<View>(() => (waitingForCode() ? { kind: 'settings' } : { kind: 'collection' }));
+  const [roomsSlot, setRoomsSlot] = useState<HTMLElement | null>(null);
   const [tab, setTab] = useState<Tab>('All');
   const [filters, setFilters] = useState<Filters>({});
   const [query, setQuery] = useState('');
@@ -457,6 +458,8 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
               </h2>
               {subline && <p className="muted page-sub">{subline}</p>}
             </div>
+            {/* The rooms bar of the Library, the Crypt and the Choir is drawn here, beside the title, where there is room (decision 169). */}
+            {view.kind === 'library' && <div ref={setRoomsSlot} className="main__rooms" />}
             <button className="button button--primary main__add" type="button" onClick={() => openAdd()}>
               <span aria-hidden="true">+</span>Add item
             </button>
@@ -509,7 +512,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
             <section className="content__list" aria-labelledby="list-title">
               {view.kind === 'collection' && collectionContent()}
               {view.kind === 'library' && load.kind === 'ready' && (
-                <LibraryRoom items={items} selectedId={selectedId} onOpen={openItem} onClose={() => setPanel({ kind: 'none' })} onItemsChanged={() => void refresh()} />
+                <LibraryRoom items={items} roomsSlot={roomsSlot} selectedId={selectedId} onOpen={openItem} onClose={() => setPanel({ kind: 'none' })} onItemsChanged={() => void refresh()} />
               )}
               {view.kind === 'library' && load.kind !== 'ready' && collectionContent()}
               {view.kind === 'series-list' && <SeriesList series={allSeries} onOpen={openSeries} />}

@@ -24,7 +24,7 @@ describe('the ids of room parts', () => {
     expect(seriesLookId('Jujutsu  Kaisen')).toBe(seriesLookId('jujutsu kaisen'));
   });
   it('knows its kinds, and no kind is an item’s or a template’s', () => {
-    expect(ROOM_KINDS).toEqual(['room', 'bookcase', 'wallShelf', 'place', 'look', 'decoration', 'hanging', 'box', 'series']);
+    expect(ROOM_KINDS).toEqual(['room', 'bookcase', 'wallShelf', 'place', 'look', 'decoration', 'hanging', 'box', 'series', 'wheel']);
     expect(isRoomKind('place')).toBe(true);
     expect(isRoomKind('template')).toBe(false);
     expect(isRoomKind(undefined)).toBe(false);

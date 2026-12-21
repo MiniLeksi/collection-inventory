@@ -23,7 +23,7 @@ interface Keys {
 }
 
 /** Ctrl Z and Ctrl Y on the whole page, except while typing in a field or carrying a book. */
-function useHistoryKeys(session: RoomSession, dragging: () => boolean) {
+export function useHistoryKeys(session: RoomSession, dragging: () => boolean) {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       const command = e.defaultPrevented || typing(e.target) || dragging() ? null : historyCommand(e);

@@ -5,6 +5,7 @@
 // the bookcases and wall shelves are changed in the Carpentry panel and with their keys (package P7a, LibraryWood.tsx),
 // and how one book looks in its own panel (package P8, BookLook.tsx). What waits in the unpacking box is shown in its
 // panel (package P9, BoxPanel.tsx and useBox.ts).
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
 import { crateOf } from '../aim';
@@ -20,6 +21,7 @@ import { BoxPanel } from './BoxPanel';
 import { BookButton, writtenOn } from './BookButton';
 import { SidePanel, useBookLook } from './BookLook';
 import { BookcaseArt } from './BookcaseArt';
+import { ChoirRoom } from './ChoirRoom';
 import { DragLayer } from './DragLayer';
 import type { DragStore } from './dragShow';
 import { bookcaseChosen, useCarpentry } from './LibraryWood';
@@ -31,6 +33,7 @@ import { useBookDrag } from './useBookDrag';
 import { useBox, type BoxDeps } from './useBox';
 import { useRoomKeys } from './useRoomKeys';
 import { useRoomSession } from './useRoomSession';
+import { RoomsNav, type Place } from './RoomsNav';
 import { Plate, ShelfButton } from './WoodButtons';
 import { inReadingOrder } from './woodOrder';
 import { withOwn } from '../ownItems';
@@ -129,6 +132,8 @@ export interface LibraryRoomProps {
   onClose: () => void;
   /** An item was deleted from the unpacking box, or brought back: the collection is to be read again. */
   onItemsChanged?: () => void;
+  /** Where the page keeps room for the rooms bar, beside its title; without it the bar is first on the room's top line. */
+  roomsSlot?: HTMLElement | null;
 }
 
 /** Something the room says that the session does not: the door's answer, a drag stopped. It holds until the next change. */
@@ -190,9 +195,10 @@ function Arrange({ session, thing, intoTheBox, carry, room, carpentry, look }: O
 }
 
 /** The line above the room: how many books, what the last change said, and Unpack, Carpentry, Undo and Redo (spec M5, W1, U2). */
-function TopLine({ session, open, carpentry, unpack, children }: Pick<ArrangeProps, 'session' | 'open' | 'carpentry'> & { unpack: ComponentProps<typeof HistoryBar>['unpack']; children: ReactNode }) {
+function TopLine({ session, open, carpentry, unpack, rooms, children }: Pick<ArrangeProps, 'session' | 'open' | 'carpentry'> & { unpack: ComponentProps<typeof HistoryBar>['unpack']; rooms: ReactNode; children: ReactNode }) {
   return (
     <div className="library__top">
+      {rooms}
       {/* What the door or a change says stands beside the count, so the room does not move and nothing drops below the fold. */}
       <p className="muted">{children}</p>
       <HistoryBar
@@ -260,11 +266,22 @@ function Beside({ box, library, drag, children }: { box: ReturnType<typeof useBo
 /** What the room says after a thing was carried through the door (spec CR5). */
 const CARRIED = 'It is in the unpacking box. Drag it to a place here.';
 
-/** The Library and the Crypt, and the door between them (spec CR1). Walking writes nothing; each room opens afresh. */
+/**
+ * The Library and the Crypt, and the door between them (spec CR1), and the Choir (spec CH1), each reached from the
+ * rooms on the top line. Walking writes nothing; each room opens afresh.
+ */
 export function LibraryRoom(props: LibraryRoomProps) {
-  const [walk, setWalk] = useState<{ room: RoomName; arrival: string }>({ room: 'lib', arrival: '' });
+  const [walk, setWalk] = useState<{ room: Place; arrival: string }>({ room: 'lib', arrival: '' });
   const through = (arrival = '') => setWalk({ room: walk.room === 'lib' ? 'crypt' : 'lib', arrival });
-  return <RoomScreen key={walk.room} room={walk.room} arrival={walk.arrival} onDoor={through} {...props} />;
+  const nav = <RoomsNav here={walk.room} onGo={(room) => setWalk({ room, arrival: '' })} />;
+  const { roomsSlot, ...rest } = props;
+  const rooms = roomsSlot ? null : nav;
+  return (
+    <>
+      {roomsSlot && createPortal(nav, roomsSlot)}
+      {walk.room === 'choir' ? <ChoirRoom items={props.items} rooms={rooms} /> : <RoomScreen key={walk.room} room={walk.room} arrival={walk.arrival} onDoor={through} rooms={rooms} {...rest} />}
+    </>
+  );
 }
 
 /** Says what a thing carried here was told once the room is open, and not again. */
@@ -277,7 +294,7 @@ function useArrival(arrival: string, { view, say }: { view: RoomView; say: (text
   }, [arrival, view, say]);
 }
 
-function RoomScreen({ room, arrival, onDoor, items: read, selectedId, onOpen, onClose, onItemsChanged }: LibraryRoomProps & { room: RoomName; arrival: string; onDoor: (arrival?: string) => void }) {
+function RoomScreen({ room, arrival, onDoor, rooms, items: read, selectedId, onOpen, onClose, onItemsChanged }: LibraryRoomProps & { room: RoomName; arrival: string; onDoor: (arrival?: string) => void; rooms: ReactNode }) {
   const { session, view } = useRoomSession(read, room);
   const items = useCollection(read, view, onItemsChanged);
   const ref = useRef<HTMLDivElement>(null);
@@ -299,7 +316,7 @@ function RoomScreen({ room, arrival, onDoor, items: read, selectedId, onOpen, on
       onPointerDown={pick}
       onKeyDown={(e) => (e.key === 'Escape' && selectedId ? onClose() : box.onKey(e) || look.onKey(e) || carpentry.onKey(e) || keys.onKey(e))}
     >
-      <TopLine session={session} open={open} carpentry={carpentry} unpack={{ waiting: library.boxed, open: box.open, toggle: () => box.toggle('bar') }}>
+      <TopLine session={session} open={open} carpentry={carpentry} rooms={rooms} unpack={{ waiting: library.boxed, open: box.open, toggle: () => box.toggle('bar') }}>
         {summary(library)}
         {said(view, note) && ' · '}
         <span role="status">{said(view, note)}</span>

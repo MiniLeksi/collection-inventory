@@ -452,3 +452,25 @@
   flex: 999 1 520px;
   min-width: 0;
 }
+
+/* The rooms, first on the top line. */
+.rooms {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.rooms__room {
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rooms__room[aria-current='page'] {
+  border-bottom-color: currentColor;
+  font-weight: 700;
+}

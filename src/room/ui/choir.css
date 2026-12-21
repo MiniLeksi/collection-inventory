@@ -1,0 +1,394 @@
+/* The Choir (package P11a; the prototype's Choir.dc.html and choir.js). The wheel's size comes from the stage:
+   --d is a case on the wheel, --h its height, --hub how far from the pole it starts, --D an open case, --cy the
+   middle of the wheel from the top. Each case is a button turned round the pole (its left edge). */
+
+/* No button bar for a chosen thing here, so the stage gets the room the Library keeps for it (room.css). */
+.library.choir {
+  --room-height: clamp(340px, calc(100vh / var(--zoom) - 250px), 900px);
+}
+
+.choir__stage {
+  position: relative;
+  flex: 1 1 600px;
+  min-width: 0;
+  height: var(--room-height);
+  overflow: clip;
+  border-radius: var(--radius-md, 12px);
+  background: radial-gradient(ellipse at 50% 40%, #2a2226 0%, #151114 55%, #0c0a0c 100%);
+  color: #e4dac6;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.choir__wheel {
+  position: absolute;
+  inset: 0;
+  perspective: 1500px;
+  perspective-origin: 50% 34%;
+  transition: opacity 0.35s;
+}
+
+.choir__stage--open .choir__wheel {
+  opacity: 0.16;
+}
+
+.choir__hub {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--cy) - var(--h) / 2);
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.choir__pole {
+  position: absolute;
+  left: -9px;
+  top: calc(var(--d) * -0.34);
+  width: 18px;
+  height: calc(var(--h) + var(--d) * 0.62);
+  background: linear-gradient(90deg, #211d22, #8a7758 32%, #4d4033 55%, #17131a);
+  border-radius: 9px 9px 3px 3px;
+}
+
+/* One case on its spoke. */
+.cd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--d);
+  height: var(--h);
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cd:focus-visible {
+  outline: none;
+}
+
+.cd:focus-visible .cd__case {
+  box-shadow: 0 0 0 3px #f0c987;
+}
+
+.cd__grow {
+  --out: 8%;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease;
+}
+
+/* Under the mouse, or reached by Tab: it grows, and the disc comes further out (request 61). */
+.cd:hover > .cd__grow,
+.cd:focus-visible > .cd__grow {
+  --out: 34%;
+  transform: scale(1.09);
+}
+
+.cd__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.cd__face--back {
+  transform: rotateY(180deg);
+}
+
+.cd__face > .cd__disc {
+  top: calc(var(--d) * 0.03);
+  left: calc(var(--d) * 0.16);
+  width: calc(var(--d) * 0.74);
+  height: calc(var(--d) * 0.74);
+  transform: translateX(var(--out));
+  transition: transform 0.35s ease;
+}
+
+.cd__face--back > .cd__disc {
+  left: auto;
+  right: calc(var(--d) * 0.16);
+  transform: translateX(calc(-1 * var(--out)));
+}
+
+.cd__case {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--d) * 0.9);
+  height: var(--h);
+  background: linear-gradient(90deg, #2b282e, #16141a 60%, #2b282e);
+  box-shadow: inset 0 0 0 1px rgb(214 208 224 / 0.28);
+}
+
+.cd__face--back > .cd__case {
+  left: auto;
+  right: 0;
+}
+
+.cd__cover {
+  position: absolute;
+  overflow: hidden;
+  top: 3px;
+  bottom: 3px;
+  left: calc(var(--d) * 0.1 - 3px);
+  width: var(--h);
+}
+
+.cd__shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.12) 40%, rgb(255 255 255 / 0.03) 52%, transparent 62%);
+}
+
+.cd__shade {
+  position: absolute;
+  inset: 0 -14% 0 0;
+  background: #08070a;
+  opacity: var(--dark);
+  pointer-events: none;
+}
+
+.cd__face--back > .cd__shade {
+  inset: 0 0 0 -14%;
+}
+
+/* The cover: the photo, or the name on the CD's colour. */
+.cd__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cd__plain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10%;
+  text-align: center;
+  color: #f3ead8;
+  overflow: hidden;
+}
+
+.cd__title {
+  font-family: Grenze, Georgia, serif;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.cd__by {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.cd__title::before,
+.cd__by::before {
+  content: attr(data-text);
+}
+
+/* The disc: round, with the hole and the clear ring over the picture. */
+.cd__disc {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.7);
+}
+
+.cd__disc .cd__plain {
+  padding: 22%;
+}
+
+.cd__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0b0a0c 0 7%, #9d98a3 7.5% 8.5%, rgb(214 210 222 / 0.6) 9% 15%, rgb(120 116 128 / 0.6) 15.5% 16%, transparent 16.5%);
+}
+
+/* The names of the two in front, once the wheel stands still. */
+.choir__caps {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--cy) + var(--h) * 0.5 + var(--d) * 0.14);
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--d) * 0.28);
+  pointer-events: none;
+}
+
+.choir__cap {
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--d) * 0.86);
+  margin: 0;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  text-align: center;
+  background: rgb(15 13 16 / 0.78);
+}
+
+.choir__cap b {
+  font-family: Grenze, Georgia, serif;
+  font-weight: 400;
+  font-size: 1.2rem;
+  line-height: 1.05;
+}
+
+/* An open case. */
+.choir__open {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.parts {
+  position: absolute;
+  inset: 0;
+  perspective: 1500px;
+  perspective-origin: 50% 40%;
+}
+
+.parts__in {
+  position: absolute;
+  left: calc(50% - var(--D) * 0.45);
+  top: calc(var(--cy) - var(--D) / 2);
+  width: var(--D);
+  height: var(--D);
+  transform-style: preserve-3d;
+  transform: rotateX(-8deg) rotateY(30deg);
+}
+
+.part {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.8s cubic-bezier(0.3, 0.8, 0.3, 1);
+  transform: translateZ(calc(var(--k) * 5px));
+}
+
+.parts--apart .part {
+  transform: translateX(calc(var(--k) * var(--D) * 0.86)) translateZ(calc(var(--k) * var(--D) * 0.2));
+}
+
+.part__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #171316;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.6);
+}
+
+.part--back .part__frame {
+  inset: 0 0 0 -11%;
+  background: #1a181d;
+  box-shadow: inset 0 0 0 2px #4b464e;
+}
+
+.part--back .cd__photo,
+.part--back .cd__plain {
+  opacity: 0.3;
+}
+
+.part__hub {
+  position: absolute;
+  left: 43%;
+  top: 43%;
+  width: 14%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0b0a0c 0 30%, #5a545d 34% 60%, #2a262d 64%);
+}
+
+.part--disc .cd__disc {
+  inset: 3%;
+}
+
+.part__lid {
+  position: absolute;
+  inset: 0 0 0 -11%;
+  background: linear-gradient(115deg, rgb(200 210 226 / 0.07) 30%, rgb(230 236 246 / 0.24) 42%, rgb(200 210 226 / 0.06) 56%);
+  box-shadow: inset 0 0 0 2px rgb(206 212 226 / 0.55);
+}
+
+.part__tag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 10px);
+  text-align: center;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.parts--apart .part__tag {
+  opacity: 1;
+}
+
+.choir__card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.choir__name {
+  margin: 0;
+  padding: 4px 12px;
+  background: rgb(15 13 16 / 0.78);
+}
+
+.choir__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* The unpacking box beside the wheel (a .wood panel, as in the Library): the CDs waiting in it. */
+.choir__boxTitle {
+  margin: 0 0 var(--sp-2);
+  font-size: 1.1rem;
+}
+
+.choir__waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choir__waiting li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choir__wheel,
+  .cd__grow,
+  .cd__face > .cd__disc,
+  .part,
+  .part__tag {
+    transition: none;
+  }
+}

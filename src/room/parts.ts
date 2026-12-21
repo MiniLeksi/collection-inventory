@@ -8,7 +8,7 @@
  * The kinds of part. Each is its own `entity` in the change log (ADR 0008), so an older app keeps their changes and
  * passes them on without ever showing them, and a later kind (a newer app's) is kept the same way by this one.
  */
-export const ROOM_KINDS = ['room', 'bookcase', 'wallShelf', 'place', 'look', 'decoration', 'hanging', 'box', 'series'] as const;
+export const ROOM_KINDS = ['room', 'bookcase', 'wallShelf', 'place', 'look', 'decoration', 'hanging', 'box', 'series', 'wheel'] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
 
 export const isRoomKind = (kind: unknown): kind is RoomKind => (ROOM_KINDS as readonly unknown[]).includes(kind);
@@ -72,6 +72,7 @@ export interface Placement {
  *  hanging     shape (poster, sticker, cobweb), picture (a photo hash, for own pictures), at, size, on (what it is stuck to).
  *  box         (id box) order: the thing ids in the unpacking box, in the owner's order.
  *  series      (id series:<name>) roman: numbers in Roman numerals.
+ *  wheel       (id wheel) order: the CDs on the Choir's wheel, in the owner's order (package P11a).
  */
 
 /** Detail names a part may never have: an item's two required details (ADR 0008), and the names the log uses itself. */
@@ -86,6 +87,9 @@ export const thingOf = (partId: string) => partId.slice(partId.indexOf(':') + 1)
 /** Fixed ids, so two devices that start the same room make the same part instead of two. */
 export const roomSettingsId = (room: RoomName) => `room:${room}`;
 export const BOX_ID = 'box';
+
+/** The id of the Choir's wheel: one part, as the box is one. */
+export const WHEEL_ID = 'wheel';
 export const seriesLookId = (series: string) => `series:${series.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 
 /** What one part needs saved: details set to a new value, null for a detail taken away, `_deleted` for a part gone or back. */

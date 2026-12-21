@@ -36,7 +36,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Sync status | The line under the app name: Synced, Syncing, Offline (changes are saved and will sync), or Sync problem |
 | Sync | Bringing the laptop's and the phone's copies of the collection in step, merging changes made on either one |
 | Room | Prototype only: a place of its own for part of the collection. You arrange the Library (books) and the Crypt (figures and Funko Pops) by hand, the Choir holds the CDs, and Summoning is for searching |
-| Choir | Prototype only: the room for CDs. The cases stand on a wheel you turn; a click takes one apart |
+| Choir | The room for CDs (in the app since P11a). The cases stand on a wheel you turn; a click takes one apart |
 | Compact | The button that closes the empty stretches along the wall: everything slides left, keeps its order, and keeps 60 apart. Nothing closes a gap by itself (P4b, in `src/room/along.ts`) |
 | Wall shelf | A board on the wall, not part of a bookcase. It may go anywhere it covers nothing |
 | Plinth | A stone stand on the floor for one big piece. It moves only along the wall |
