@@ -149,6 +149,16 @@ export function towerOf(L: Layout, spots: Spots, id: string): string[] {
   return out;
 }
 
+/**
+ * A thing and everything that goes with it when it is taken away: all that stands on it, and on those (B-034: two may
+ * stand side by side on one flat book; `towerOf` follows the first only). Things lying across books are left out.
+ */
+export function loadOf(L: Layout, spots: Spots, id: string): string[] {
+  const out = [id];
+  for (let i = 0; i < out.length && out.length < MAX_PILE; i++) out.push(...onTop(spots, out[i]!).filter((k) => !isBridge(L, spots, k)));
+  return out;
+}
+
 const bridgeCache = new WeakMap<Spots, string[]>();
 /** Every thing lying across the tops of books. */
 export function bridges(L: Layout, spots: Spots): string[] {

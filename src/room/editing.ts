@@ -105,10 +105,17 @@ const withPush = (home: Home, push: string): Home => (push ? actedHere(home, { .
  * An action on the home as shown. What is written: the shown home (the first arrangement, things that cannot stand
  * moved to the box) and the action, as edits over the stored parts. Undo gets only the action.
  */
-export function planAction(saved: Saved, { arrange, act, push, mark }: { arrange: Arrange; act: Act; push: string; mark: string }): Plan<Said> {
+export function planAction(saved: Saved, { arrange, act, push, mark, given }: { arrange: Arrange; act: Act; push: string; mark: string; given: Set<string> }): Plan<Said> {
   const { basis, shown } = arrange(saved.parts);
   const taken = saved.parts.map((p) => p.id);
-  const done = act(withPush(shown, push), (start, neighbours = []) => newId(shown, `${start}${mark}-`, [...taken, ...neighbours]), saved.parts);
+  // A name once given is not given again, even after undo took its part away: what another device did to the old one
+  // would come with it (B-035).
+  const name = (start: string, neighbours: readonly string[] = []) => {
+    const id = newId(shown, `${start}${mark}-`, [...taken, ...given, ...neighbours]);
+    given.add(id);
+    return id;
+  };
+  const done = act(withPush(shown, push), name, saved.parts);
   if (done.home.here.wall.room !== shown.here.wall.room) throw new Error('A room change must stay in the room it was made in');
   const result: Said = { say: done.say, changed: done.changed, push: done.home.here.state.push ?? '', ...extraOf(done) };
   if (!done.changed) return { result };

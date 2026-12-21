@@ -238,6 +238,25 @@ async function checkRuns(start: Start, { doers, others, app = false }: { doers: 
 }
 
 describe('M2–M7 the room on screen, after every step', { timeout: 600_000 }, () => {
+  // B-035, found by a random run (seed 1892199239): the bookcase added after an undone one took the undone one's name,
+  // and with it the change the other laptop had made to that one meanwhile.
+  it('B-035: a bookcase added after an undone one never takes its name, so nothing done to the old one comes with it', async () => {
+    const start = await prototypeLibrary();
+    const db = new CollectionDb(`session-promises-${crypto.randomUUID()}`);
+    try {
+      await saveRooms(db, [], start.parts);
+      for (const item of start.items) await addItem(db, item);
+      const items = { rows: await db.items.toArray(), changes: 0 };
+      const r: Run = { db, arrange: start.arrange, base: start.base, session: new RoomSession(roomStore(db), start.arrange), other: start.parts, theirs: new Map(), items, untold: false };
+      await r.session.open();
+      const n = [0, 0, 0, 0, 0, 0, 0, 0];
+      const theirBoard = { kind: 'board', n: [699, 0, 0, 0, 0, 0, 0, 0] };
+      const steps = [{ t: 'app', move: { kind: 'addCase', n } }, { t: 'sync' }, { t: 'undo' }, { t: 'other', move: theirBoard }, { t: 'app', move: { kind: 'addCase', n } }] as Command[];
+      for (const c of steps) await step(r, c);
+    } finally {
+      await db.delete();
+    }
+  });
   it('the owner alone in the approved Library: things and carpentry, undo, redo, reopening; every promise, and undo all the way gives the start', async () => {
     await checkRuns(await prototypeLibrary(), { doers: Object.keys(ALL), others: false });
   });

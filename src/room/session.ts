@@ -43,6 +43,8 @@ export class RoomSession {
   private push = '';
   private own: OwnItems | undefined;
   private readonly listeners = new Set<() => void>();
+  /** The names of new parts handed out since this session began. */
+  private readonly given = new Set<string>();
 
   constructor(
     private readonly store: RoomStore,
@@ -87,7 +89,7 @@ export class RoomSession {
    * `items` are the items it may delete.
    */
   act(act: Act, { items }: { items?: readonly string[] } = {}): Promise<Said> {
-    return this.change((saved) => planAction(saved, { arrange: this.arranged, act, push: this.push, mark: this.mark }), items);
+    return this.change((saved) => planAction(saved, { arrange: this.arranged, act, push: this.push, mark: this.mark, given: this.given }), items);
   }
 
   /** Takes back the last change, unless another device changed it since (then it says so). */

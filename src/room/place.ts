@@ -3,7 +3,7 @@
 // try was refused (`why`), which thing lying across books stopped it (`lid`), and what was carried along when one
 // thing was taken with its pile (`up`). Spots are never changed in place: every success is a new Spots.
 import type { Board } from './bookcase';
-import { bridges, gapsOn, isBridge, isStable, leansOn, onTop, pileExtent, postsUnder, rectOf, rootOf, rowOn, surfaceOf, towerOf, type Layout } from './support';
+import { bridges, gapsOn, isBridge, isStable, loadOf, leansOn, onTop, pileExtent, postsUnder, rectOf, rootOf, rowOn, surfaceOf, towerOf, type Layout } from './support';
 import { carries, overlaps, posed, sizeOf, type Box, type Spot, type Spots } from './things';
 
 /** How a thing should stand when it is placed. */
@@ -116,7 +116,7 @@ export class Placer {
     this.up = {};
     const rest: Record<string, Spot> = { ...spots };
     if (ids.length === 1) {
-      const pile = spots[ids[0]!] ? towerOf(this.L, spots, ids[0]!) : [];
+      const pile = spots[ids[0]!] ? loadOf(this.L, spots, ids[0]!) : [];
       for (const k of pile) delete rest[k];
       for (const k of pile.slice(1)) this.up[k] = spots[k]!;
       return this.lift(spots, rest);

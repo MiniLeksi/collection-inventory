@@ -63,6 +63,13 @@ describe('R1–R10 the promises, after every action', { timeout: 900_000 }, () =
     const { p_gojo: _gone, p_yogo: _top, ...spots } = home.here.state.spots;
     expect(brokenPromises({ ...home, here: { ...home.here, state: { ...home.here.state, spots } } }, crypt.owned)).toContain('crypt: p_suku leans on nothing');
   });
+  // B-034, found by a random run (seed 7501296): two things stood side by side on one flat CD; taking that CD away
+  // carried only the first, and the other was left resting on nothing, so the next look at the room crashed.
+  it('B-034: a thing with two things on it takes both along', () => {
+    const z = [0, 0, 0, 0, 0, 0, 0, 0] as const;
+    const home = replayed(crypt, [['walk', ...z], ['drop', 472, 1138, 0, 0, 0, 0, 0, 0], ['toBoard', 0, 0, 0, 0, 0, 0, 2298, 0]]);
+    expect(brokenPromises(home, crypt.owned)).toEqual([]);
+  });
   it('in the Library: everything done to things, and walking and carrying', async () => {
     await checkRuns(lib, { kinds: THINGS, numRuns: RUNS, longest: LONGEST });
   });

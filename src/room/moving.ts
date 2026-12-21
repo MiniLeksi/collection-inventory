@@ -6,7 +6,7 @@ import { aimAt, crateOf, pickUp } from './aim';
 import { layoutFor } from './carpentry';
 import type { Done } from './editing';
 import { actedHere, type Home } from './home';
-import { towerOf, type Layout } from './support';
+import { loadOf, type Layout } from './support';
 import type { Spot } from './things';
 
 /** Said when the thing acted on is no longer on the shelves (another device moved it a moment ago). */
@@ -53,7 +53,7 @@ export function boxQuestion(home: Home, { id, name }: { id: string; name: string
   const { spots } = home.here.state;
   if (!spots[id]) return null;
   const L = layoutFor(home.here);
-  const tower = towerOf(L, spots, id);
+  const tower = loadOf(L, spots, id);
   const owned = (k: string) => L.thing(k).shape !== 'decoration' && !L.thing(k).placeOnly;
   if (!tower.some(owned)) return null;
   return `Put ${name} in the unpacking box?${tower.length > 1 ? ' What lies on top goes along.' : ''}`;
