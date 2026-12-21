@@ -13,6 +13,40 @@ Written at the final whole-app check on 2026-12-15 (step 4 of the workflow). It 
 
 **Done on 2026-12-15:** Dropbox connected on the PC (Brave) and the iPhone Home Screen app; items and edits sync both ways (bugs B-005 to B-007 fixed on the way). No device-limit message from Dropbox.
 
+## Your test script (P14, 2026-12-21)
+
+Everything below is already checked by the automatic tests. These steps are the ones only you can do: on your own devices, with your own eyes and ears. Tick each one and tell me what went wrong, in your own words; a photo of the screen helps. First get the new version once on each device ([install.md](../how-to/install.md), "Getting a new version").
+
+### On Windows (Brave)
+
+1. Open Nevermore from its icon (not from a browser tab). It opens in its own window.
+2. **Add** a manga you own, with a photo from the computer. It shows in the list with your photo.
+3. Start adding the same manga again, same volume. A warning says you may already have it. Close the form without saving.
+4. **Search** for it with a typo (for example "chainsw"). It is found.
+5. Open it, **Delete** it, then press **Undo** within 10 seconds. It is back.
+6. **Settings → Looks**: try two themes and a font. Text stays easy to read; the choice is kept after closing and opening the app.
+7. **Settings → Your data → Export**. A ZIP file is saved. Keep it.
+8. **Settings → Try the new rooms**, then open **The Library**. Your books stand on the shelves.
+9. Drag one book to another shelf; press **Undo**, then **Redo**. Close the app and open it again: the book is where you left it.
+10. **Carpentry**: add a shelf, then take it away. **Decorate**: hang a poster, then **Hang a picture of yours** with a photo from the computer.
+11. **Make a sticker from a picture** with a photo of a figure. The background is cut away well enough to use.
+12. Listen with **Effects** on (Settings → Looks): the sounds are silly but not annoying. **Calm the room** stops the bats and the sounds.
+13. **The Crypt**: your figures and Pops stand there. **The Choir**: the CD wheel turns with the arrow keys and opens a case on a click.
+14. **The Summoning**: type a series name. Everything of it appears, with what you are missing.
+15. Turn the Wi-Fi off, close the app and open it again. Everything above still opens and works; sync says Offline. Turn the Wi-Fi back on: sync says Synced.
+
+### On the iPhone (the Home Screen app)
+
+1. Open Nevermore from the Home Screen. It opens on **Search**.
+2. Search for something you added on the laptop (after the laptop has synced). It is there, with its photo.
+3. Search for something on your wishlist, and for something you have never added. The answer is clear: "You don't have it" for the first, nothing found for the second.
+4. Open the pages (Manga, CDs, Figures, Funko Pops, Books, Wishlist, Series). Each one scrolls smoothly; every button is easy to tap.
+5. **Settings**: choose a template, and make your own from one. The phone changes its look.
+6. Turn on Airplane Mode, close the app fully (swipe it away), and open it again. Search still answers. This is the shop test: the whole point of the phone.
+7. Turn Airplane Mode off. Within a minute, sync says Synced.
+
+When something on the list fails, it goes into [bugs.md](bugs.md) with a test, as every bug does.
+
 ## Waiting for the owner (cannot be checked from here)
 
 These need your devices or your ears. The steps for each are in [how-to/install.md](../how-to/install.md).
@@ -21,7 +55,6 @@ These need your devices or your ears. The steps for each are in [how-to/install.
 |---|---|
 | Get the new version once on each device (install.md, "Getting a new version"), then install on Windows (Brave) and iPhone (Home Screen), and open it offline | The whole point of the phone is checking in a shop without signal |
 | Backup into Google Drive (laptop) | In Brave it is Export by hand (Brave blocks folder saving); in Edge it is weekly and automatic |
-| Export backup → Drive (iPhone) | The share sheet is the iPhone's own screen |
 | Listen to the sounds (Settings → Looks, Effects on) | "Silly but not annoying" can only be judged by ear |
 
 ## Code over the size limits (found by the new lint, 2026-12-17, decision 114)
@@ -71,6 +104,8 @@ In the design but not built: the keys `/` (go to search) and `N` (add an item). 
 - **Find a picture on a CD can be slow when the music service is busy** (8 seconds seen, after one retry). It still works and says "Looking for pictures…" meanwhile. Only the first 4 albums' pictures are asked (decision 115).
 
 ## Rough edges (known, small)
+
+- **No guard around a broken item** (P14, [the "try to break it" pass](adversarial-pass.md)). Since B-039 a damaged file can no longer bring in a broken item, but if one were stored, the app would stay blank instead of showing everything else. A guard that shows the rest of the app around it (an "error boundary") is not built.
 
 - **Typed on both devices before the first sync:** an item entered on the laptop and on the iPhone before they are connected shows twice. Delete the extra once (decision 62).
 - **Renaming a series** means editing each item in it (ADR 0007).

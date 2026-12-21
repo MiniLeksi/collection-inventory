@@ -38,14 +38,14 @@ const place = (thing: string, x: number, on?: string): RoomPart => ({ id: placeI
 const byId = (parts: readonly RoomPart[]) => [...parts].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 describe('the rooms reach the other device', () => {
-  it('a new laptop gets the same rooms', async () => {
+  it('RD2: a new laptop gets the same rooms', async () => {
     const rooms = [bookcase, place('b1', 10), { id: lookId('b1'), kind: 'look', width: 32, colour: '#5b1f22' } as RoomPart];
     await saveRooms(laptop, [], rooms);
     await syncBoth();
     expect(byId(await loadRoom(other))).toEqual(byId(rooms));
   });
 
-  it('the same book moved on both: the later move wins whole, on both devices, never a mix', async () => {
+  it('RD3: the same book moved on both: the later move wins whole, on both devices, never a mix', async () => {
     vi.useFakeTimers({ toFake: ['Date'] }); // moves in the same millisecond have no later one (B-016)
     vi.setSystemTime(Date.UTC(2026, 11, 18, 10, 0));
     await saveRooms(laptop, [], [bookcase, place('b1', 10)]);
@@ -58,7 +58,7 @@ describe('the rooms reach the other device', () => {
     for (const db of [laptop, other]) expect(await loadRoom(db)).toContainEqual(place('b1', 40, 'floor'));
   });
 
-  it('a move on one and a new colour on the other are both kept', async () => {
+  it('RD3: a move on one and a new colour on the other are both kept', async () => {
     const look = { id: lookId('b1'), kind: 'look', width: 30 } as RoomPart;
     await saveRooms(laptop, [], [place('b1', 10), look]);
     await syncBoth();
@@ -68,7 +68,7 @@ describe('the rooms reach the other device', () => {
     for (const db of [laptop, other]) expect(byId(await loadRoom(db))).toEqual(byId([place('b1', 90), { ...look, colour: '#33462f' }]));
   });
 
-  it('a new width saved from a screen that has not shown a just-arrived colour of the same book yet keeps that colour', async () => {
+  it('RD3: a new width saved from a screen that has not shown a just-arrived colour of the same book yet keeps that colour', async () => {
     const look = { id: lookId('b1'), kind: 'look', width: 30 } as RoomPart;
     await saveRooms(laptop, [], [place('b1', 10), look]);
     await syncBoth();
@@ -78,7 +78,7 @@ describe('the rooms reach the other device', () => {
     expect(byId(await loadRoom(laptop))).toEqual(byId([place('b1', 10), { ...look, width: 44, colour: '#33462f' }]));
   });
 
-  it('a bookcase removed on one device is removed on the other', async () => {
+  it('RD4: a bookcase removed on one device is removed on the other', async () => {
     await saveRooms(laptop, [], [bookcase]);
     await syncBoth();
     await saveRooms(other, [bookcase], []);
@@ -103,7 +103,7 @@ describe('the rooms reach the other device', () => {
   });
 });
 
-describe('old and newer change files', () => {
+describe('RD6 old and newer change files', () => {
   it('a change file from before the rooms (items only, no kind) still reads exactly as before', async () => {
     const old: Change[] = Object.entries({ type: 'Book', names: ['Dune'], creator: 'Frank Herbert', status: 'Owned', createdAt: '2026-12-01T09:00:00.000Z', updatedAt: '2026-12-01T09:00:00.000Z' }).map(
       ([field, value], i) => ({ id: `old-${i}`, itemId: 'b1', field, value, stamp: `${String(1).padStart(15, '0')}:00000:OLD`, deviceId: 'OLD', seq: i + 1 }),

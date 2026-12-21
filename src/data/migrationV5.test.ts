@@ -28,7 +28,7 @@ function version4() {
 const changesOf = (itemId: string, fields: Record<string, unknown>, { from, entity }: { from: number; entity?: string }) =>
   Object.entries(fields).map(([field, value], i) => ({ id: `${itemId}-${field}`, itemId, ...(entity ? { entity } : {}), field, value, stamp: stamp(from), deviceId: 'OTHER', seq: from * 100 + i }));
 
-it('keeps the items, templates, changes and photos of version 4, and builds room parts that had already arrived', async () => {
+it('RD5: keeps the items, templates, changes and photos of version 4, and builds room parts that had already arrived', async () => {
   const v4 = version4();
   const book = { id: 'b1', type: 'Book', names: ['Dune'], creator: 'Frank Herbert', status: 'Owned', createdAt: '2026-12-15T09:00:00.000Z', updatedAt: '2026-12-15T09:00:00.000Z' };
   const template = { id: 't1', name: 'Night', bg: '#102030', ink: '#f0f0f0', accent: '#c0a060', have: '#d0d0d0', miss: '#e0a0a0', body: 'atkinson', heading: 'cinzel', dim: 70, createdAt: '2026-12-17T10:00:00.000Z' };

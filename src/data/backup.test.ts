@@ -77,6 +77,13 @@ describe('backup files (F17)', () => {
     await expect(readBackup(new Blob([future]))).rejects.toThrow('newer version of Nevermore');
   });
 
+  it('B-040: a backup whose list of photos is damaged still imports its items, without those photos', async () => {
+    for (const photos of ['abc', [null, 4, { file: 5 }, { hash: 'h' }], { a: 1 }]) {
+      const file = zipSync({ 'data.json': strToU8(JSON.stringify({ format: 'shelf-backup', version: 1, items: [], changes: [], photos })) });
+      await expect(readBackup(new Blob([file]))).resolves.toMatchObject({ photos: [] });
+    }
+  });
+
   it('skips a photo whose bytes were damaged', async () => {
     const cover = await savePhoto(laptop, { type: 'image/jpeg', data: bytes(1, 2, 3) });
     await addItem(laptop, item({ names: ['X'], photos: [cover] }, 'x'));
@@ -123,7 +130,7 @@ describe('T8: a backup keeps the own templates and their pictures', () => {
 });
 
 
-describe('P4a: a backup keeps the rooms (ADR 0009)', () => {
+describe('RD7, P4a: a backup keeps the rooms (ADR 0009)', () => {
   const bookcase: RoomPart = { id: 'c0', kind: 'bookcase', room: 'lib', x: 0, name: 'By the window', width: 700, rows: [{ id: 's1', height: 152, thickness: 14 }], dividers: [] };
   const byId = (parts: readonly RoomPart[]) => [...parts].sort((a, b) => (a.id < b.id ? -1 : 1));
 
@@ -153,7 +160,7 @@ describe('P4a: a backup keeps the rooms (ADR 0009)', () => {
     expect(data.counts).toMatchObject({ items: 0, rooms: 1 });
   });
 
-  it('a backup made before the rooms (a saved file from the live app) still imports, with no rooms', async () => {
+  it('RD6: a backup made before the rooms (a saved file from the live app) still imports, with no rooms', async () => {
     const old = readFileSync('src/data/fixtures/backup-before-rooms.zip');
     const result = await importBackup(fresh, await readBackup(new Blob([old])));
     expect(result).toEqual({ items: 2, photos: 1 });

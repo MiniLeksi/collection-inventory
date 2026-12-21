@@ -43,6 +43,18 @@ describe('syncOnce', () => {
     expect(await titles(laptop)).toEqual(['Chainsaw Man, vol. 1']);
   });
 
+  it('B-041: a damaged change file in the sync folder neither stops the sync nor spoils the items; its sound changes still count', async () => {
+    await addItem(phone, manga('Chainsaw Man', '1', 'c1'));
+    await syncOnce(phone, remote);
+    const [path] = remote.paths();
+    const sound = JSON.parse(await remote.read(path!)) as unknown[];
+    await remote.write(path!, JSON.stringify([null, 4, 'x', { id: 'c9' }, { ...(sound[0] as object), stamp: 7 }, ...sound]));
+    await remote.write('changes/other-device/0000000001-0000000001.json', 'not json{');
+    await remote.write('changes/third-device/0000000001-0000000001.json', '{"a":1}');
+    await expect(syncOnce(laptop, remote)).resolves.toBeDefined();
+    expect(await titles(laptop)).toEqual(['Chainsaw Man, vol. 1']);
+  });
+
   it('merges items added on both devices while offline', async () => {
     await addItem(laptop, manga('Jujutsu Kaisen', '1', 'j1'));
     await addItem(phone, manga('Chainsaw Man', '1', 'c1'));

@@ -112,7 +112,7 @@ export function ArrangeBar({ chosen, onStep, onBox, onGap, look, carry, room }: 
             )}
           </>
         ) : (
-          <span className="muted">Choose a book to move it: press it, or Tab to it.</span>
+          <span className="muted">{`Choose ${room === 'Crypt' ? 'a figure or a Pop' : 'a book'} to move it: press it, or Tab to it.`}</span>
         )}
       </div>
       <RoomForButtons />

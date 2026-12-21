@@ -32,3 +32,18 @@ export const isItemChange = (change: Change) => change.entity === undefined;
 
 /** The marker field for deletes. Setting it back to false (a newer change) restores the item: the future Undo. */
 export const DELETED = '_deleted';
+
+/** True for something read from a file that has the shape of a change; anything else in a damaged file is passed over. */
+export function isChange(c: unknown): c is Change {
+  const x = c as Change;
+  return (
+    typeof x === 'object' &&
+    x !== null &&
+    typeof x.id === 'string' &&
+    typeof x.itemId === 'string' &&
+    typeof x.field === 'string' &&
+    typeof x.stamp === 'string' &&
+    typeof x.deviceId === 'string' &&
+    typeof x.seq === 'number'
+  );
+}

@@ -8,7 +8,7 @@ import { strFromU8, strToU8, unzipSync, Zip, ZipDeflate, ZipPassThrough } from '
 import type { Item } from '../domain/item';
 import type { Template } from '../domain/template';
 import { picturesOf, type RoomPart } from '../room/parts';
-import type { Change } from '../sync/change';
+import { isChange, type Change } from '../sync/change';
 import { mergeChanges } from '../sync/sync';
 import type { CollectionDb } from './db';
 import { hashBytes } from './photos';
@@ -103,20 +103,6 @@ export async function buildBackup(db: CollectionDb, now: Date = new Date()): Pro
   return new Blob(chunks as BlobPart[], { type: 'application/zip' });
 }
 
-function isChange(c: unknown): c is Change {
-  const x = c as Change;
-  return (
-    typeof x === 'object' &&
-    x !== null &&
-    typeof x.id === 'string' &&
-    typeof x.itemId === 'string' &&
-    typeof x.field === 'string' &&
-    typeof x.stamp === 'string' &&
-    typeof x.deviceId === 'string' &&
-    typeof x.seq === 'number'
-  );
-}
-
 async function bytesOf(file: Blob): Promise<Uint8Array> {
   if (typeof file.arrayBuffer === 'function') return new Uint8Array(await file.arrayBuffer());
   return new Uint8Array(
@@ -154,9 +140,11 @@ export async function readBackup(file: Blob): Promise<Backup> {
     exportedAt: String(data.exportedAt ?? ''),
     items: data.items,
     changes: data.changes.filter(isChange),
-    photos: (data.photos ?? []).flatMap((p) => {
-      const bytes = files[p.file];
-      return bytes ? [{ hash: p.hash, type: p.type, data: bytes }] : [];
+    // A damaged list of photos loses only those photos, as a damaged photo does (B-040).
+    photos: (Array.isArray(data.photos) ? data.photos : []).flatMap((p) => {
+      if (typeof p !== 'object' || p === null || typeof p.file !== 'string' || typeof p.hash !== 'string') return [];
+      const bytes = Object.hasOwn(files, p.file) ? files[p.file] : undefined;
+      return bytes ? [{ hash: p.hash, type: String(p.type ?? ''), data: bytes }] : [];
     }),
   };
 }

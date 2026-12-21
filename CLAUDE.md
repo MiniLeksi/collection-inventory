@@ -26,6 +26,7 @@ Collection Inventory: an app to track the manga, CDs, figures, Funko Pops and bo
 | How to build a feature or fix a bug | [docs/how-to/build-a-feature.md](docs/how-to/build-a-feature.md) |
 | App icon, banners, brand colours (approved pictures live here, not in a cache) | [docs/reference/brand/README.md](docs/reference/brand/README.md) |
 | Bugs found, causes, fixes and their regression tests | [docs/project/bugs.md](docs/project/bugs.md) |
+| What was tried to break the app (P14) and what it found | [docs/project/adversarial-pass.md](docs/project/adversarial-pass.md) |
 | How the owner installs the app (Windows, iPhone) and checks offline | [docs/how-to/install.md](docs/how-to/install.md) |
 | Where each of the prototype's own room tests went | [docs/reference/room-tests-map.md](docs/reference/room-tests-map.md) |
 | Every keyboard shortcut, in the app and in the prototype | [docs/reference/keyboard-shortcuts.md](docs/reference/keyboard-shortcuts.md) |

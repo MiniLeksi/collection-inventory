@@ -255,7 +255,7 @@ const SPOILT: [string, RoomPart][] = [
   ]),
 ];
 
-describe('R10 every detail read back is checked', () => {
+describe('R10, DE8 every detail read back is checked', () => {
   it('a sound part of each kind is read exactly', () => {
     expect(readBack([SOUND.bookcase]).bookcase).toStrictEqual([{ id: 'c1', x: 100, name: 'Oak', width: 700, rows: [soundRow], dividers: [soundDivider], shape: 'glass' }]);
     expect(readBack([SOUND.wallShelf]).wallShelf).toStrictEqual([{ id: 'w1', x: 10, y: 400, w: 300, name: 'Shelf', thickness: 30, plinth: true }]);

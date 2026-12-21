@@ -8,7 +8,7 @@
 import Dexie, { type Transaction } from 'dexie';
 import { getDevice, markRoomParts, type CollectionDb, type MetaRow, type SyncState } from '../data/db';
 import { isRoomKind, type RoomKind } from '../room/parts';
-import { isItemChange, TEMPLATE_ENTITY, type Change } from './change';
+import { isChange, isItemChange, TEMPLATE_ENTITY, type Change } from './change';
 import { parseStamp, receive } from './clock';
 import { materialize, materializeRoomPart, materializeTemplate } from './merge';
 import type { RemoteStore } from './remote';
@@ -74,11 +74,21 @@ async function pull(db: CollectionDb, remote: RemoteStore): Promise<number> {
   let count = 0;
   // One file at a time, each applied in its own transaction: an interrupted pull keeps what it finished.
   for (const { path, info } of todo) {
-    const received = JSON.parse(await remote.read(path)) as Change[];
+    const received = changesIn(await remote.read(path));
     await applyReceived(db, received, info.deviceId, info.last);
     count += received.length;
   }
   return count;
+}
+
+/** The changes in a change file. A damaged file gives only its sound changes, or none, and never stops the sync (B-041). */
+function changesIn(text: string): Change[] {
+  try {
+    const read: unknown = JSON.parse(text);
+    return Array.isArray(read) ? read.filter(isChange) : [];
+  } catch {
+    return [];
+  }
 }
 
 async function applyReceived(db: CollectionDb, received: Change[], fromDevice: string, lastSeq: number): Promise<void> {

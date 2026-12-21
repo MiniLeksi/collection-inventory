@@ -37,11 +37,21 @@ export function similarity(a: string, b: string): number {
   return longest === 0 ? 1 : 1 - editDistance(a, b) / longest;
 }
 
+/**
+ * True when a and b are similar enough. Words whose lengths alone differ too much are turned away before counting the
+ * edits, which takes long for a long word (B-037): at least the difference in length is needed, so the answer is the same.
+ */
+function close(a: string, b: string): boolean {
+  const longest = Math.max(a.length, b.length);
+  if (longest > 0 && 1 - Math.abs(a.length - b.length) / longest < MIN_SIMILARITY) return false;
+  return similarity(a, b) >= MIN_SIMILARITY;
+}
+
 function wordMatches(typed: string, word: string): boolean {
   if (word.startsWith(typed)) return true;
   if (typed.length < FUZZY_FROM) return false;
   // Also compare with the word's start, so a typo in an unfinished word still matches ("chainsw" ~ "chainsaw").
-  return similarity(typed, word) >= MIN_SIMILARITY || similarity(typed, word.slice(0, typed.length)) >= MIN_SIMILARITY;
+  return close(typed, word) || close(typed, word.slice(0, typed.length));
 }
 
 function matchesWords(query: string, text: string): boolean {

@@ -3,4 +3,6 @@
 import { defineConfig } from 'vitest/config';
 import base from './vite.config';
 
-export default defineConfig({ ...base, test: { ...base.test, include: ['src/room/**/*.test.ts'] } });
+// StrykerJS measures which test reaches which line, which makes the big tests (2,000 books) slower than the usual
+// 5 s limit; the limit here is only for this run.
+export default defineConfig({ ...base, test: { ...base.test, include: ['src/room/**/*.test.ts'], testTimeout: 60_000 } });

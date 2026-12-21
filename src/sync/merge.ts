@@ -10,9 +10,29 @@ import { DELETED, isItemChange, TEMPLATE_ENTITY, type Change } from './change';
 interface Kind {
   belongs: (change: Change) => boolean;
   required: readonly string[];
+  /** False for a value of the wrong kind for its field, which is then passed over (B-039). Null clears a field. */
+  sound?: (field: string, value: unknown) => boolean;
 }
 
-const ITEM: Kind = { belongs: isItemChange, required: ['type', 'names'] };
+const isText = (v: unknown) => typeof v === 'string';
+const isNumber = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+const isTexts = (v: unknown) => Array.isArray(v) && v.every(isText);
+/**
+ * The kind of value each item field must hold, or the app cannot show it: a damaged backup or change file once gave
+ * names that were not a list and the app stayed blank (B-039). Type and status are any text, so a newer version's
+ * new ones are kept; fields not listed are kept as they come, for a newer version.
+ */
+const ITEM_SHAPE: Record<string, (v: unknown) => boolean> = {
+  type: isText,
+  names: (v) => isTexts(v) && (v as string[]).length > 0,
+  status: isText,
+  ...Object.fromEntries(['creator', 'series', 'edition', 'publisher', 'genre', 'number', 'createdAt', 'updatedAt'].map((f) => [f, isText])),
+  ...Object.fromEntries(['volume', 'year', 'price'].map((f) => [f, isNumber])),
+  photos: isTexts,
+  photoCredits: (v) => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(isText),
+};
+
+const ITEM: Kind = { belongs: isItemChange, required: ['type', 'names'], sound: (field, value) => !Object.hasOwn(ITEM_SHAPE, field) || ITEM_SHAPE[field]!(value) };
 const TEMPLATE: Kind = { belongs: (change) => change.entity === TEMPLATE_ENTITY, required: ['createdAt'] };
 
 /** For each field, the change with the latest stamp, among the changes of this id and kind. */
@@ -20,6 +40,7 @@ function latestPerField(id: string, changes: readonly Change[], kind: Kind): Map
   const winners = new Map<string, Change>();
   for (const change of changes) {
     if (change.itemId !== id || !kind.belongs(change)) continue;
+    if (change.value !== null && kind.sound && !kind.sound(change.field, change.value)) continue;
     const current = winners.get(change.field);
     if (!current || change.stamp > current.stamp) winners.set(change.field, change);
   }
@@ -37,7 +58,8 @@ function rebuild(id: string, changes: readonly Change[], kind: Kind): Record<str
 
   const rebuilt: Record<string, unknown> = { id };
   for (const [field, change] of winners) {
-    if (field === DELETED || change.value === null || change.value === undefined) continue;
+    // "__proto__" would change what the object inherits instead of adding a detail (B-038).
+    if (field === DELETED || field === '__proto__' || change.value === null || change.value === undefined) continue;
     rebuilt[field] = change.value;
   }
   return rebuilt;

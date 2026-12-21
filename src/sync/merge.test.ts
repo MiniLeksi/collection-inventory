@@ -97,3 +97,43 @@ describe('room parts (ADR 0009)', () => {
     expect(materializeRoomPart('look', 'p1', [change('look', ['width', 30], 1), change('look', ['_deleted', true], 2), change('look', ['_deleted', false], 3)])).toEqual({ id: 'p1', kind: 'look', width: 30 });
   });
 });
+
+// Found by the P14 "try to break it" pass (B-038): a change file whose field is named "__proto__" gave the rebuilt item
+// hidden details, inherited instead of its own, which are lost when it is saved.
+describe('B-038 a field named __proto__ in a change file', () => {
+  it('is left out, so nothing is inherited by the item or by a room part', () => {
+    const item = materialize('i1', [...created(), ch('__proto__', { price: 99, polluted: true }, 5)]) as unknown as Record<string, unknown>;
+    expect(Object.getPrototypeOf(item)).toBe(Object.prototype);
+    expect(item.polluted).toBeUndefined();
+    expect(item.price).toBeUndefined();
+    const part = materializeRoomPart('place', 'p1', [{ ...ch('__proto__', { x: 4 }, 1, 'A', 'p1'), entity: 'place' }]) as unknown as Record<string, unknown>;
+    expect(Object.getPrototypeOf(part)).toBe(Object.prototype);
+    expect(part.x).toBeUndefined();
+  });
+});
+
+// Found by the P14 "try to break it" pass (B-039): an item whose names were not a list of words (from a damaged backup
+// or change file) was stored as it was, and the whole app stayed blank on every opening.
+describe('B-039 a change whose value is the wrong kind for its field', () => {
+  it('is passed over, so the last sound value stays', () => {
+    const item = materialize('i1', [...created(), ch('names', 5, 5), ch('volume', 'seven', 6), ch('price', Infinity, 7), ch('photos', 'abc', 8), ch('creator', ['x'], 9), ch('photoCredits', 'Open Library', 10)]);
+    expect(item).toMatchObject({ names: ['Jujutsu Kaisen'], volume: 7, creator: 'Gege Akutami' });
+    expect(item).not.toHaveProperty('price');
+    expect(item).not.toHaveProperty('photos');
+    expect(item).not.toHaveProperty('photoCredits');
+  });
+
+  it('a list of names with something that is not a word in it, or an empty list, is passed over too', () => {
+    expect(materialize('i1', [...created(), ch('names', ['A', 3], 5)])?.names).toEqual(['Jujutsu Kaisen']);
+    expect(materialize('i1', [...created(), ch('names', [], 5)])?.names).toEqual(['Jujutsu Kaisen']);
+  });
+
+  it('an item that never had sound names is not made', () => {
+    expect(materialize('i2', [ch('type', 'Manga', 1, 'A', 'i2'), ch('names', 'Berserk', 1, 'A', 'i2')])).toBeNull();
+  });
+
+  it('a field this version does not know, and a type or status it does not know, are kept for a newer version', () => {
+    const item = materialize('i1', [...created(), ch('shelfColour', 'red', 5), ch('type', 'Vinyl', 6), ch('status', 'Lent', 7)]);
+    expect(item).toMatchObject({ shelfColour: 'red', type: 'Vinyl', status: 'Lent' });
+  });
+});

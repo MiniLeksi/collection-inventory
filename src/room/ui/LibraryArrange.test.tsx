@@ -148,6 +148,11 @@ describe('M14 a Move button held down', () => {
     expect(onStep).toHaveBeenCalledTimes(1);
   });
 
+  it('B-042: with nothing chosen, the Crypt says to choose a figure or a Pop, not a book', () => {
+    render(<ArrangeBar chosen={null} onStep={vi.fn()} onBox={vi.fn()} onGap={vi.fn()} room="Crypt" carry={{ to: 'Library', onCarry: vi.fn() }} />);
+    expect(screen.getByRole('group', { name: 'Arrange the Crypt' })).toHaveTextContent('Choose a figure or a Pop to move it: press it, or Tab to it.');
+  });
+
   it('never starts a step while the last one is still being saved', async () => {
     vi.useFakeTimers();
     let finish = () => undefined as void;

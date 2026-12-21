@@ -31,7 +31,7 @@ export function PhoneTemplatesSection({ version, sync }: { version: unknown; syn
         <p className="ph-preview__soft">12 · you have 10 · 2 missing</p>
         <p className="ph-preview__tab">Books</p>
       </div>
-      <TemplateStudio templates={templates} selected={selected} onSelect={setSelected} buttonClass="button" />
+      <TemplateStudio templates={templates} selected={selected} onSelect={setSelected} buttonClass="button button--secondary" />
     </section>
   );
 }

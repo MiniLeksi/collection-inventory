@@ -1,6 +1,7 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createItem, emptyInput, type Item, type ItemInput } from './item';
-import { findDuplicates, matchesQuery, similarity } from './search';
+import { findDuplicates, matchesQuery, normalize, similarity } from './search';
 
 const now = new Date('2026-12-15T10:00:00.000Z');
 let n = 0;
@@ -82,5 +83,31 @@ describe('findDuplicates (F14)', () => {
 
   it('skips the item being edited', () => {
     expect(findDuplicates(all, candidate({ names: ['Jujutsu Kaisen'], volume: '7' }), jjk7.id)).toEqual([]);
+  });
+});
+
+// Found by the P14 "try to break it" pass (B-037): a long word pasted into Search was compared letter by letter with
+// every word of every item, so each key press took seconds.
+describe('B-037 a very long pasted word', () => {
+  const many: Item[] = Array.from({ length: 1000 }, (_, i) => ({ id: `i${i}`, type: 'Manga', names: [`Jujutsu Kaisen Chainsaw ${i}`], creator: 'Gege Akutami', status: 'Owned', createdAt: '', updatedAt: '' }) as Item);
+
+  it('searching 1,000 items with a 5,000-letter word takes well under 150 ms and finds nothing', () => {
+    const start = performance.now();
+    const found = many.filter((item) => matchesQuery(item, 'x'.repeat(5000)));
+    expect(performance.now() - start).toBeLessThan(150);
+    expect(found).toEqual([]);
+  });
+
+  it('finds exactly what it found before for any words (the quick way out never says no to a match)', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 14 }), fc.string({ maxLength: 14 }), (typed, word) => {
+        const item = { ...many[0]!, names: [word], creator: undefined, series: undefined, edition: undefined, type: 'Manga' } as Item;
+        const slow = (t: string, w: string) => w.startsWith(t) || (t.length >= 5 && (similarity(t, w) >= 0.8 || similarity(t, w.slice(0, t.length)) >= 0.8));
+        const [t, w] = [normalize(typed), normalize(word)];
+        fc.pre(t.length > 0 && !t.includes(' ') && w.length > 0 && !w.includes(' '));
+        expect(matchesQuery(item, t)).toBe(slow(t, w) || 'manga'.startsWith(t) || (t.length >= 5 && (similarity(t, 'manga') >= 0.8 || similarity(t, 'manga'.slice(0, t.length)) >= 0.8)));
+      }),
+      { numRuns: 3000 },
+    );
   });
 });

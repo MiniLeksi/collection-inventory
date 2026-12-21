@@ -46,14 +46,14 @@ describe('saving the rooms', () => {
     expect((await listTemplates(db)).shown).toEqual([]);
   });
 
-  it('a moved book records one change: its whole place', async () => {
+  it('RD1: a moved book records one change: its whole place', async () => {
     await saveRooms(db, [], [bookcase, place('b1', 10)]);
     const before = await db.changes.count();
     await saveRooms(db, [bookcase, place('b1', 10)], [bookcase, place('b1', 50)]);
     expect(await db.changes.count()).toBe(before + 1);
   });
 
-  it('saving with nothing changed records nothing', async () => {
+  it('RD1: saving with nothing changed records nothing', async () => {
     await saveRooms(db, [], [bookcase]);
     const before = await db.changes.count();
     await saveRooms(db, [bookcase], [bookcase]);
@@ -68,7 +68,7 @@ describe('saving the rooms', () => {
     expect(await loadRoom(db)).toEqual([place('b1', 30)]);
   });
 
-  it('a look taken away and made again later has none of its old details', async () => {
+  it('RD4: a look taken away and made again later has none of its old details', async () => {
     await saveRooms(db, [], [{ id: lookId('b1'), kind: 'look', width: 30, height: 120 }]);
     await saveRooms(db, [{ id: lookId('b1'), kind: 'look', width: 30, height: 120 }], []);
     await saveRooms(db, [], [{ id: lookId('b1'), kind: 'look', width: 44 }]);
@@ -76,7 +76,7 @@ describe('saving the rooms', () => {
     expect(await rebuilt()).toEqual([{ id: lookId('b1'), kind: 'look', width: 44 }]);
   });
 
-  it('does not touch the item whose place it is', async () => {
+  it('RD1: does not touch the item whose place it is', async () => {
     const book = createItem({ ...emptyInput('Book'), names: ['Dune'], creator: 'Frank Herbert' }, new Date('2026-12-18T10:00:00Z'), 'b1');
     await addItem(db, book);
     await saveRooms(db, [], [place('b1', 10), { id: lookId('b1'), kind: 'look', width: 30 }]);
