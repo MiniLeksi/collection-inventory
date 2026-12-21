@@ -313,7 +313,7 @@ The rules for what hangs on the wall of the Library and the Crypt, carried over 
 
 | # | Rule | Check |
 |---|---|---|
-| DE9 | **Decorate** stands beside Carpentry in the Library and the Crypt. Its panel offers the posters, the spider web, the spider and the stickers (your own pictures are not offered yet). Opening it gives its title the focus | `Decorate.test.tsx` |
+| DE9 | **Decorate** stands beside Carpentry in the Library and the Crypt. Its panel offers the posters, the spider web, the spider and the stickers; your own pictures are DP1 to DP6. Opening it gives its title the focus | `Decorate.test.tsx` |
 | DE10 | Choosing one hangs it near the middle of what is seen; it is then the chosen one. What hangs is drawn from what is saved, so it is there again after closing the app, and what another device hung is shown too | `Decorate.test.tsx`, `e2e/p13b-decorate.spec.ts` |
 | DE11 | The panel moves the chosen one a step, makes it smaller or bigger, turns a web around, tilts a sticker and puts it away. Every change can be undone | `Decorate.test.tsx` |
 | DE12 | On the wall: press to choose, drag to move; the arrows move it (Shift: one unit), Delete puts it away. A move that is not allowed goes back and the room says why (DE1 to DE5) | `Decorate.test.tsx`, `e2e/p13b-decorate.spec.ts` |
@@ -341,6 +341,17 @@ The rules for what hangs on the wall of the Library and the Crypt, carried over 
 | DD4 | A candle, the candelabra and the lantern can be blown out and lit again | `Decorations.test.tsx` |
 | DD5 | **Put it away**, Delete or Backspace takes it off the shelves; it never goes into the unpacking box, and Undo brings it back as it was. Books standing on it go to the box, asked first | `Decorations.test.tsx` |
 | DD6 | Smoke rises from lit candles, the candelabra and the cauldron (six at most); **Smoke** in the haunting turns it off, and a computer that asks for less movement shows none | `Decorations.test.tsx` |
+
+### Your own pictures (package P13b, part 4, decision 188)
+
+| # | Rule | Check |
+|---|---|---|
+| DP1 | **Make a sticker from a picture** takes a picture file and hangs it as a sticker with the picture's own shape: see-through parts and a plain background are cut away, and so is the empty room around it | `OwnPictures.test.tsx`, `cutout.test.ts` |
+| DP2 | A chosen poster, picture frame or sticker has **Use your own picture**: the picture takes the place of the drawing, and the frame takes the picture's shape when the wall has room for it, else keeps its own and the picture's edges are cut off | `OwnPictures.test.tsx` |
+| DP3 | Every picture added is listed under **Your pictures** in Decorate. Pressing one hangs it again | `OwnPictures.test.tsx` |
+| DP4 | Taking a picture down, or it coming loose, loses nothing: it stays under **Your pictures** | `OwnPictures.test.tsx` |
+| DP5 | **Forget it** removes a picture from the list, asked first, and can be undone. What already hangs stays | `OwnPictures.test.tsx` |
+| DP6 | The picture is made small before it is kept (posters 640 px, stickers 480 px), travels in backups and to the other device, and until it arrives there the drawing shows. A file that is not a picture says so and nothing changes | `OwnPictures.test.tsx` |
 
 ## 4. Tech (details in ADRs 0004 to 0006)
 

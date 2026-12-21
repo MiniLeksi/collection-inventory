@@ -6,13 +6,15 @@ import { PART_NAMES, PARTS } from '../haunting';
 import { DECORATION_KINDS, DECORATIONS, FLAMES, type DecorationKind } from '../decorations';
 import type { LibraryDecoration } from '../library';
 import { DecoArt } from './Decorations';
+import { OwnPictures, type PictureMoves } from './OwnPictures';
+import type { OwnPicture } from '../ownPictures';
 import type { RoomName } from '../wall';
 import { wantsStill, type HauntingNow } from './useHaunting';
 import { HangArt } from './HangArt';
 import './decor.css';
 import './wood.css';
 
-export interface DecorMoves {
+export interface DecorMoves extends PictureMoves {
   onHang: (kind: HangKind) => void;
   onStep: (move: { id: string; dx: number; dy: number }) => void;
   onSize: (change: { id: string; percent: number }) => void;
@@ -117,12 +119,13 @@ interface Props {
   chosen: Hanging | null;
   /** The chosen decoration, when it is one of those on the shelves. */
   standing: LibraryDecoration | null;
+  pictures: readonly OwnPicture[];
   moves: DecorMoves;
   haunting: HauntingNow;
   room: RoomName;
 }
 
-export function DecorPanel({ chosen, standing, moves, haunting, room }: Props) {
+export function DecorPanel({ chosen, standing, pictures, moves, haunting, room }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Takes the focus on opening, unless a hanging already has it (chosen by a press).
   useEffect(() => {
@@ -149,6 +152,7 @@ export function DecorPanel({ chosen, standing, moves, haunting, room }: Props) {
           </button>
         ))}
       </div>
+      <OwnPictures chosen={chosen} pictures={pictures} moves={moves} />
       <div className="decor__kinds" role="group" aria-label="Put on a shelf">
         {DECORATION_KINDS.map((k) => (
           <button key={k} type="button" className="wood__btn decor__kind" onClick={() => moves.onAdd(k)}>

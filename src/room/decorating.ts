@@ -4,6 +4,7 @@
 // after it with the prototype's sentence; a refused move gives the room unchanged, with the reason. Hangings never
 // move the wood, so nothing else is settled (the prototype saves only the hangings).
 import { refused, type Built, type Furnished } from './carpentry';
+import { ownShape } from './ownPictures';
 import { freeWall, hangHit, hangNear, hangSize, isSticker, isWeb, specOf, tilted, wallBlocks, type HangKind, type Hanging } from './hangings';
 import { boardsFor, hostSide, norm, stickFit, stickNow, stickOn } from './stickers';
 import { edgesOf, holdsOn, tied, webBlocks, webHit, webSpot } from './webs';
@@ -152,10 +153,27 @@ export function dropHanging(room: Furnished, { id, ...hand }: { id: string } & H
   return to ? hung(room, to, 'Moved.') : refused(room, `There it would touch ${hangHit(room, h, { blocks: wallBlocks(room) })}, so it went back.`);
 }
 
-/** Taken down and put away; Decorate brings another one. Your own pictures wait for the box of P13b (decision 184). */
+/**
+ * A picture of your own in place of the drawing (spec DP2). The frame takes the picture's shape when the wall has room
+ * for it, else it keeps its own and the picture's edges are cut off.
+ */
+export function ownPicture(room: Furnished, { id, picture, ratio }: { id: string; picture: string; ratio: number }): Built {
+  const now = hangingIn(room, id);
+  if (isWeb(now)) return refused(room, 'A web takes no picture.');
+  const kind: HangKind = isSticker(now) ? 'mine' : 'pic';
+  const shape = ownShape(now.kind, ratio);
+  const old = hangSize({ ...now, size: 1 });
+  const up = 'Your picture is up.';
+  const shaped: Hanging = { ...now, kind, picture, ...shape };
+  if (now.on) return hung(room, shaped, up);
+  const centred = { ...shaped, x: now.x + ((old.w - shape.w) * now.size) / 2 };
+  const fits = isSticker(now) ? centred : hangNear(room, centred, { reach: 60 });
+  const clear = fits && !hangHit(room, fits, { blocks: wallBlocks(room) });
+  return hung(room, clear ? fits : { ...now, kind, picture, w: old.w, h: old.h }, up);
+}
+
+/** Taken down and put away; Decorate brings another one. A picture of your own stays listed (spec DP4). */
 export function putAway(room: Furnished, { id }: { id: string }): Built {
-  const h = hangingIn(room, id);
-  if (h.picture) return refused(room, 'Your own pictures go into the unpacking box, which takes them soon.');
   return { room: { ...room, hangings: room.hangings.filter((q) => q.id !== id) }, say: 'It is put away. Decorate brings another one.', changed: true };
 }
 

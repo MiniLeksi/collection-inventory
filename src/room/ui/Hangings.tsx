@@ -4,7 +4,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Drawn, Point } from '../drawnHangings';
 import { isSticker, specOf } from '../hangings';
-import { HangArt } from './HangArt';
+import { HangView } from './HangPicture';
 import './decor.css';
 
 export interface HangingMoves {
@@ -81,7 +81,7 @@ function One({ placed, viewTop, scale, moves }: { placed: Drawn; viewTop: number
       onClick={(e) => e.detail === 0 && moves.onChoose(h.id)}
       onKeyDown={keysFor(h.id, moves)}
     >
-      <HangArt kind={h.kind} flipped={h.flipped} />
+      <HangView h={h} />
     </button>
   );
 }

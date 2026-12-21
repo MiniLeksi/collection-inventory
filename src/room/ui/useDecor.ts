@@ -3,6 +3,8 @@
 import { useState, type RefObject } from 'react';
 import { addDecoration, hang, drag as dragAct, nudgeHanging, sizeHanging, takeDown, tiltHanging, turnHanging, setFlame } from '../decorActs';
 import { stepAlong, intoBox } from '../moving';
+import { forgetPicture, hangOwn, pictureOn } from '../pictureActs';
+import type { Question } from './RoomQuestion';
 import type { Act } from '../editing';
 import type { RoomSession } from '../session';
 import type { RoomName } from '../wall';
@@ -17,12 +19,13 @@ interface Kit {
   chosen: string | null;
   putAway: (id: string) => void;
   close: () => void;
+  ask: (question: Question) => Promise<boolean>;
   /** The middle of what the owner sees, where a new one is hung. */
   middle: () => number;
 }
 
 /** What the wall and the panel can ask for. */
-function movesFor({ run, choose, chosen, putAway, close, middle }: Kit): { onWall: HangingMoves; panel: DecorMoves } {
+function movesFor({ run, choose, chosen, putAway, close, ask, middle }: Kit): { onWall: HangingMoves; panel: DecorMoves } {
   const onStep = (move: { id: string; dx: number; dy: number }) => run(nudgeHanging(move));
   return {
     onWall: {
@@ -44,6 +47,9 @@ function movesFor({ run, choose, chosen, putAway, close, middle }: Kit): { onWal
         choose(null);
       },
       onHang: (kind) => run(hang({ kind, middle: middle() })),
+      onOwn: ({ id, ...p }) => run(id ? pictureOn({ id, ...p, added: Date.now() }) : hangOwn({ ...p, added: Date.now(), middle: middle() })),
+      onHangOwn: ({ id: _, ...p }) => run(hangOwn({ ...p, middle: middle() })),
+      onForget: (id) => void ask({ text: 'Take this picture off your list? What hangs on the wall stays. Undo brings it back.', yes: 'Take it off', no: 'Keep it' }).then((yes) => yes && run(forgetPicture({ id }))),
       onStep,
       onSize: (change) => run(sizeHanging(change)),
       onTurn: (id) => run(turnHanging({ id })),
@@ -61,12 +67,13 @@ interface Deps {
   /** How far the window (or tomb) was moved along the wall. */
   bay: number;
   dragging: () => boolean;
+  ask: (question: Question) => Promise<boolean>;
 }
 
 /** The window's (or tomb's) own place on the wall, where someone looks out. */
 const LOOK: Record<RoomName, number> = { lib: 950, crypt: 1020 };
 
-export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shutOthers, room, bay, dragging }: Deps) {
+export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shutOthers, room, bay, dragging, ask }: Deps) {
   const haunting = useHaunting({ root, room, look: LOOK[room] + bay, dragging });
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -86,7 +93,7 @@ export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shut
     run(takeDown({ id }));
     setChosen(null);
   };
-  const { onWall, panel } = movesFor({ run, choose, chosen, putAway, close, middle: () => middleOfView(stage()) });
+  const { onWall, panel } = movesFor({ run, choose, chosen, putAway, close, ask, middle: () => middleOfView(stage()) });
   const toggle = () => (open ? close() : (shutOthers(), setOpen(true)));
   const shut = () => {
     setOpen(false);

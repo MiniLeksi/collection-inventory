@@ -169,7 +169,7 @@ function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, a
     if (selectedId) onClose(); // the details would leave no room for it
   };
   const haunted = { room, bay: library?.wall.built.bay ?? 0, dragging };
-  const decor = useDecor(root, { session, shutOthers: () => (shutOthers(), box.open && box.close()), ...haunted });
+  const decor = useDecor(root, { session, ask, shutOthers: () => (shutOthers(), box.open && box.close()), ...haunted });
   if (decor.open && (carpentry.wood || look.thing)) decor.shut();
   const box = useBox(root, { session, library, ask, dragging, otherOpen: !!carpentry.wood || !!look.thing || decor.open, shutOthers: () => (shutOthers(), decor.shut()) });
   return { look, box, decor };
@@ -177,7 +177,7 @@ function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, a
 
 /** What stands beside the room: the unpacking box or Decorate while open, else the other panels (which may be shut). */
 function Beside({ box, decor, library, drag, children }: { box: ReturnType<typeof useBox>; decor: ReturnType<typeof useDecor>; library: Library; drag: ReturnType<typeof useBookDrag>; children: ReactNode }) {
-  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} standing={library.decorations.find((d) => d.id === decor.chosen) ?? null} moves={decor.panel} haunting={decor.haunting} room={library.wall.room} />;
+  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} standing={library.decorations.find((d) => d.id === decor.chosen) ?? null} pictures={library.pictures} moves={decor.panel} haunting={decor.haunting} room={library.wall.room} />;
   if (!box.open) return children;
   return <BoxPanel box={box} things={library.box} unread={library.unread} boards={boardsOfWall(library.wall)} held={drag.held} drag={drag.store} />;
 }

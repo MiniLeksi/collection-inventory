@@ -77,3 +77,35 @@ test('DD1, DD2: a candle is put on a shelf, the panel stays accessible, and it i
   await openLibrary(page);
   await expect(candle).toBeVisible();
 });
+
+test('DP1, DP3, DP4, DP6: a picture file becomes a sticker and a poster, is kept after closing, and is still listed when taken down', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The phone has its own pages; arranging is for the laptop');
+  await seedCollection(page);
+  await page.evaluate(() => localStorage.setItem('shelf-rooms', 'on'));
+  await page.reload();
+  await openLibrary(page);
+  await page.getByRole('button', { name: 'Decorate' }).click();
+  // A sample picture of the prototype (the only pictures allowed in the repository), and a file that is not a picture.
+  await page.getByLabel('Picture for a sticker').setInputFiles('prototypes/round-4/pictures/b1.webp');
+  const sticker = page.getByRole('button', { name: /^Your sticker\. / });
+  await expect(sticker.locator('img')).toBeVisible();
+  await expect(sticker.locator('img')).toHaveJSProperty('complete', true);
+  await page.getByLabel('Picture for the wall').setInputFiles('prototypes/round-4/pictures/cd.webp');
+  const poster = page.getByRole('button', { name: /^Picture\. / });
+  await expect(poster.locator('img')).toBeVisible();
+  const violations = (await scanAxe(page, '.library')).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`);
+  expect(violations).toEqual([]);
+
+  await page.getByLabel('Picture for the wall').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
+  await expect(panel(page).getByRole('alert')).toContainText("can't be read");
+
+  await page.reload();
+  await openLibrary(page);
+  await expect(sticker.locator('img')).toBeVisible();
+  await expect(poster.locator('img')).toBeVisible();
+  await page.getByRole('button', { name: 'Decorate' }).click();
+  await poster.click();
+  await panel(page).getByRole('button', { name: 'Put it away' }).click();
+  await expect(poster).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: 'Hang your poster 2' })).toBeVisible();
+});

@@ -27,9 +27,9 @@ function settled(room: Furnished, h: Hanging, { E, B, list }: { E: readonly Edge
 /** What came loose, in words to add to the sentence. */
 function looseSay(gone: readonly Hanging[]): string {
   if (!gone.length) return '';
-  // An own picture is kept in the unpacking box (P13b); a built-in one is put away and Decorate brings it back.
+  // A picture of your own stays listed under Your pictures (spec DP4); a built-in one Decorate brings back.
   const what = gone.length === 1 ? `The ${specOf(gone[0]!).name.toLowerCase()} came loose and is` : `${gone.length} things came loose and are`;
-  return ` ${what}${gone.some((h) => h.picture) ? ' in the unpacking box.' : ' put away.'}`;
+  return ` ${what} put away.${gone.some((h) => h.picture) ? ' Your pictures still has it.' : ''}`;
 }
 
 /** The room with its hangings settled, and what to add to the sentence. */

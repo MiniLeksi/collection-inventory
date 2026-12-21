@@ -14,6 +14,7 @@ import { drawable } from './drawable';
 import { fillCrypt, FIRST_CRYPT } from './firstCrypt';
 import type { Home } from './home';
 import { thingOfItem } from './itemThings';
+import { ownPicturesFrom, type OwnPicture } from './ownPictures';
 import { decorationsFrom, decorationThing, type SavedDecoration } from './decorations';
 import { seriesLookId, thingOf, type RoomPart } from './parts';
 import { sameData } from './sameData';
@@ -63,6 +64,8 @@ export interface Library {
   wall: Wall;
   /** What hangs on its wall and lies on its things, where it is drawn (package P13b). */
   hangings: readonly Drawn[];
+  /** Your pictures: everything of your own added, to hang again (package P13b part 4). */
+  pictures: readonly OwnPicture[];
   /** The wall's width, out to what hangs past its end. */
   width: number;
   /** In reading order: bookcase by bookcase, shelf by shelf from the top, left to right, piles from the bottom. */
@@ -275,7 +278,7 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[], na
   read.sort((a, b) => byKey(a.key, b.key));
   const box = boxThings(found, series);
   const { here } = found.arranged.shown;
-  return { wall: room.wall, hangings: drawnHangings(here), width: roomWidth(here), things: read.map((r) => r.thing), decorations: standing(found), box, boxed: box.length, unread: unreadCount(parts) };
+  return { wall: room.wall, hangings: drawnHangings(here), pictures: ownPicturesFrom(parts), width: roomWidth(here), things: read.map((r) => r.thing), decorations: standing(found), box, boxed: box.length, unread: unreadCount(parts) };
 }
 
 /**
