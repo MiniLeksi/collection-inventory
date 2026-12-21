@@ -18,6 +18,7 @@ import type { WoodRef } from '../woodPanel';
 import { FLOOR, type RoomName } from '../wall';
 import { DecorPanel } from './DecorPanel';
 import { Hangings, type HangingMoves } from './Hangings';
+import { Bats, Dust, Glass } from './Haunt';
 import { HangDefs } from './HangArt';
 import { useDecor } from './useDecor';
 import { ArrangeBar, HistoryBar } from './ArrangeBar';
@@ -106,6 +107,7 @@ function Room({ library, selectedId, onOpen, onDoor, held, called, drag, wood, c
           <div className="room__floor" style={{ top: 790 - viewTop }} />
           <Scenery wall={library.wall} viewTop={viewTop} />
           <HangDefs />
+          <Glass room={library.wall.room} bay={library.wall.built.bay} top={-viewTop} />
           <Hangings drawn={library.hangings} stuck={false} viewTop={viewTop} {...hanging} />
           {library.wall.bookcases
             .filter((c) => isNear(near, c.x, shapeOf(c).W))
@@ -122,6 +124,8 @@ function Room({ library, selectedId, onOpen, onDoor, held, called, drag, wood, c
           <Hangings drawn={library.hangings} stuck viewTop={viewTop} {...hanging} />
           <Door to={library.wall.room === 'lib' ? 'Crypt' : 'Library'} end={end} viewTop={viewTop} onOpen={door} />
           <DragLayer store={drag} viewTop={viewTop} crate={crateOf(library.wall)} />
+          <Dust room={library.wall.room} />
+          <Bats />
         </>
       )}
     </RoomStage>
@@ -240,10 +244,10 @@ function useArranging(root: RefObject<HTMLDivElement | null>, { session, view, i
   return { note, say, question, ask, drag, keys, carpentry };
 }
 
-type PanelDeps = Pick<BoxDeps, 'session' | 'library' | 'ask' | 'dragging'> & Omit<Parameters<typeof useBookLook>[1], 'dragging'>;
+type PanelDeps = Pick<BoxDeps, 'session' | 'library' | 'ask' | 'dragging'> & Omit<Parameters<typeof useBookLook>[1], 'dragging'> & { room: RoomName };
 
 /** The panels beside the room that are not Carpentry: the book's look, Decorate and the unpacking box, only one open at a time. */
-function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, ask, ...rest }: PanelDeps) {
+function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, ask, room, ...rest }: PanelDeps) {
   const look = useBookLook(root, rest);
   const { carpentry, selectedId, onClose, dragging } = rest;
   const shutOthers = () => {
@@ -251,7 +255,8 @@ function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, a
     look.shut();
     if (selectedId) onClose(); // the details would leave no room for it
   };
-  const decor = useDecor(root, { session, shutOthers: () => (shutOthers(), box.open && box.close()) });
+  const haunted = { room, bay: library?.wall.built.bay ?? 0, dragging };
+  const decor = useDecor(root, { session, shutOthers: () => (shutOthers(), box.open && box.close()), ...haunted });
   if (decor.open && (carpentry.wood || look.thing)) decor.shut();
   const box = useBox(root, { session, library, ask, dragging, otherOpen: !!carpentry.wood || !!look.thing || decor.open, shutOthers: () => (shutOthers(), decor.shut()) });
   return { look, box, decor };
@@ -259,7 +264,7 @@ function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, a
 
 /** What stands beside the room: the unpacking box or Decorate while open, else the other panels (which may be shut). */
 function Beside({ box, decor, library, drag, children }: { box: ReturnType<typeof useBox>; decor: ReturnType<typeof useDecor>; library: Library; drag: ReturnType<typeof useBookDrag>; children: ReactNode }) {
-  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} moves={decor.panel} />;
+  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} moves={decor.panel} haunting={decor.haunting} room={library.wall.room} />;
   if (!box.open) return children;
   return <BoxPanel box={box} things={library.box} unread={library.unread} boards={boardsOfWall(library.wall)} held={drag.held} drag={drag.store} />;
 }
@@ -319,7 +324,7 @@ function RoomScreen({ room, arrival, target, called, onDoor, rooms, items: read,
   useArrival(arrival, { view, say });
   useArriveAt(ref, { ready: !!library, target, called });
   const { thing, choose } = useChosen(library);
-  const { look, box, decor } = usePanels(ref, { session, library, ask, carpentry, thing, selectedId, onClose, dragging: drag.dragging });
+  const { look, box, decor } = usePanels(ref, { session, room, library, ask, carpentry, thing, selectedId, onClose, dragging: drag.dragging });
   if (view.kind === 'broken') return <Broken room={room} onRetry={() => void session.open()} />;
   if (!library) return <Opening room={room} />;
   const open = view.kind === 'open' ? view : null;

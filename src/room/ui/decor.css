@@ -22,3 +22,5 @@
 }
 .decor__kind .hanging__art { width: 36px; height: 40px; }
 .decor__row { display: flex; flex-wrap: wrap; gap: 6px; }
+/* A switch that is on. */
+.decor__row [aria-pressed='true'] { background: #d8cdb8; color: #141113; }

@@ -1,0 +1,41 @@
+/* The haunting (package P13b part 2). Nothing here takes a click. */
+.haunt__glass,
+.haunt__bat,
+.haunt__dust,
+.haunt__fog { position: absolute; pointer-events: none; overflow: visible; }
+.haunt__bat { left: 0; top: 0; z-index: 6; }
+.haunt__dust { inset: 0; overflow: hidden; z-index: 5; }
+.haunt__mote {
+  position: absolute;
+  border-radius: 50%;
+  background: #d9c08d;
+  opacity: 0;
+  animation: mote linear infinite;
+}
+.haunt__fog {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 170px;
+  z-index: 5;
+  opacity: 0.36;
+  background: radial-gradient(closest-side, rgb(158 164 176 / 0.5), transparent) 300px 0 / 980px 100% repeat-x;
+  animation: fog 71s linear infinite;
+}
+@keyframes mote {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.7; }
+  50% { transform: translate(34px, -70px); opacity: 0.35; }
+  85% { opacity: 0.6; }
+  100% { transform: translate(-12px, -150px); opacity: 0; }
+}
+@keyframes fog {
+  from { background-position: 300px 0; }
+  to { background-position: 1280px 0; }
+}
+
+/* A computer set to ask for less movement gets nothing that moves. */
+@media (prefers-reduced-motion: reduce) {
+  .haunt__dust,
+  .haunt__fog { display: none; }
+}

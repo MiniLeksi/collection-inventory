@@ -1,7 +1,10 @@
-// The Decorate panel beside the room (package P13b, spec DE9): hang a poster, web, spider or sticker, and change the
-// chosen one (move, size, turn a web around, tilt a sticker, put it away).
+// The Decorate panel beside the room (package P13b, spec DE9): hang a poster, web, spider or sticker, change the
+// chosen one (move, size, turn a web around, tilt a sticker, put it away), and switch the haunting on and off (HA3).
 import { useEffect, useRef } from 'react';
 import { HANG, hangSize, isSticker, specOf, type HangKind, type Hanging } from '../hangings';
+import { PART_NAMES, PARTS } from '../haunting';
+import type { RoomName } from '../wall';
+import { wantsStill, type HauntingNow } from './useHaunting';
 import { HangArt } from './HangArt';
 import './decor.css';
 import './wood.css';
@@ -62,7 +65,38 @@ function Chosen({ h, moves }: { h: Hanging; moves: DecorMoves }) {
   );
 }
 
-export function DecorPanel({ chosen, moves }: { chosen: Hanging | null; moves: DecorMoves }) {
+/** The switches, and a way to make bats or a visitor come at once. */
+function Haunted({ haunting, room }: { haunting: HauntingNow; room: RoomName }) {
+  const { on, toggle, calm, now } = haunting;
+  const any = PARTS.some((k) => on[k]);
+  return (
+    <div className="wood__group" role="group" aria-label="The haunting">
+      <h3 className="wood__heading">The haunting</h3>
+      {wantsStill() && <p className="wood__tip">Your computer asks for less movement, so nothing moves here.</p>}
+      <div className="decor__row">
+        {PARTS.map((k) => (
+          <button key={k} type="button" className="wood__btn" aria-pressed={on[k]} onClick={() => toggle(k)}>
+            {PART_NAMES[room][k]}
+          </button>
+        ))}
+      </div>
+      <div className="decor__row">
+        <Button words={any ? 'Calm the room' : 'Wake the room'} onPress={calm} />
+        {on.bats && !wantsStill() && <Button words="Bats now" onPress={() => now('bats')} />}
+        {on.guest && !wantsStill() && <Button words="A visitor now" onPress={() => now('guest')} />}
+      </div>
+    </div>
+  );
+}
+
+interface Props {
+  chosen: Hanging | null;
+  moves: DecorMoves;
+  haunting: HauntingNow;
+  room: RoomName;
+}
+
+export function DecorPanel({ chosen, moves, haunting, room }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Takes the focus on opening, unless a hanging already has it (chosen by a press).
   useEffect(() => {
@@ -87,6 +121,7 @@ export function DecorPanel({ chosen, moves }: { chosen: Hanging | null; moves: D
           </button>
         ))}
       </div>
+      <Haunted haunting={haunting} room={room} />
     </aside>
   );
 }

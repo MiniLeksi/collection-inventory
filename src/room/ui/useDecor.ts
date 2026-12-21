@@ -4,6 +4,8 @@ import { useState, type RefObject } from 'react';
 import { hang, drag as dragAct, nudgeHanging, sizeHanging, takeDown, tiltHanging, turnHanging } from '../decorActs';
 import type { Act } from '../editing';
 import type { RoomSession } from '../session';
+import type { RoomName } from '../wall';
+import { useHaunting } from './useHaunting';
 import type { DecorMoves } from './DecorPanel';
 import type { HangingMoves } from './Hangings';
 import { middleOfView } from './RoomStage';
@@ -44,7 +46,20 @@ function movesFor({ run, choose, chosen, putAway, close, middle }: Kit): { onWal
   };
 }
 
-export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shutOthers }: { session: RoomSession; shutOthers: () => void }) {
+interface Deps {
+  session: RoomSession;
+  shutOthers: () => void;
+  room: RoomName;
+  /** How far the window (or tomb) was moved along the wall. */
+  bay: number;
+  dragging: () => boolean;
+}
+
+/** The window's (or tomb's) own place on the wall, where someone looks out. */
+const LOOK: Record<RoomName, number> = { lib: 950, crypt: 1020 };
+
+export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shutOthers, room, bay, dragging }: Deps) {
+  const haunting = useHaunting({ root, room, look: LOOK[room] + bay, dragging });
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const stage = () => root.current?.querySelector<HTMLElement>('.room');
@@ -69,5 +84,5 @@ export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shut
     setOpen(false);
     setChosen(null);
   };
-  return { open, chosen, toggle, shut, onWall, panel, scale: () => Number(stage()?.dataset.scale) || 1 };
+  return { open, chosen, toggle, shut, onWall, panel, haunting, scale: () => Number(stage()?.dataset.scale) || 1 };
 }

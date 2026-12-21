@@ -42,3 +42,22 @@ test('DE10, DE12: a poster is hung, dragged, and still there after the app is op
   await expect(poster(page)).toBeVisible();
   expect(await leftOf(page)).toBe(after);
 });
+
+test('HA4, HA5: Bats now sends a bat across; asked for less movement, nothing moves', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The phone has its own pages; arranging is for the laptop');
+  await seedCollection(page);
+  await page.evaluate(() => localStorage.setItem('shelf-rooms', 'on'));
+  await page.reload();
+  await openLibrary(page);
+  await page.getByRole('button', { name: 'Decorate' }).click();
+  await panel(page).getByRole('button', { name: 'Bats now' }).click();
+  await expect(page.locator('[data-bat]').first()).toBeVisible();
+  await expect(page.locator('.haunt__dust')).toBeVisible();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await openLibrary(page);
+  await page.getByRole('button', { name: 'Decorate' }).click();
+  await expect(panel(page).getByRole('button', { name: 'Bats now' })).toHaveCount(0);
+  await expect(page.locator('.haunt__dust')).toBeHidden();
+});

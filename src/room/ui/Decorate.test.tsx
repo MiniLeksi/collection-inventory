@@ -47,10 +47,10 @@ const hangUp = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
 describe('decorating on screen', () => {
   it('DE9: the panel offers everything but your own pictures, and opening it moves the focus to its title', async () => {
     await open();
-    const names = panel()
+    const names = within(panel().getByRole('group', { name: 'Hang up' }))
       .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
-    expect(names).toEqual(['Close', 'HIM poster', 'Picture', 'Nosferatu poster', 'Raven poster', 'Skull poster', 'Moon poster', 'Spider web', 'Spider', 'Bat sticker', 'Skull sticker', 'Heart sticker']);
+      .map((b) => b.textContent);
+    expect(names).toEqual(['HIM poster', 'Picture', 'Nosferatu poster', 'Raven poster', 'Skull poster', 'Moon poster', 'Spider web', 'Spider', 'Bat sticker', 'Skull sticker', 'Heart sticker']);
     expect(panel().getByRole('heading', { name: 'Decorate' })).toHaveFocus();
   });
 

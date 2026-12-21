@@ -319,6 +319,18 @@ The rules for what hangs on the wall of the Library and the Crypt, carried over 
 | DE12 | On the wall: press to choose, drag to move; the arrows move it (Shift: one unit), Delete puts it away. A move that is not allowed goes back and the room says why (DE1 to DE5) | `Decorate.test.tsx`, `e2e/p13b-decorate.spec.ts` |
 | DE13 | Only one panel is open beside the room at a time; Esc closes Decorate and gives the focus back to its button | `Decorate.test.tsx` |
 
+### The haunting (package P13b, part 2, decision 186)
+
+| # | Rule | Check |
+|---|---|---|
+| HA1 | In the Library and the Crypt: bats, someone who looks in at the window (in the Crypt, something in the tomb's doorway), dust in the air (in the Crypt, fog on the floor) and sounds | `Haunt.test.tsx` |
+| HA2 | A few seconds after the room opens, then every 13 to 32 seconds, one thing happens: bats, a visitor (only while the window is seen) or a noise. Nothing while the page is hidden or a book is being carried | `haunting.test.ts`, `Haunt.test.tsx` |
+| HA3 | Each of the four has its own switch in Decorate, and **Calm the room** turns them all off (then **Wake the room** all on). The choice is kept on this device. All are on at first | `haunting.test.ts`, `Haunt.test.tsx` |
+| HA4 | **Bats now** and **A visitor now** make one come at once (the room scrolls to the window) | `Haunt.test.tsx`, `e2e/p13b-decorate.spec.ts` |
+| HA5 | On a computer that asks for less movement, nothing moves (no bats, visitor, dust or fog) and the panel says so; sounds still follow their switch | `haunting.test.ts`, `Haunt.test.tsx`, `e2e/p13b-decorate.spec.ts` |
+| HA6 | Sounds are made by the browser (no files) and only after the first click on the page, as browsers require | by ear (the test page has no sound) |
+| HA7 | None of the pieces can be pressed, take the focus or be read out; a press goes through them to the room | `Haunt.test.tsx`, the accessibility scan in `e2e/p13b-decorate.spec.ts` |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.
