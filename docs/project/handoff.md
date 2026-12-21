@@ -39,7 +39,7 @@ For any Claude agent (or person) starting work on this repo, on any machine. Wri
 | The prototype's panels (P7b) | Built and reviewed 2026-12-20 (decisions 149 to 151, spec W13 and W14): the panel looks as in the approved prototype, with picture buttons, and choosing a book no longer moves the room on a narrow window. How it is built is below under "How P7b is built" |
 | How a book looks (P8) | Built 2026-12-20 (decisions 152 to 155, spec K1 to K10, bugs B-023 and B-024), waiting for review: a panel for one book, from **Change its look** or `L`. How it is built is below under "How P8 is built" |
 | The unpacking box (P9) | Built 2026-12-20 (decisions 156 to 161, spec U1 to U8, bug B-028), waiting for review: new books wait in the box, a panel beside the room. How it is built is below under "How P9 is built" |
-| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Done up to P12 (the Summoning). Next: P13 (decorations)**; dragging wood with the mouse or a finger is not in any package's line yet (see [what's missing](whats-missing.md)); the owner's shop test of the phone (milestone M1) can happen any time |
+| What comes next | [The implementation plan](implementation-plan.md): packages P1 to P14, each with its model. **Done up to P13a (the rules for posters, webs and stickers). Next: P13b (the decoration screens, candles, the haunting, the sounds, your own pictures)**; dragging wood with the mouse or a finger is not in any package's line yet (see [what's missing](whats-missing.md)); the owner's shop test of the phone (milestone M1) can happen any time |
 | Waiting for the owner | Tests only their devices can do: [what's missing](whats-missing.md) |
 
 ### In progress

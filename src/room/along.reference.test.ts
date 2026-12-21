@@ -86,7 +86,8 @@ describe('along the wall, compared with the prototype', { timeout: 300_000 }, ()
     const down = (id: string, yes: boolean) => (): Cut => ({ what: `${id} taken away`, theirs: () => (p as Any).caseDown(p.c, id, yes), mine: (r) => takeAway(r, { id, yes }) });
     const said = inTurn(p, ids.flatMap((id) => [down(id, false), down(id, true)]));
     expect(said[said.length - 1]).toBe('One bookcase has to stay.');
-    expect(said.filter((s) => s === 'It is gone, and its place stays empty. Compact closes the gap.')).toHaveLength(ids.length - 1);
+    // Cobwebs and stickers on a bookcase taken away come loose, and the sentence says so after this (P13a).
+    expect(said.filter((s) => s.startsWith('It is gone, and its place stays empty. Compact closes the gap.'))).toHaveLength(ids.length - 1);
   });
   it('every bookcase dropped all along the wall, into every gap, wide enough or not', async () => {
     for (const home of ['lib', 'crypt'] as const) {
@@ -104,8 +105,10 @@ describe('along the wall, compared with the prototype', { timeout: 300_000 }, ()
     const p = await loadPrototype('crypt');
     plainWalls(p);
     // Above the tallest bookcase, so the poster, not the bookcase, sets how high a shelf may go.
-    const [h, ...rest] = p.c.state.hang as Any[];
-    p.c.state = { ...p.c.state, hang: [{ ...h, y: -440 }, ...rest] };
+    // A web on the ceiling would set it instead, so the webs are taken down for this one.
+    const hang = (p.c.state.hang as Any[]).filter((q) => !(p as Any).HANG[q.k].web);
+    const h = hang.find((q) => !(p as Any).HANG[q.k].stick);
+    p.c.state = { ...p.c.state, hang: hang.map((q) => (q === h ? { ...h, y: -440 } : q)) };
     expect(p.c.roof()).toBe(-452);
     const id = (p.c.state.sh as Any[]).find((b) => b.k !== 'plinth').id as string;
     const said = inTurn(p, Array.from({ length: Math.ceil(p.c.W() / 97) }, (_, j) => () => shelfDropCut(p, { id, x: j * 97, y: -2000 })));

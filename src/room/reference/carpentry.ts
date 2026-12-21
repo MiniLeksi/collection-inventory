@@ -1,7 +1,7 @@
 // Tests only: carpentry made on the prototype and on ours, side by side (package P4b stage 4). The prototype's room
 // is turned into ours with its posters; after each change, the bookcases, wall shelves, what the owner moved along
 // the wall, where every thing stands, the unpacking box, the posters, the sentence and any question must agree.
-// Cobwebs and stickers are taken out of the prototype's rooms first: they follow the wood in P13a.
+// Cobwebs and stickers come too (P13a): they follow the wood, and a sticker lies on its thing or board.
 import { expect } from 'vitest';
 import type { Built, Furnished, Hanging, Wish } from '../carpentry';
 import { dividerFrom, ours, spotsFrom, boardIds as idsOf, wallFrom, type Prototype } from './prototype';
@@ -16,21 +16,37 @@ export interface Cut {
   mine: (room: Furnished) => Built;
 }
 
-/** The prototype's hangings as ours. */
-export function hangingsFrom(proto: Prototype, hang: Any[] = proto.c.state.hang): Hanging[] {
-  const P = proto as Any;
-  return hang.map((h) => {
-    const b = P.hangBox(h);
-    return { id: h.id, name: b.n, box: { x: b.x, y: b.y, w: b.w, h: b.h }, top: h.y, ...(P.HANG[h.k].web ? { web: true } : {}), ...(h.on ? { on: String(h.on.id ?? h.on) } : {}) };
-  });
+/** The prototype's sticker place as ours: a board of the room (not a thing) is marked `wall`. */
+function stuckFrom(proto: Prototype, on: Any, state: Any): Hanging['on'] {
+  const isThing = !!(proto as Any).IT[on.id] || !!state.P[on.id] || !!state.box?.includes(on.id);
+  return { id: on.id, side: on.s, u: on.u, v: on.v, ...(isThing ? {} : { wall: true as const }) };
 }
 
-/** The prototype without its cobwebs and stickers. */
-export function plainWalls(proto: Prototype): Prototype {
-  const P = proto as Any;
-  proto.c.state = { ...proto.c.state, hang: proto.c.state.hang.filter((h: Any) => !P.HANG[h.k].web && !h.on) };
-  return proto;
+/** One of the prototype's hangings as ours. */
+export function hangingFrom(proto: Prototype, h: Any, state: Any = proto.c.state): Hanging {
+  return {
+    id: h.id,
+    kind: h.k,
+    x: h.x,
+    y: h.y,
+    size: h.z,
+    ...(h.f ? { flipped: true } : {}),
+    ...(h.a ? { tilt: h.a } : {}),
+    ...(h.w ? { w: h.w } : {}),
+    ...(h.h ? { h: h.h } : {}),
+    ...(h.p ? { picture: String(h.p) } : {}),
+    ...(h.at ? { holds: { edge: h.at.e, along: h.at.d } } : {}),
+    ...(h.on ? { on: stuckFrom(proto, h.on, state) } : {}),
+  };
 }
+
+/** The prototype's hangings as ours. */
+export function hangingsFrom(proto: Prototype, hang: Any[] = proto.c.state.hang, state: Any = proto.c.state): Hanging[] {
+  return hang.map((h) => hangingFrom(proto, h, state));
+}
+
+/** The prototype as it is: cobwebs and stickers stay since P13a, so this changes nothing. */
+export const plainWalls = (proto: Prototype): Prototype => proto;
 
 /** Our room as the prototype stands now. */
 export function furnishedFrom(proto: Prototype): Furnished {

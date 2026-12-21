@@ -3,7 +3,8 @@
 // rules know is written; any other detail or part (a wall colour, a decoration, a newer app's part) is kept as it is.
 // What comes back from storage is checked: a part that is not sound is left out, and never rewritten or deleted.
 import type { Bookcase, Divider, ShelfRow } from './bookcase';
-import type { Furnished, Hanging } from './carpentry';
+import type { Furnished } from './carpentry';
+import { isHangKind, type Hanging } from './hangings';
 import type { Home } from './home';
 import { BOX_ID, lookId, placeId, roomSettingsId, thingOf, type RoomKind, type RoomPart } from './parts';
 import { looked, type Look, type Pose, type Spot, type Thing } from './things';
@@ -26,7 +27,8 @@ const MANAGED: Partial<Record<RoomKind, readonly string[]>> = {
   wallShelf: ['room', 'x', 'y', 'width', 'thickness', 'name', 'plinth'],
   place: ['at'],
   box: ['order'],
-  hanging: ['room', 'name', 'at', 'top', 'web', 'on'],
+  // name, top and web were the shape before P13a: a part written over drops them.
+  hanging: ['room', 'shape', 'at', 'size', 'flipped', 'tilt', 'w', 'h', 'picture', 'holds', 'on', 'name', 'top', 'web'],
 };
 const isManaged = (kind: RoomKind) => kind === 'look' || kind in MANAGED;
 
@@ -41,7 +43,7 @@ function roomParts(room: Furnished): RoomPart[] {
     ...wall.bookcases.map((c): RoomPart => ({ kind: 'bookcase', ...defined({ id: c.id, room: r, x: c.x, name: c.name, width: c.width, rows: c.rows, dividers: c.dividers, shape: c.shape }) }) as RoomPart),
     ...wall.shelves.map((b): RoomPart => ({ kind: 'wallShelf', ...defined({ id: b.id, room: r, x: b.x, y: b.y, width: b.w, thickness: b.thickness, name: b.name, plinth: b.plinth }) }) as RoomPart),
     ...Object.entries(state.spots).map(([k, s]): RoomPart => ({ id: placeId(k), kind: 'place', at: { room: r, ...s } })),
-    ...hangings.map((h): RoomPart => ({ kind: 'hanging', ...defined({ id: h.id, room: r, name: h.name, at: h.box, top: h.top, web: h.web, on: h.on }) }) as RoomPart),
+    ...hangings.map(({ id, kind: shape, x, y, ...h }): RoomPart => ({ kind: 'hanging', ...defined({ id, room: r, shape, at: { x, y }, ...h }) }) as RoomPart),
   ];
 }
 
@@ -136,12 +138,21 @@ function readSpot(at: Record<string, unknown>): (Spot & { room: RoomName }) | nu
   return defined({ room: at.room, on: at.on, x: at.x, pose: at.pose as Pose, angle: at.angle || undefined, flipped: at.flipped, view: at.view }) as unknown as Spot & { room: RoomName };
 }
 
-const isBox = (b: unknown): b is { x: number; y: number; w: number; h: number } => obj(b) && num(b.x) && num(b.y) && num(b.w) && num(b.h);
+const isPoint = (b: unknown): b is { x: number; y: number } => obj(b) && num(b.x) && num(b.y);
+const positive = (v: unknown) => num(v) && v > 0;
+const isHolds = (v: unknown) => obj(v) && str(v.edge) && num(v.along);
+const isStuck = (v: unknown) => obj(v) && str(v.id) && str(v.side) && num(v.u) && num(v.v) && maybe(v.wall, yes);
 
+/** The details a hanging may have, and what each must be when it has it. */
+const HANG_DETAILS: ReadonlyArray<[string, (v: unknown) => boolean]> = [
+  ['flipped', yes], ['tilt', num], ['w', positive], ['h', positive], ['picture', str], ['holds', isHolds], ['on', isStuck],
+];
+
+/** A hanging from its part (P13a), or null when it is not sound. */
 function hangingFrom(p: RoomPart): Hanging | null {
-  const b = p.at;
-  if (!isRoom(p.room) || !str(p.name) || !num(p.top) || !isBox(b) || !maybe(p.web, yes) || !maybe(p.on, str)) return null;
-  return defined({ id: p.id, name: p.name, box: { x: b.x, y: b.y, w: b.w, h: b.h }, top: p.top, web: p.web, on: p.on }) as unknown as Hanging;
+  const { at, shape } = p;
+  if (!isRoom(p.room) || !isHangKind(shape) || !isPoint(at) || !positive(p.size) || !HANG_DETAILS.every(([k, ok]) => maybe(p[k], ok))) return null;
+  return defined({ id: p.id, kind: shape, x: at.x, y: at.y, size: p.size, flipped: p.flipped, tilt: p.tilt, w: p.w, h: p.h, picture: p.picture, holds: p.holds, on: p.on }) as unknown as Hanging;
 }
 
 function lookFrom(p: RoomPart): Look {
@@ -181,7 +192,7 @@ function roomFrom(parts: readonly RoomPart[], { room, shared }: { room: RoomName
     const { room: r, ...spot } = spotFrom(p.at)!;
     if (r === room) spots[thingOf(p.id)] = spot;
   }
-  const hangings = ofKind(parts, 'hanging').filter((p) => p.room === room).map((p) => hangingFrom(p)!);
+  const hangings = ofKind(parts, 'hanging').filter((p) => p.room === room).map(hangingFrom).filter((h): h is Hanging => !!h);
   const { thing, ...state } = shared;
   return { wall, state: { spots, ...state }, hangings, thing };
 }

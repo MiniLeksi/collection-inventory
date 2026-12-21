@@ -29,7 +29,7 @@ function small(): Home {
         { id: 'p1', x: 1800, y: 690, w: 170, name: 'Plinth', plinth: true },
       ]),
       state: { spots: { b1: { on: 'c1:s2', x: 10, pose: 'stand', angle: -8 }, b2: { on: 'c1:s2', x: 80.25, pose: 'flat', flipped: true } }, box: ['b3'], looks, push: 'b1-1' },
-      hangings: [{ id: 'h1', name: 'a poster', box: { x: 2300, y: 100, w: 120, h: 160 }, top: 100 }],
+      hangings: [{ id: 'h1', kind: 'raven', x: 2300, y: 100, size: 1 }, { id: 'h2', kind: 'sbat', x: 0, y: 0, size: 0.9, tilt: -12, on: { id: 'b1', side: 'spine', u: 10, v: 40 } }],
       thing,
     },
     there: { wall: { ...wallOf('crypt', [{ id: 'k1', x: 50, name: 'Coffin', shape: 'coffin' }]), built: { bay: 40, box: -20 } }, state: { spots: {}, box: ['b3'], looks }, hangings: [], thing },
@@ -181,7 +181,10 @@ const SOUND = {
   bookcase: { id: 'c1', kind: 'bookcase', room: 'lib', x: 100, name: 'Oak', width: 700, shape: 'glass', rows: [soundRow], dividers: [soundDivider] },
   wallShelf: { id: 'w1', kind: 'wallShelf', room: 'lib', x: 10, y: 400, width: 300, name: 'Shelf', thickness: 30, plinth: true },
   place: { id: placeId('b1'), kind: 'place', at: { room: 'lib', on: 'floor', x: 10, pose: 'face', angle: 5, flipped: true, view: 2 } },
-  hanging: { id: 'h1', kind: 'hanging', room: 'lib', name: 'a poster', at: { x: 1, y: 2, w: 3, h: 4 }, top: 100, web: true, on: 'w1' },
+  hanging: {
+    id: 'h1', kind: 'hanging', room: 'lib', shape: 'mine', at: { x: 1, y: 2 }, size: 0.9, flipped: true, tilt: -12, w: 3, h: 4, picture: 'abc',
+    holds: { edge: 'w1', along: 5 }, on: { id: 'chest', side: '', u: 6, v: 7, wall: true },
+  },
 } satisfies Record<string, RoomPart>;
 
 /** What one room holds of a part, by kind; empty when the part was left out. */
@@ -235,11 +238,18 @@ const SPOILT: [string, RoomPart][] = [
   ).map(([what, d]): [string, RoomPart] => [`a thing ${what}`, spoilAt(d) as RoomPart]),
   ...(
     [
-      ['in no room', { room: 'crypt ' }], ['with a number for a name', { name: 5 }], ['with a word for its top', { top: 'x' }],
-      ['with no box', { at: null }], ['with a cobweb by a word', { web: 'yes' }], ['on a number', { on: 5 }],
+      ['in no room', { room: 'crypt ' }], ['of no kind there is', { shape: 'poster' }], ['with a number for a kind', { shape: 5 }],
+      ['with no kind', { shape: undefined }], ['with no place', { at: null }], ['with no size', { size: undefined }], ['of size 0', { size: 0 }],
+      ['of a size below 0', { size: -1 }], ['with a word for its size', { size: '1' }], ['said not to be flipped', { flipped: false }],
+      ['with a word for its tilt', { tilt: 'left' }], ['with a width of 0', { w: 0 }], ['with a height below 0', { h: -2 }],
+      ['with a number for its picture', { picture: 5 }], ['holding on to a number', { holds: { edge: 5, along: 0 } }],
+      ['holding on to an edge but not how far along', { holds: { edge: 'w1' } }], ['holding on to a word', { holds: 'w1' }],
+      ['stuck on a word, as before P13a', { on: 'w1' }], ['stuck on something with no v', { on: { id: 'c1', side: 'l', u: 1 } }],
+      ['stuck on a side by a number', { on: { id: 'c1', side: 1, u: 1, v: 2 } }], ['stuck on the wall said not to be', { on: { id: 'c1', side: 'l', u: 1, v: 2, wall: false } }],
+      ['in the old shape before P13a', { shape: undefined, name: 'a poster', at: { x: 1, y: 2, w: 3, h: 4 }, top: 100 }],
     ] as const
   ).map(([what, d]): [string, RoomPart] => [`a decoration ${what}`, { ...SOUND.hanging, ...d } as RoomPart]),
-  ...(['x', 'y', 'w', 'h'] as const).flatMap((k): [string, RoomPart][] => [
+  ...(['x', 'y'] as const).flatMap((k): [string, RoomPart][] => [
     [`a decoration with a word for its ${k}`, spoilBox({ [k]: 'x' }) as RoomPart],
     [`a decoration with no ${k}`, spoilBox({ [k]: undefined }) as RoomPart],
   ]),
@@ -250,7 +260,9 @@ describe('R10 every detail read back is checked', () => {
     expect(readBack([SOUND.bookcase]).bookcase).toStrictEqual([{ id: 'c1', x: 100, name: 'Oak', width: 700, rows: [soundRow], dividers: [soundDivider], shape: 'glass' }]);
     expect(readBack([SOUND.wallShelf]).wallShelf).toStrictEqual([{ id: 'w1', x: 10, y: 400, w: 300, name: 'Shelf', thickness: 30, plinth: true }]);
     expect(readBack([SOUND.place]).place).toStrictEqual([['b1', { on: 'floor', x: 10, pose: 'face', angle: 5, flipped: true, view: 2 }]]);
-    expect(readBack([SOUND.hanging]).hanging).toStrictEqual([{ id: 'h1', name: 'a poster', box: { x: 1, y: 2, w: 3, h: 4 }, top: 100, web: true, on: 'w1' }]);
+    expect(readBack([SOUND.hanging]).hanging).toStrictEqual([
+      { id: 'h1', kind: 'mine', x: 1, y: 2, size: 0.9, flipped: true, tilt: -12, w: 3, h: 4, picture: 'abc', holds: { edge: 'w1', along: 5 }, on: { id: 'chest', side: '', u: 6, v: 7, wall: true } },
+    ]);
   });
 
   it('a bookcase of each shape is read', () => {
@@ -269,7 +281,7 @@ describe('R10 every detail read back is checked', () => {
     expect(readBack([{ ...SOUND.bookcase, rows: [{ id: 's1', height: 150, thickness: 14 }], dividers: [{ id: 'd1', x: 3, thickness: 12, from: 's1', to: 's1' }] }]).bookcase).toHaveLength(1);
     expect(readBack([bare(SOUND.wallShelf, 'thickness', 'plinth')]).wallShelf).toStrictEqual([{ id: 'w1', x: 10, y: 400, w: 300, name: 'Shelf' }]);
     expect(readBack([{ ...SOUND.place, at: { room: 'lib', on: 'floor', x: 10, pose: 'flat' } }]).place).toStrictEqual([['b1', { on: 'floor', x: 10, pose: 'flat' }]]);
-    expect(readBack([bare(SOUND.hanging, 'web', 'on')]).hanging).toStrictEqual([{ id: 'h1', name: 'a poster', box: { x: 1, y: 2, w: 3, h: 4 }, top: 100 }]);
+    expect(readBack([bare(SOUND.hanging, 'flipped', 'tilt', 'w', 'h', 'picture', 'holds', 'on')]).hanging).toStrictEqual([{ id: 'h1', kind: 'mine', x: 1, y: 2, size: 0.9 }]);
   });
 
   it('a thing saved standing straight (angle 0) opens with no angle', () => {
@@ -299,7 +311,7 @@ describe('R10 every detail read back is checked', () => {
     const lib = home.here;
     const later: Home = {
       ...home,
-      here: { ...lib, wall: { ...lib.wall, shelves: lib.wall.shelves.map(({ plinth: _p, ...s }) => s) }, hangings: lib.hangings.map(({ web: _w, on: _o, ...h }) => h) },
+      here: { ...lib, wall: { ...lib.wall, shelves: lib.wall.shelves.map(({ plinth: _p, ...s }) => s) }, hangings: lib.hangings.map(({ flipped: _f, on: _o, ...h }) => h) },
     };
     const before: RoomPart[] = [{ ...SOUND.bookcase, wood: 'oak' }, { ...SOUND.wallShelf, colour: 'red' }, { ...SOUND.hanging, glow: 2 }];
     const saved = partsOf(later, before);
@@ -309,7 +321,7 @@ describe('R10 every detail read back is checked', () => {
     const w1 = saved.find((p) => p.id === 'w1')!;
     expect([w1.colour, 'plinth' in w1]).toEqual(['red', false]);
     const h1 = saved.find((p) => p.id === 'h1')!;
-    expect([h1.glow, 'web' in h1, 'on' in h1]).toEqual([2, false, false]);
+    expect([h1.glow, 'flipped' in h1, 'on' in h1, h1.tilt]).toEqual([2, false, false, -12]);
   });
 
   it('a look is saved whole: details the owner took back are gone', () => {

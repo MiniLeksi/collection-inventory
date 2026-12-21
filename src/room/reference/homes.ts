@@ -1,5 +1,5 @@
-// Tests only (package P4c): homes to start from. The approved prototype's two rooms (without cobwebs and stickers,
-// which follow the wood in P13a), and small homes built by hand for the edge cases.
+// Tests only (package P4c): homes to start from. The approved prototype's two rooms (with their cobwebs and stickers
+// since P13a), and small homes built by hand for the edge cases.
 import type { Furnished } from '../carpentry';
 import type { Home } from '../home';
 import { withLooks } from '../saving';
@@ -24,7 +24,7 @@ function furnished(proto: Prototype, state: Any, base: (id: string) => Thing): F
   return {
     wall: wallFrom(state),
     state: { spots: spotsFrom(state.P, boardIds(state)), box: [...proto.c.state.box], ...(Object.keys(looks).length ? { looks } : {}) },
-    hangings: hangingsFrom(proto, state.hang),
+    hangings: hangingsFrom(proto, state.hang, state),
     thing: withLooks(base, looks),
   };
 }
@@ -45,7 +45,7 @@ export async function prototypeStart(here: RoomName): Promise<Start> {
     return t;
   };
   const there = P.around(c.state);
-  const home: Home = { here: furnished(proto, c.state, base), there: furnished(proto, { ...there, hang: there.hang.filter((h: Any) => !P.HANG[h.k].web && !h.on) }, base) };
+  const home: Home = { here: furnished(proto, c.state, base), there: furnished(proto, there, base) };
   const all = [...Object.keys(c.state.P), ...Object.keys(there.P), ...c.state.box];
   return { home, base, owned: new Set(all.filter((k) => base(k).shape !== 'decoration' && !base(k).placeOnly)) };
 }

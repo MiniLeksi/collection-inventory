@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-21, package P13a (decorations, the rules; decisions 181 to 184, spec DE1 to DE8), built: posters, spider webs, spiders and stickers now follow the prototype's rules in the app. A poster stays on free wall (things may stand in front of it); a web always holds on to the ceiling, a shelf, a bookcase's side or the window, goes along when the wood moves, and comes loose when there is nothing left to hold; a sticker lies on a book, a jar, a Pop's box, a poster, a shelf, the chest or a bookcase's frame and moves with it. Everything is compared with the prototype at random and checked after every action. Nothing of it is drawn yet: the screens are P13b, next.
+
 2026-12-21, package P12 (the Summoning; decisions 177 to 180, spec SU1 to SU7), built: **The Summoning** in the rooms bar opens an empty room; call a name and everything of it appears, with what is missing; a thing says where it stands, with **Go to it**; the name stays in the other rooms, glowing, until **Clear**. With 2,000 books a name shows in under 100 ms after the typing pause. Next: P13 (decorations).
 
 2026-12-21, package P11b (the Choir's order list and own photos; decisions 174 to 176, spec CH11 to CH16), built: **The order** lists the CDs, to move with buttons, ↑ ↓ or dragging, and one Undo takes a run of moves of one CD back; an open case takes your own photo of the case and of the disc; **I don't have it** moves a CD to the wish list and keeps its faint place. Next: P12 (Summoning).

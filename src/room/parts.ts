@@ -69,7 +69,9 @@ export interface Placement {
  *  place       (id place:<thing>) at: Placement. The thing is an item of the collection or a decoration.
  *  look        (id look:<thing>) a book's width, height, colour, text colour, title; a figure's size; own photo.
  *  decoration  shape (candle, skull, raven…), lit.
- *  hanging     shape (poster, sticker, cobweb), picture (a photo hash, for own pictures), at, size, on (what it is stuck to).
+ *  hanging     room, shape (him, web, sbat… see hangings.ts), at {x, y}, size, flipped, tilt, w and h (an own picture's
+ *              shape), picture (a photo hash, for own pictures), holds {edge, along} (a web), on {id, side, u, v, wall}
+ *              (what a sticker lies on).
  *  box         (id box) order: the thing ids in the unpacking box, in the owner's order.
  *  series      (id series:<name>) roman: numbers in Roman numerals.
  *  wheel       (id wheel) order: the CDs on the Choir's wheel, in the owner's order (package P11a).

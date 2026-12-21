@@ -69,6 +69,7 @@ export function thingFrom(i: Any): Thing {
     ...(i.kind === 'CD' ? { cd: true } : {}),
     ...(i.vs ? { views: i.vs.map((v: Any) => ({ w: v.w, h: v.h, ...(v.box ? { box: true } : {}) })) } : {}),
     ...(i.z && i.z !== 1 ? { scale: i.z } : {}),
+    ...(shape === 'decoration' ? { art: i.k } : {}),
   };
 }
 

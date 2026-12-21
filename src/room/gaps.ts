@@ -1,7 +1,7 @@
 // Gaps on a row (package P4b stage 4, carried over from the prototype's `rowTight` in cases.js and `widen`): close
 // every gap on a row, or open one after a thing. Things keep their order; dividers split a row into parts.
 import type { Board } from './bookcase';
-import { kept, refused, layoutFor, type Built, type Furnished } from './carpentry';
+import { placed, refused, layoutFor, type Built, type Furnished } from './carpentry';
 import { Placer } from './place';
 import { bridges, isStable, rowOn, surfaceOf, towerOf, type Layout } from './support';
 import type { Spot, Spots } from './things';
@@ -43,7 +43,7 @@ export function closeGaps(room: Furnished, { board }: { board: string }): Built 
   });
   if (!n) return refused(room, 'There is no gap to close on this row.');
   if (shaken(L, N, { b, row: l })) return refused(room, 'Something lies across the tops there and would fall. Move that first.');
-  return kept({ ...room, state: { ...room.state, spots: N } }, 'Everything on this row stands together now, in the same order.');
+  return placed({ ...room, state: { ...room.state, spots: N } }, 'Everything on this row stands together now, in the same order.');
 }
 
 /** A gap opened after a thing (the pile it is in): what follows slides right, or if there is no room, it and what is before it slide left. */
@@ -81,5 +81,5 @@ export function openGap(room: Furnished, { id: picked }: { id: string }): Built 
     }
   } else return refused(room, 'This shelf is full. Take something off it first.');
   if (shaken(L, N, { b, row, also: true })) return refused(room, 'Something is in the way there. Move that first.');
-  return kept({ ...room, state: { ...room.state, spots: N } }, 'There is a gap after it now.');
+  return placed({ ...room, state: { ...room.state, spots: N } }, 'There is a gap after it now.');
 }

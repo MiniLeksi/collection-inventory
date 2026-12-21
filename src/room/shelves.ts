@@ -66,7 +66,7 @@ const atTheEnd = (room: Furnished, after: Furnished) => refused(room, `${wallHol
 
 /** The highest anything reaches on the wall: a shelf dragged up stops a little below it, or at 130. */
 function roof(room: Furnished): number {
-  return Math.min(56, ...room.wall.bookcases.map((c) => 56 + shapeOf(c).up), ...room.wall.shelves.map((b) => b.y - 204), ...room.hangings.filter((h) => !h.on).map((h) => h.top - 12));
+  return Math.min(56, ...room.wall.bookcases.map((c) => 56 + shapeOf(c).up), ...room.wall.shelves.map((b) => b.y - 204), ...room.hangings.filter((h) => !h.on).map((h) => h.y - 12));
 }
 
 /**

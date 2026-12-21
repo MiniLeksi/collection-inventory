@@ -27,6 +27,8 @@ export interface Thing {
   scale?: number;
   /** Not owned: only its place is kept (decision 84). It never goes into the unpacking box. */
   placeOnly?: boolean;
+  /** A decoration: which one it is (eyejar, lantern…), for the flat part a sticker holds on (stickers.ts). */
+  art?: string;
 }
 
 /**

@@ -2,6 +2,7 @@
 // `rowH`, `rowT`, `rowL`, `trim`, `free`, `addRow`, `dropRow`, `shove`, `caseW` with `grow`, and `caseH` with
 // `needs`). Every change is checked by `sound`; asked for more than fits, it goes as far as it can.
 import { DEFAULT_ROWS, rowBoardId, rowName, shapeOf, type Bookcase, type Shape, type ShelfRow } from './bookcase';
+import { middleOf, shifted } from './hangings';
 import { bookcaseIn, built, emptied, goesWhere, kept, layoutFor, reach, refused, sound, tell, thingsOn, withBookcase, WOOD, type Built, type Furnished, type Made } from './carpentry';
 import { Placer } from './place';
 import { onTop, rootOf, sizeIn } from './support';
@@ -167,7 +168,7 @@ function grow(room: Furnished, { id, v }: { id: string; v: number }): Made<Furni
         box: wall.built.box + (CRATE.x + 100 + wall.built.box > E ? d : 0),
       },
     },
-    hangings: room.hangings.map((h) => (!h.on && h.box.x + h.box.w / 2 > E ? { ...h, box: { ...h.box, x: h.box.x + d } } : h)),
+    hangings: room.hangings.map((h) => shifted(h, middleOf(h) > E ? d : 0)),
   };
   return sound(room, after, id);
 }

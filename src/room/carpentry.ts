@@ -1,28 +1,21 @@
 // Carpentry, the shared part (package P4b stage 4, carried over from the prototype's `sound`, `reach`, `tell`,
 // `bump`, `hangsOk`, `thingsOn`, `emptied`, `goesWhere` and the coffin's `centred`): the limits of the wood, the check
 // every change to the wood must pass, "as far as it goes", and what happens to things on wood that is taken away.
-// Cobwebs and stickers that follow the wood come with P13a; here only posters hang on the wall.
+// Posters must stay free (hangings.ts); cobwebs and stickers follow the wood (wallSettle.ts, P13a).
 import { saved, type RoomState } from './actions';
 import { coffinIn, rowBoardId, shapeOf, type Bookcase, type Divider, type Shape } from './bookcase';
 import { Placer } from './place';
 import { layoutOf, onTop, rectOf, rootOf, type Layout } from './support';
+import { hangFlaw, holeOf, posterBoxes, type Hanging } from './hangings';
 import { overlaps, type Box, type Spots, type Thing } from './things';
-import { CEILING, depthOf, FLOOR, obstaclesOfWall, ROOMS, wallWidth, type Obstacle, type Wall } from './wall';
+import { CEILING, depthOf, obstaclesOfWall, wallWidth, type Obstacle, type Wall } from './wall';
+import { settleWall } from './wallSettle';
+
+export type { Hanging } from './hangings';
+export { roomWidth } from './hangings';
 
 /** The wood's limits: board thickness, inside width, a row's clear height, the bookcase's height, rows, shortest row. */
 export const WOOD = { t: [8, 42], w: [240, 1400], h: [60, 420], H: [220, 780 - CEILING], n: 8, min: 60 } as const;
-
-/** Something on the wall: a poster, a sticker or a cobweb, as the box it fills (turned, if it is turned). */
-export interface Hanging {
-  id: string;
-  name: string;
-  box: Box;
-  /** The top of its picture before it is turned: the highest a wall shelf may be dragged depends on it. */
-  top: number;
-  web?: boolean;
-  /** The thing or wood it is stuck to (P13a). */
-  on?: string;
-}
 
 /** The room as carpentry sees it: the wall, where things stand, what hangs, and the things themselves. */
 export interface Furnished {
@@ -60,7 +53,7 @@ export interface Built {
 /** Made, or the reason it could not be. */
 export type Made<T> = { o: T } | { why: string };
 
-export const postersOf = (room: Furnished): Obstacle[] => room.hangings.filter((h) => !h.on && !h.web).map((h) => ({ ...h.box, id: h.id, name: h.name }));
+export const postersOf = (room: Furnished): Obstacle[] => posterBoxes(room);
 export const layoutFor = (room: Furnished): Layout => layoutOf(room.wall, room.thing, postersOf(room));
 export const bookcaseIn = (wall: Wall, id: string): Bookcase => wall.bookcases.find((c) => c.id === id)!;
 export const withBookcase = (wall: Wall, c: Bookcase): Wall => ({ ...wall, bookcases: wall.bookcases.map((q) => (q.id === c.id ? c : q)) });
@@ -68,8 +61,18 @@ export const withBookcase = (wall: Wall, c: Bookcase): Wall => ({ ...wall, bookc
 /** The room unchanged, with a sentence. */
 export const refused = (room: Furnished, say: string): Built => ({ room, say, changed: false });
 
-/** The changed room, with leaning books settled against the new wood and the sentence for it. */
+/**
+ * The changed room, with leaning books settled against the new wood, then the cobwebs and stickers settled on it
+ * (the prototype's `save`), and the sentence for both.
+ */
 export function kept(room: Furnished, say: string): Built {
+  const out = placed(room, say);
+  const wall = settleWall(out.room);
+  return { room: wall.room, say: out.say + wall.say, changed: true };
+}
+
+/** The changed room when only things moved, not wood: leaning books settled; the wall stays as it is. */
+export function placed(room: Furnished, say: string): Built {
   const out = saved(layoutFor(room), room.state, say);
   return { room: { ...room, state: out.state }, say: out.say, changed: true };
 }
@@ -169,11 +172,6 @@ function thingOutside(room: Furnished, id: string): string {
   return '';
 }
 
-const holeOf = (wall: Wall): Obstacle => {
-  const h = ROOMS[wall.room].hole;
-  return { ...h, x: h.x + wall.built.bay };
-};
-
 /** What a wall shelf (with what stands on it) would run into, by name; '' when nothing. */
 export function bumps(room: Furnished, id: string): string {
   const L = layoutFor(room);
@@ -206,23 +204,6 @@ export function wallHolds(room: Furnished): string {
     return r.x + r.w > W - 20 + 0.01; // past the floor's end (the prototype allowed 1 more)
   });
   return k ? room.thing(k).name : '';
-}
-
-/** How long the wall is, posters included. */
-export const roomWidth = (room: Furnished) => Math.max(wallWidth(room.wall), ...room.hangings.filter((h) => !h.on).map((h) => h.box.x + h.box.w + 10));
-
-/** The name of a poster that would be past the wall's end, the ceiling or the floor, or covered by something. */
-function hangFlaw(room: Furnished): string {
-  const flat = room.hangings.filter((h) => !h.web);
-  const W = roomWidth(room);
-  const blocks = [...obstaclesOfWall(room.wall), holeOf(room.wall)];
-  const hit = (h: Hanging) => {
-    const r = h.box;
-    if (r.x < 0 || r.x + r.w > W) return true;
-    if (r.y < CEILING + 4 || r.y + r.h > FLOOR) return true;
-    return [...blocks, ...flat.filter((q) => q.id !== h.id && !q.on).map((q) => q.box)].some((o) => overlaps(r, o));
-  };
-  return flat.find((h) => !h.on && hit(h))?.name ?? '';
 }
 
 /**

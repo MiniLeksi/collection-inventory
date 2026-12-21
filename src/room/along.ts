@@ -3,6 +3,7 @@
 // `wallClumps`, `compact`, `caseDown`, and `caseNew`). Nothing here happens by itself: a bookcase taken away leaves
 // its gap until the owner presses Compact.
 import { rowBoardId, shapeOf, type Bookcase } from './bookcase';
+import { middleOf, shifted } from './hangings';
 import { bookcaseIn, emptied, wallHolds, goesWhere, kept, layoutFor, postersOf, refused, roomWidth, sound, tell, thingsOn, withBookcase, type Built, type Furnished, type Made } from './carpentry';
 import { onTop, rectOf, rootOf } from './support';
 import type { Spot } from './things';
@@ -80,7 +81,7 @@ function slideAll(room: Furnished, f: (m: number) => number): Furnished {
       shelves: wall.shelves.map((b) => ({ ...b, x: b.x + f(b.x + b.w / 2) })),
       built: { bay: bay + f(ROOMS[wall.room].mid + bay), box: box + f(CRATE.x + box + CRATE.w / 2) },
     },
-    hangings: room.hangings.map((h) => (h.on ? h : { ...h, box: { ...h.box, x: h.box.x + f(h.box.x + h.box.w / 2) } })),
+    hangings: room.hangings.map((h) => shifted(h, f(middleOf(h)))),
   };
 }
 

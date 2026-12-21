@@ -294,6 +294,21 @@ Behind the same switch as the Library. A room only for finding: it is empty, you
 | SU6 | The search stays | Given a name called, when I go to another room, then that room says **Looking for “…”** with **Clear**, and the things of that name glow there (the Choir turns to the first). **Clear** ends it. In the Choir, with more than one CD of that name, **Next one** turns to the next. The next visit to Summoning is empty |
 | SU7 | Fits and quick | Given a 1280 by 720 laptop, then the room fits without scrolling the page (the shelves scroll), with no accessibility faults; with 2,000 books a called name shows as quickly as a search in the list (F6) |
 
+### Decorations on the wall, the rules (package P13a, decisions 181 to 184)
+
+The rules for what hangs on the wall of the Library and the Crypt, carried over from the prototype and checked against it at random (requests 58, 65 and 70). The screens to hang, drag and change them, and pictures of your own, come with P13b.
+
+| ID | Rule | Check |
+|---|---|---|
+| DE1 | What hangs | Posters (HIM, Picture, Nosferatu, Raven, Skull, Moon), a spider web, a spider, and stickers (bat, skull, heart, your own). Each has its own size; a poster, web or spider goes from 50 to 220 %, a sticker from 15 to 500 % |
+| DE2 | Posters stay free | Given a poster, then it never covers wood, a wall shelf or plinth, the window or rose window, the unpacking box or another poster, and stays below the ceiling, above 776 and within the wall. Things stand in front of the wall: a figure may stand before a poster, and never stops one (request 70). Wood that would cover a poster stops: "The skull poster is in the way." |
+| DE3 | Nothing floats | Given a web, then one straight edge of it lies on something: the ceiling, the underside of a wall shelf, the side of a bookcase (not a coffin), or the Library's window and sill; a spider hangs by its thread from the underside of something. A web never grows over a bookcase's inside, a shelf, the window, the chest or tomb, the box or a poster |
+| DE4 | Webs go along | Given wood that moves, grows or shrinks, then a web on it goes along, as far along the edge as before. When its edge is gone or now covered, it takes hold of the nearest other edge within 90 (right into a corner when one is near); with nothing in reach it comes loose: "… The spider web came loose and is put away." |
+| DE5 | Stickers lie on something | Given a sticker, then it lies flat on a book's spine or cover, a Pop's box, the flat part of a jar or lantern, a poster, the edge of a wall shelf, a plinth, the chest or the tomb's sides, a bookcase's frame or top; or on the bare wall, kept free like a poster. On a thing it moves, leans, lies and turns with it, and is never bigger than that side or over its edge, whatever size the thing has. Let go on a loose figure: "It does not hold on that…"; off the smooth part: "It only holds on the smooth part of that."; inside a bookcase: "There it would hang in the air…" |
+| DE6 | Stickers come loose | Given a bookcase taken away (or its frame side gone), then a sticker on it comes loose and is put away, and the sentence says so. A sticker on a thing goes with the thing, into the box too |
+| DE7 | Your moves | Hang up (on free wall nearest what you see, at 100, 80 or 60 %; a web at the nearest edge; or "No free wall for it. Take something down first."), drag, step with the arrows (6, or 1 with Shift), size, turn a web around, tilt a sticker, put away. Each says what the prototype says, and what would cover something is refused with its name |
+| DE8 | Saved | Each hanging is a part of its own (kind, place, size, turned, tilt, what it holds on to or lies on). A part in another shape is left as it was and not shown |
+
 ## 4. Tech (details in ADRs 0004 to 0006)
 
 - One installable web app (React, TypeScript, Vite) hosted on GitHub Pages. On Windows, install it from Edge; on the iPhone, add it to the Home Screen.

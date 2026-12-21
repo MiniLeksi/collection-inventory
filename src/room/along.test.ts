@@ -20,7 +20,7 @@ const floorEnd = wallWidth(wall) - 20;
 const room: Furnished = {
   wall,
   state: { spots: { b: { on: 'floor', x: floorEnd - 20 - 31, pose: 'stand' } }, box: [] },
-  hangings: [{ id: 'p', name: 'Poster', top: 100, box: { x: floorEnd, y: 100, w: 200, h: 300 } }],
+  hangings: [{ id: 'p', kind: 'him', x: floorEnd, y: 100, size: 1 }],
   thing: (id) => book(id),
 };
 
