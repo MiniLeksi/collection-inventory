@@ -297,7 +297,7 @@ Every check has a test; speed at the sizes of section 7; accessibility with axe 
 | P10a Crypt rules | Opus | done (poses and the outline for "sticking out" not done) | 2026-12-21: decisions 163 to 166, spec CR1 to CR8. The door both ways, the first Crypt filled by the placing rules (150 figures and 40 Pops fit), everything of the Library works there, Take to the Crypt / Library, 150 figures and 300 Pops: door about 50 ms, a step about 20 ms. Bug B-032 (a fault in the random test's checker). |
 | P10b Crypt furniture | Sonnet | done (cutting figures out of photos, poses and hangings not done) | 2026-12-21: decision 167, spec CR9 and CR10. Figures and Pops drawn as themselves; the rose window and tomb. |
 | P11a Choir wheel | Opus | done (the order list, own photos and dragging from the box onto the wheel are P11b's or not built) | 2026-12-21: decisions 168 to 172, spec CH1 to CH10. The wheel's order saved as one part; the rooms bar; turning by keys, scroll and drag; Tab reaches all 50; a case taken apart; moves, box and back, with Undo. 50 CDs and 2,000 books: to the Choir about 40 ms, a move about 40 ms. |
-| P11b Choir list and photos | Sonnet | | |
+| P11b Choir list and photos | Sonnet | done (dragging from the box onto the wheel is not built) | 2026-12-21: decisions 174 to 176, spec CH11 to CH16. The order as a list with drag and ↑ ↓; one Undo for a run of moves of one CD; own photos of the case and the disc; I don't have it (keeps the place, moves it to the wish list, undoable). 14 deliberate breaks, all caught. |
 | P12 Summoning | Sonnet + Opus review | | |
 | P13a Decorations rules | Opus | | |
 | P13b Decorations screens | Sonnet | | |

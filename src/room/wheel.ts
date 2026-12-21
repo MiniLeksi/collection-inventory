@@ -15,16 +15,20 @@ export function savedWheel(parts: readonly RoomPart[]): string[] {
 
 /**
  * The wheel of this home: every CD the owner has that stands in no room and is not in the unpacking box, in the
- * saved order, then the others oldest first. A CD only wished for is never on it (decision 164).
+ * saved order, then the others oldest first. A CD only wished for is on it only where it had a saved place, as a kept
+ * place (decision 176).
  */
 export function wheelOf(items: readonly Item[], { parts, home }: { parts: readonly RoomPart[]; home: Home }): Wheel {
-  const cds = items.filter((i) => i.type === 'CD' && i.status === 'Owned');
+  const all = items.filter((i) => i.type === 'CD');
+  const cds = all.filter((i) => i.status === 'Owned');
   const away = new Set([...Object.keys(home.here.state.spots), ...Object.keys(home.there.state.spots), ...home.here.state.box]);
   const free = new Map(cds.filter((i) => !away.has(i.id)).map((i) => [i.id, i]));
-  const saved = savedWheel(parts).filter((k) => free.has(k));
+  const kept = new Set(all.filter((i) => i.status === 'Wishlist' && !away.has(i.id)).map((i) => i.id));
+  const saved = savedWheel(parts).filter((k) => free.has(k) || kept.has(k));
+  const missing = new Set(saved.filter((k) => !free.has(k)));
   const known = new Set(saved);
   const added = [...free.values()].filter((i) => !known.has(i.id)).sort(oldestFirst).map((i) => i.id);
-  return { order: [...saved, ...added], cds: new Set(cds.map((i) => i.id)) };
+  return { order: [...saved, ...added], cds: new Set([...cds.map((i) => i.id), ...missing]), missing };
 }
 
 /** The parts with the wheel's order set to this one; the wheel part's other details are kept. */

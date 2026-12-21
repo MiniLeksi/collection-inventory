@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-21, package P11b (the Choir's order list and own photos; decisions 174 to 176, spec CH11 to CH16), built: **The order** lists the CDs, to move with buttons, ↑ ↓ or dragging, and one Undo takes a run of moves of one CD back; an open case takes your own photo of the case and of the disc; **I don't have it** moves a CD to the wish list and keeps its faint place. Next: P12 (Summoning).
+
 2026-12-21, GitHub checks side by side (decision 173, the owner's request 112): a run took 12 to 20 minutes, everything one after another on one machine. Now 13 machines at once; a run takes about 2.5 to 3.5 minutes, with the same checks and limits. Open: B-033, the L11 walking speed test with 2,000 books in a saved room fails now and then on GitHub (it did before the split too).
 
 2026-12-21, package P11a (the Choir's wheel; decisions 168 to 172, spec CH1 to CH10), built: **The Library / The Crypt / The Choir** beside the page title. In the Choir the CDs you own stand on a wheel round a pole, two facing you; it turns with ← →, a scroll or a drag, and every one of 50 can be reached (Tab too). The one under the mouse grows; a click opens the case and takes it apart into back, disc, booklet and lid. **One place earlier / later** and **In the unpacking box** are saved, with Undo; **Unpack** lists the CDs in the box with **Put it on the wheel**. Next: P11b (the order as a list, own photos of the case and the disc, "I don't have it").

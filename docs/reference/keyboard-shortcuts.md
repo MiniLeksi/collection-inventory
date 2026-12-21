@@ -41,17 +41,18 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 
 `↑` and `↓` do nothing to a book. With the mouse, drag a book; with a finger, rest it on a book for a moment, then slide (spec M9 to M13). Every drag has its keys above, and the buttons over the room (Move left, Move right, In the unpacking box, Make a gap after it; Undo and Redo on the line above) do the same for the chosen book. While a book is carried, the keys above move nothing.
 
-### The Choir (with "Try the new rooms" on; P11a)
+### The Choir (with "Try the new rooms" on; P11a, P11b)
 
 | Key | What it does |
 |---|---|
 | `←` `→` | Turns the wheel by one CD. With a case open: opens the CD before or after it |
 | `Tab`, `Shift` `Tab` | To the next or the previous case; the wheel turns to it |
 | `Enter` or `Space` on a case | Opens it, and it comes apart |
-| `Esc` | Closes the open case (the focus goes back to it), else the unpacking box |
+| `↑` `↓` on a row of **The order** | Moves that CD one place up or down |
+| `Esc` | Closes the open case (the focus goes back to it), else the order list or the unpacking box |
 | `Ctrl` `Z`, `Ctrl` `Y` | Undo and redo, as in the Library |
 
-With the mouse, scroll over the wheel or drag it sideways to turn it.
+With the mouse, scroll over the wheel or drag it sideways to turn it, and drag a row of the order list to another place.
 
 ## The room (prototype, round 4)
 

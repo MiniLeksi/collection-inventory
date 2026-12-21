@@ -16,6 +16,8 @@ export interface Home {
 export interface Wheel {
   order: readonly string[];
   cds: ReadonlySet<string>;
+  /** Those on the wheel that are not the owner's any more: a kept place, shown faint (decision 176). */
+  missing: ReadonlySet<string>;
 }
 
 export interface Walked {

@@ -175,7 +175,7 @@ export function applyEdits(parts: readonly RoomPart[], edits: readonly RoomEdit[
 }
 
 /** The details that hold a picture of the owner's own (a sticker, a poster, a photo of a spine), by its hash. */
-const PICTURE_DETAILS = ['picture', 'photo'];
+const PICTURE_DETAILS = ['picture', 'photo', 'cover', 'disc'];
 
 /** The own pictures the rooms use: kept in backups, and copied between devices that show the rooms. */
 export const picturesOf = (parts: readonly RoomPart[]): string[] =>

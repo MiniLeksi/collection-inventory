@@ -141,3 +141,98 @@ test('CH9: the Choir fits a 1280 by 720 laptop without scrolling the page, with 
   await expect(page.getByRole('button', { name: 'Back to the wheel' })).toBeInViewport();
   expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 });
+
+/** A real picture of one colour, made in the page, for the file chooser. */
+async function picture(page: Page, colour: string) {
+  const data = await page.evaluate((colour) => {
+    const c = Object.assign(document.createElement('canvas'), { width: 300, height: 200 });
+    const pen = c.getContext('2d')!;
+    pen.fillStyle = colour;
+    pen.fillRect(0, 0, 300, 200);
+    return c.toDataURL('image/png').split(',')[1]!;
+  }, colour);
+  return { name: 'case.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') };
+}
+
+test('CH11, CH12, CH13: the order opens as a list; a row dragged takes another place; one Undo takes a run of moves back', async ({ page }) => {
+  await start(page, fifty());
+  await page.getByRole('button', { name: 'The order' }).click();
+  const list = page.getByRole('complementary', { name: 'The order' });
+  const names = () => list.locator('.choir__row b').allTextContents();
+  await expect(list.getByRole('listitem')).toHaveCount(50);
+  // Drag the first row onto the third with the mouse.
+  const from = (await list.locator('[data-row="0"]').boundingBox())!;
+  const to = (await list.locator('[data-row="2"]').boundingBox())!;
+  await page.mouse.move(from.x + 40, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await names()).slice(0, 3)).toEqual(['Album 1', 'Album 2', 'Album 0']);
+  // The same CD moved on twice more with the keys: one Undo takes all three moves back.
+  await list.getByRole('button', { name: /Album 0 ·/ }).click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(async () => (await names())[4]).toBe('Album 0');
+  expect((await scanAxe(page, '.choir')).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(async () => (await names()).slice(0, 3)).toEqual(['Album 0', 'Album 1', 'Album 2']);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+});
+
+test('CH14: a photo of the case and of the disc show on the wheel and the open case, and stay after closing the app', async ({ page }) => {
+  await start(page);
+  await page.locator('[data-cd="join"]').click();
+  for (const [button, colour] of [['Use a photo of the case', '#a03040'], ['Use a photo of the disc', '#3060a0']] as const) {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: button }).click();
+    await (await chooser).setFiles(await picture(page, colour));
+    await expect(status(page)).toHaveText(button.includes('case') ? 'That is its case now.' : 'That is its disc now.');
+  }
+  const shown = () => page.locator('.parts img').evaluateAll((all) => new Set(all.map((i) => (i as HTMLImageElement).src)).size);
+  await expect.poll(shown).toBe(2);
+  await page.reload();
+  await openChoir(page);
+  await expect(page.locator('[data-cd="join"] img').first()).toBeAttached();
+  await page.locator('[data-cd="join"]').click();
+  await page.getByRole('button', { name: 'Back to the first disc' }).click();
+  await expect(status(page)).toHaveText('Back to the first disc.');
+  await expect(page.getByRole('button', { name: 'Back to the first cover' })).toBeVisible();
+});
+
+test('CH15: I don’t have it keeps its place faint and puts it on the wish list; Found it and Undo turn it, also after closing the app', async ({ page }) => {
+  await start(page);
+  await page.locator('[data-cd="join"]').click();
+  await page.getByRole('button', { name: 'I don’t have it, only keep its place' }).click();
+  await expect(status(page)).toHaveText('Join Me keeps its place, marked as not yours.');
+  await expect(page.getByText('1 CD on the wheel')).toBeVisible();
+  // The rest of the app hears of it: the wish list holds it now, one more than the six in the sample.
+  await expect(page.getByRole('button', { name: 'Wishlist 7' })).toBeVisible();
+  await page.reload();
+  await openChoir(page);
+  await expect(page.locator('[data-cd="join"]')).toHaveClass(/cd--faint/);
+  await expect(page.getByText('1 CD on the wheel')).toBeVisible();
+  expect((await scanAxe(page, '.choir')).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('2 CDs on the wheel')).toBeVisible();
+  await expect(page.locator('[data-cd="join"]')).not.toHaveClass(/cd--faint/);
+  await expect(page.getByRole('button', { name: 'Wishlist 6' })).toBeVisible();
+});
+
+test('CH9: with the order or a case open, nothing scrolls the page at 1280 by 720, and the case’s buttons are all in view', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await start(page, [...sampleCollection(), ...fifty()]);
+  await page.getByRole('button', { name: 'The order' }).click();
+  expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'The order' }).click();
+  await page.locator('[data-front]').first().click();
+  for (const name of ['Take apart', 'Put together']) if (await page.getByRole('button', { name }).count()) await expect(page.getByRole('button', { name })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Back to the wheel' })).toBeInViewport();
+  expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  // Taken apart, the four parts and their names stay clear of the buttons.
+  await expect(page.locator('.parts')).toHaveAttribute('data-apart', 'true');
+  await page.waitForTimeout(1200);
+  const bottom = await page.locator('.part__tag').evaluateAll((tags) => Math.max(...tags.map((t) => t.getBoundingClientRect().bottom)));
+  const top = await page.locator('.choir__card').evaluate((card) => card.getBoundingClientRect().top);
+  await page.screenshot({ path: test.info().outputPath('choir-open.png') });
+  expect(bottom).toBeLessThanOrEqual(top);
+});

@@ -4,15 +4,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CollectionDb } from '../data/db';
 import { addItem } from '../data/itemsRepo';
-import { roomStore, saveRooms } from '../data/roomRepo';
 import type { Item } from '../domain/item';
 import { choirOf, offWheel, onWheel, turnOnWheel, WHEEL_ID } from './choir';
 import { PUT_BACK } from './editing';
-import { libraryHome, libraryOf } from './library';
+import { libraryHome } from './library';
 import { stepAlong } from './moving';
 import { withOwn } from './ownItems';
 import { placeId, type RoomPart } from './parts';
-import { RoomSession } from './session';
+import { CDS, cd, openChoir } from '../test/choirRoom';
 
 let db: CollectionDb;
 beforeEach(() => {
@@ -22,26 +21,9 @@ afterEach(async () => {
   await db.delete();
 });
 
-const cd = (id: string, createdAt: string, extra: Partial<Item> = {}): Item => ({ id, type: 'CD', names: [`Album ${id}`], creator: 'HIM', status: 'Owned', createdAt, updatedAt: createdAt, ...extra });
-const CDS = [cd('c1', '2026-01-01'), cd('c2', '2026-02-01'), cd('c3', '2026-03-01'), cd('c4', '2026-04-01')];
+const open = (items: readonly Item[], parts: readonly RoomPart[] = []) => openChoir(db, items, parts);
+
 const oak: RoomPart = { id: 'k1', kind: 'bookcase', room: 'lib', x: 0, name: 'Oak' };
-
-async function open(items: readonly Item[], parts: readonly RoomPart[] = []) {
-  for (const i of items) await addItem(db, i);
-  if (parts.length) await saveRooms(db, [], parts);
-  const read = await db.items.toArray();
-  const session = new RoomSession(roomStore(db), (p, own) => libraryHome(withOwn(read, own), p));
-  await session.open();
-  const view = () => {
-    const v = session.current;
-    if (v.kind !== 'open') throw new Error('not open');
-    return v;
-  };
-  const wheel = () => choirOf(read, view().parts).wheel.map((c) => c.id);
-  const box = () => libraryOf(read, view().parts).box.map((t) => t.id);
-  return { session, wheel, box };
-}
-
 const savedWheel = async () => (await db.roomParts.get(WHEEL_ID))?.order;
 
 describe('CH1 what is on the wheel', () => {

@@ -1,17 +1,20 @@
-// The Choir (package P11a, spec CH1 to CH9; the prototype's choir.js): the owner's CDs on a wheel of spokes round an
-// upright pole, seen from the front, two of them facing you. Scrolling, dragging or the arrow keys turn it; the one
-// under the mouse grows; a click opens the case and takes it apart into back, disc, booklet and lid. The order is the
-// owner's and is saved, with Undo; a CD can go into the unpacking box and come back from it onto the wheel.
+// The Choir (packages P11a and P11b, spec CH1 to CH16; the prototype's choir.js): the owner's CDs on a wheel of spokes
+// round an upright pole, seen from the front, two of them facing you. Scrolling, dragging or the arrow keys turn it;
+// the one under the mouse grows; a click opens the case and takes it apart into back, disc, booklet and lid. The order
+// is the owner's and is saved, with Undo; it also opens as a list. A CD can go into the unpacking box and back.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Item } from '../../domain/item';
-import { choirOf, offWheel, onWheel, turnOnWheel, type Choir } from '../choir';
+import { choirOf, foundIt, giveUpPlace, loseIt, moveTo, offWheel, onWheel, photographCd, turnOnWheel, type Choir, type ChoirCd } from '../choir';
 import type { Done } from '../editing';
 import type { Home } from '../home';
-import { libraryOf, type LibraryThing } from '../library';
-import { withOwn } from '../ownItems';
+import { libraryOf } from '../library';
 import type { RoomSession, RoomView } from '../session';
 import { frontTwo, fromFront, spokeAt } from '../wheelTurn';
 import { Parts, Spoke } from './ChoirArt';
+import { ChoirBox } from './ChoirBox';
+import { ChoirCard, type CardActions } from './ChoirCard';
+import { ChoirOrder, type OrderProps } from './ChoirOrder';
+import { useCollection } from './useCollection';
 import { useHistoryKeys } from './useRoomKeys';
 import { useRoomSession } from './useRoomSession';
 import { lessMotion, useWheel } from './useWheel';
@@ -51,10 +54,9 @@ function geometry({ w, h }: { w: number; h: number }): CSSProperties {
 }
 
 /** The collection, the wheel and the CDs in the box, as stored now. */
-function useChoir(read: readonly Item[]) {
+function useChoir(read: readonly Item[], onItemsChanged?: () => void) {
   const { session, view } = useRoomSession(read, 'lib');
-  const own = view.kind === 'open' ? view.own : undefined;
-  const items = useMemo(() => withOwn(read, own), [read, own]);
+  const items = useCollection(read, view, onItemsChanged);
   const open = view.kind === 'open' ? view : null;
   const choir = useMemo(() => (open ? choirOf(items, open.parts) : null), [items, open]);
   const waiting = useMemo(() => (open ? libraryOf(items, open.parts).box.filter((t) => t.item.type === 'CD') : []), [items, open]);
@@ -89,20 +91,37 @@ function useOpenCase(root: React.RefObject<HTMLDivElement | null>) {
   return { sel, apart, setApart, show, close };
 }
 
-/** The line above the wheel: the rooms, how many CDs, what the last change said, Unpack, Undo and Redo. */
-function ChoirTop({ rooms, count, text, open, session, box }: { rooms: ReactNode; count: string; text: string; open: OpenView | null; session: RoomSession; box: { waiting: number; open: boolean; toggle: () => void } }) {
+/** What is open beside the wheel: the unpacking box or the order, one at a time. */
+type Side = 'box' | 'order' | undefined;
+
+interface TopProps {
+  rooms: ReactNode;
+  count: string;
+  text: string;
+  open: OpenView | null;
+  session: RoomSession;
+  waiting: number;
+  side: Side;
+  onSide: (side: Side) => void;
+}
+
+/** The line above the wheel: the rooms, how many CDs, what the last change said, The order, Unpack, Undo and Redo. */
+function ChoirTop({ rooms, count, text, open, session, waiting, side, onSide }: TopProps) {
   return (
     <div className="library__top">
       {rooms}
       <p className="muted">
         {count}
-        {box.waiting > 0 && ` · ${box.waiting} waiting in the unpacking box`}
+        {waiting > 0 && ` · ${waiting} waiting in the unpacking box`}
         {text && ' · '}
         <span role="status">{text}</span>
       </p>
       <span className="arrange__history">
-        <button type="button" className="button button--secondary" aria-expanded={box.open} data-unpack="" onClick={box.toggle}>
-          {`Unpack ${box.waiting}`}
+        <button type="button" className="button button--secondary" aria-expanded={side === 'order'} data-order="" onClick={() => onSide(side === 'order' ? undefined : 'order')}>
+          The order
+        </button>
+        <button type="button" className="button button--secondary" aria-expanded={side === 'box'} data-unpack="" onClick={() => onSide(side === 'box' ? undefined : 'box')}>
+          {`Unpack ${waiting}`}
         </button>
         <button type="button" className="button button--secondary" disabled={!open?.canUndo} onClick={() => void session.undo()}>
           Undo
@@ -130,18 +149,19 @@ function WheelArt({ choir, wheel, opened, onOpen }: { choir: Choir; wheel: Wheel
           <div className="choir__pole" aria-hidden="true" />
           {choir.wheel.map((c, i) => {
             const s = spokeAt(fromFront(i, wheel.at, N), N);
-            return <Spoke key={c.id} item={c.item} angle={s.angle} near={s.near && !opened} dark={s.dark} faint={false} onOpen={onOpen} onFocus={onFocus} />;
+            return <Spoke key={c.id} item={c.item} cover={c.cover} disc={c.disc} angle={s.angle} near={s.near && !opened} dark={s.dark} faint={c.missing} onOpen={onOpen} onFocus={onFocus} />;
           })}
         </div>
       </div>
       {!opened && wheel.still && (
         <div className="choir__caps" data-caps="">
           {two.map((id) => {
-            const item = choir.wheel.find((c) => c.id === id)!.item;
+            const { item, missing } = choir.wheel.find((c) => c.id === id)!;
             return (
               <p key={id} className="choir__cap">
                 <b>{item.names[0]}</b>
                 {item.creator && <span>{item.creator}</span>}
+                {missing && <span>not yours yet</span>}
               </p>
             );
           })}
@@ -151,77 +171,18 @@ function WheelArt({ choir, wheel, opened, onOpen }: { choir: Choir; wheel: Wheel
   );
 }
 
-interface CaseActions {
-  apart: boolean;
-  onApart: () => void;
-  onMove: (d: 1 | -1) => void;
-  onBox: () => void;
-  onClose: () => void;
-}
-
 /** An open case, taken apart or together, and what can be done with it (decisions 88 and 89). */
-function OpenCase({ item, apart, onApart, onMove, onBox, onClose }: { item: Item } & CaseActions) {
+function OpenCase({ cd, ...actions }: { cd: ChoirCd } & CardActions) {
   return (
-    <div className="choir__open" role="group" aria-label={`${nameOf(item)}, opened`}>
-      <Parts item={item} apart={apart} />
-      <div className="choir__card">
-        <p className="choir__name">
-          <b>{item.names[0]}</b>
-          {item.creator && ` · ${item.creator}`}
-        </p>
-        <div className="choir__buttons">
-          <button type="button" className="button button--secondary" autoFocus onClick={onApart}>
-            {apart ? 'Put together' : 'Take apart'}
-          </button>
-          <button type="button" className="button button--secondary" onClick={() => onMove(-1)}>
-            One place earlier
-          </button>
-          <button type="button" className="button button--secondary" onClick={() => onMove(1)}>
-            One place later
-          </button>
-          <button type="button" className="button button--secondary" onClick={onBox}>
-            In the unpacking box
-          </button>
-          <button type="button" className="button button--primary" onClick={onClose}>
-            Back to the wheel
-          </button>
-        </div>
-      </div>
+    <div className="choir__open" role="group" aria-label={`${nameOf(cd.item)}, opened`}>
+      <Parts item={cd.item} cover={cd.cover} disc={cd.disc} apart={actions.apart} />
+      <ChoirCard key={cd.id} cd={cd} {...actions} />
     </div>
   );
 }
 
-/** The unpacking box beside the wheel: the CDs that wait in it, each with Put it on the wheel (decision 88). */
-function ChoirBox({ waiting, onPut }: { waiting: readonly LibraryThing[]; onPut: (id: string) => Promise<unknown> }) {
-  const ref = useRef<HTMLElement>(null);
-  // The button pressed is gone with its CD: the box keeps the focus, so Esc still shuts it.
-  const put = (id: string) => void onPut(id).then(() => ref.current?.contains(document.activeElement) || ref.current?.focus());
-  return (
-    <aside ref={ref} className="wood choir__box" aria-label="The unpacking box" tabIndex={-1}>
-      <h2 className="choir__boxTitle">The unpacking box</h2>
-      {waiting.length ? (
-        <ul className="choir__waiting" aria-label="CDs in the box">
-          {waiting.map((t) => (
-            <li key={t.id}>
-              <span>
-                <b>{t.item.names[0]}</b>
-                {t.item.creator && ` · ${t.item.creator}`}
-              </span>
-              <button type="button" className="button button--secondary" aria-label={`Put it on the wheel: ${nameOf(t.item)}`} onClick={() => put(t.id)}>
-                Put it on the wheel
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted">No CDs wait in the box.</p>
-      )}
-    </aside>
-  );
-}
-
-/** The arrow keys turn the wheel, or with a case open open the next one or the one before; Esc closes the case, then the box. */
-function useChoirKeys({ wheel, order, open, boxOpen, closeBox }: { wheel: Wheel; order: readonly string[]; open: ReturnType<typeof useOpenCase>; boxOpen: boolean; closeBox: () => void }) {
+/** The arrow keys turn the wheel, or with a case open open the next one or the one before; Esc closes the case, then what is beside. */
+function useChoirKeys({ wheel, order, open, side, closeSide }: { wheel: Wheel; order: readonly string[]; open: ReturnType<typeof useOpenCase>; side: Side; closeSide: () => void }) {
   const step = (d: 1 | -1) => {
     if (!open.sel) return wheel.step(d);
     const next = order[(order.indexOf(open.sel) + d + order.length) % order.length];
@@ -230,10 +191,10 @@ function useChoirKeys({ wheel, order, open, boxOpen, closeBox }: { wheel: Wheel;
     open.show(next);
   };
   return (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && (open.sel || boxOpen)) {
+    if (e.key === 'Escape' && (open.sel || side)) {
       e.preventDefault();
       if (open.sel) open.close();
-      else closeBox();
+      else closeSide();
       return;
     }
     const d = arrowOf(e);
@@ -263,23 +224,30 @@ export interface ChoirRoomProps {
   items: readonly Item[];
   /** The rooms to go to, drawn first on the top line. */
   rooms: ReactNode;
+  /** The collection changed here (I don't have it, Found it, or their undo). */
+  onItemsChanged?: () => void;
 }
 
 /** The stage: the wheel, and the open case over it. */
 function ChoirStage({ choir, wheel, opened, change }: { choir: Choir; wheel: Wheel; opened: ReturnType<typeof useOpenCase>; change: Change }) {
   const { ref, size } = useSize();
   const onOpen = useCallback((id: string) => !wheel.wasDragged() && (wheel.turnTo(id), opened.show(id)), [wheel, opened]);
-  const shown = opened.sel ? choir.wheel.find((c) => c.id === opened.sel)?.item : undefined;
+  const shown = opened.sel ? choir.wheel.find((c) => c.id === opened.sel) : undefined;
   const sel = opened.sel ?? '';
+  const owning = (act: (id: string) => (home: Home) => Done) => () => void change(act(sel), sel, [sel]);
   return (
     <section ref={ref} className={`choir__stage${shown ? ' choir__stage--open' : ''}`} aria-label="The Choir" style={geometry(size)} {...wheel.handlers}>
       <WheelArt choir={choir} wheel={wheel} opened={!!shown} onOpen={onOpen} />
       {shown && (
         <OpenCase
-          item={shown}
+          cd={shown}
           apart={opened.apart}
           onApart={() => opened.setApart(!opened.apart)}
           onMove={(d) => void change(turnOnWheel({ id: sel, d }), sel)}
+          onPhoto={(which, hash) => void change(photographCd({ id: sel, which, hash }))}
+          onLose={owning(loseIt)}
+          onFound={owning(foundIt)}
+          onFree={() => void change(giveUpPlace(sel)).then((went) => went && opened.close())}
           onBox={() => void change(offWheel(sel)).then((went) => went && opened.close())}
           onClose={opened.close}
         />
@@ -289,27 +257,53 @@ function ChoirStage({ choir, wheel, opened, change }: { choir: Choir; wheel: Whe
 }
 
 /** A change of the wheel; then the wheel turns to `follow`, the CD it moved. True when something changed. */
-type Change = (act: (home: Home) => Done, follow?: string) => Promise<boolean>;
+type Change = (act: (home: Home) => Done, follow?: string, items?: readonly string[]) => Promise<boolean>;
 
-export function ChoirRoom({ items: read, rooms }: ChoirRoomProps) {
-  const { session, view, open, choir, waiting, order, orderNow } = useChoir(read);
+/** The order list beside the wheel, and its changes: a step, a place, showing one, shutting it. */
+function ChoirSide({ choir, opened, wheel, change, onClose }: { choir: Choir; opened: ReturnType<typeof useOpenCase>; wheel: Wheel; change: Change; onClose: () => void }) {
+  const actions: Omit<OrderProps, 'cds'> = {
+    onStep: (id, d) => void change(turnOnWheel({ id, d }), id),
+    onPlace: (id, at) => void change(moveTo({ id, at }), id),
+    onShow: (id) => {
+      onClose();
+      wheel.turnTo(id);
+      opened.show(id);
+    },
+    onClose,
+  };
+  return <ChoirOrder cds={choir.wheel} {...actions} />;
+}
+
+/** The count of CDs the owner has on the wheel; kept places are not counted. */
+function countOf(choir: Choir): string {
+  const owned = choir.wheel.filter((c) => !c.missing).length;
+  if (choir.wheel.length === 0) return 'Your CDs will stand on the wheel here.';
+  return cds(owned);
+}
+
+export function ChoirRoom({ items: read, rooms, onItemsChanged }: ChoirRoomProps) {
+  const { session, view, open, choir, waiting, order, orderNow } = useChoir(read, onItemsChanged);
   const wheel = useWheel(order);
   const root = useRef<HTMLDivElement>(null);
   const opened = useOpenCase(root);
-  const [boxOpen, setBoxOpen] = useState(false);
+  const [side, setSide] = useState<Side>();
   useHistoryKeys(session, nothing);
-  const onKey = useChoirKeys({ wheel, order, open: opened, boxOpen, closeBox: () => setBoxOpen(false) });
-  const change: Change = async (act, follow) => {
-    const r = await session.act(act);
+  const closeSide = () => {
+    const was = side;
+    setSide(undefined);
+    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(was === 'order' ? '[data-order]' : '[data-unpack]')?.focus({ preventScroll: true }));
+  };
+  const onKey = useChoirKeys({ wheel, order, open: opened, side, closeSide });
+  const change: Change = async (act, follow, items) => {
+    const r = await session.act(act, { items });
     if (r.changed && follow) wheel.turnTo(follow, orderNow());
     return r.changed;
   };
   if (view.kind === 'broken') return <Broken onRetry={() => void session.open()} />;
   if (!choir) return <p className="muted">Opening the Choir…</p>;
-  const count = order.length ? cds(order.length) : 'Your CDs will stand on the wheel here.';
   return (
     <div ref={root} className="library choir" onKeyDown={onKey}>
-      <ChoirTop rooms={rooms} count={count} text={said(view)} open={open} session={session} box={{ waiting: waiting.length, open: boxOpen, toggle: () => setBoxOpen(!boxOpen) }} />
+      <ChoirTop rooms={rooms} count={countOf(choir)} text={said(view)} open={open} session={session} waiting={waiting.length} side={side} onSide={setSide} />
       {open?.failed && (
         <p className="field__error" role="alert">
           {open.say}
@@ -317,7 +311,8 @@ export function ChoirRoom({ items: read, rooms }: ChoirRoomProps) {
       )}
       <div className="library__body">
         <ChoirStage choir={choir} wheel={wheel} opened={opened} change={change} />
-        {boxOpen && <ChoirBox waiting={waiting} onPut={(id) => change(onWheel({ id, after: frontTwo(order, wheel.goingTo())[0] }), id)} />}
+        {side === 'box' && <ChoirBox waiting={waiting} onPut={(id) => change(onWheel({ id, after: frontTwo(order, wheel.goingTo())[0] }), id)} />}
+        {side === 'order' && <ChoirSide choir={choir} opened={opened} wheel={wheel} change={change} onClose={closeSide} />}
       </div>
     </div>
   );

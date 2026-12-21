@@ -22,6 +22,7 @@ import { BookButton, writtenOn } from './BookButton';
 import { SidePanel, useBookLook } from './BookLook';
 import { BookcaseArt } from './BookcaseArt';
 import { ChoirRoom } from './ChoirRoom';
+import { useCollection, useSteady } from './useCollection';
 import { DragLayer } from './DragLayer';
 import type { DragStore } from './dragShow';
 import { bookcaseChosen, useCarpentry } from './LibraryWood';
@@ -36,7 +37,6 @@ import { useRoomSession } from './useRoomSession';
 import { RoomsNav, type Place } from './RoomsNav';
 import { Plate, ShelfButton } from './WoodButtons';
 import { inReadingOrder } from './woodOrder';
-import { withOwn } from '../ownItems';
 import { boardsOfWall } from '../wall';
 import './room.css';
 
@@ -78,15 +78,6 @@ interface RoomProps {
   wood: WoodRef | null;
   /** The unpacking box: whether it is open, and what pressing the chest does. */
   chest: { open: boolean; onPress: () => void };
-}
-
-/** The same function on every draw, calling the latest one given: so a book is not drawn again just because its parent was. */
-function useSteady<T extends unknown[]>(f: (...args: T) => void): (...args: T) => void {
-  const latest = useRef(f);
-  useEffect(() => {
-    latest.current = f;
-  });
-  return useCallback((...args: T) => latest.current(...args), []);
 }
 
 function Room({ library, selectedId, onOpen, onDoor, held, drag, wood, chest }: RoomProps) {
@@ -232,16 +223,6 @@ function useArranging(root: RefObject<HTMLDivElement | null>, { session, view, i
   return { note, say, question, ask, drag, keys, carpentry };
 }
 
-/** The collection as the room shows it, and telling the app when the room deleted from it or brought something back. */
-function useCollection(items: readonly Item[], view: RoomView, onItemsChanged?: () => void): readonly Item[] {
-  const own = view.kind === 'open' ? view.own : undefined;
-  const changed = useSteady(() => onItemsChanged?.());
-  useEffect(() => {
-    if (own) changed();
-  }, [own, changed]);
-  return useMemo(() => withOwn(items, own), [items, own]);
-}
-
 type PanelDeps = Pick<BoxDeps, 'session' | 'library' | 'ask' | 'dragging'> & Omit<Parameters<typeof useBookLook>[1], 'dragging'>;
 
 /** The panels beside the room that are not Carpentry: the book's look and the unpacking box, only one open at a time. */
@@ -279,7 +260,7 @@ export function LibraryRoom(props: LibraryRoomProps) {
   return (
     <>
       {roomsSlot && createPortal(nav, roomsSlot)}
-      {walk.room === 'choir' ? <ChoirRoom items={props.items} rooms={rooms} /> : <RoomScreen key={walk.room} room={walk.room} arrival={walk.arrival} onDoor={through} rooms={rooms} {...rest} />}
+      {walk.room === 'choir' ? <ChoirRoom items={props.items} rooms={rooms} onItemsChanged={props.onItemsChanged} /> : <RoomScreen key={walk.room} room={walk.room} arrival={walk.arrival} onDoor={through} rooms={rooms} {...rest} />}
     </>
   );
 }

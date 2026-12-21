@@ -2,14 +2,14 @@
 // stored at that moment. Pure: it is given the stored parts and undo steps, and says what to write; room/session.ts
 // and the store (data/roomRepo.ts) do the writing, in one transaction with the reading. Items are written only by
 // **Delete** in the unpacking box and by its undo and redo (package P9, spec U6 and U7).
-import type { Item } from '../domain/item';
+import type { Item, Status } from '../domain/item';
 import type { Arranged } from './arranged';
 import type { Question, Wish } from './carpentry';
 import { actedHere, newId, type Home } from './home';
 import type { RoomPart } from './parts';
 import { sameData } from './sameData';
 import { partsOf } from './saving';
-import { CHANGED_SINCE, listedInBox, redoneSteps, stepOf, turned, undoneSteps, withStep, type Gone, type Mine, type Step, type Steps, type Way } from './undoSteps';
+import { CHANGED_SINCE, listedInBox, redoneSteps, stepOf, turned, undoneSteps, withStep, type Gone, type Mine, type Owning, type Step, type Steps, type Way } from './undoSteps';
 
 /** What is stored: the parts of both rooms, this device's undo steps, and who changed the details they would turn last. */
 export interface Saved {
@@ -25,6 +25,8 @@ export interface Saved {
 export interface ItemEdits {
   remove?: readonly string[];
   restore?: readonly Item[];
+  /** Only the status of an item changed (**I don't have it** and **Found it**, package P11b). */
+  status?: ReadonlyArray<{ id: string; status: Status }>;
 }
 
 /** What to write: the edits between two lists of parts (only those differ), and the undo steps; then the result. */
@@ -54,6 +56,12 @@ export interface Done extends Extra {
   also?: (parts: readonly RoomPart[]) => readonly RoomPart[];
   /** Items the action deletes from the collection: only **Delete** in the unpacking box (package P9, spec U6). */
   gone?: readonly string[];
+  /** The item made owned or wished (package P11b, spec CH15). */
+  status?: { id: string; to: Status };
+  /** A run of moves of one thing: its undo step widens the last one of the same run (decision 174). */
+  join?: string;
+  /** As `also`, but for the parts before the action: what it changes as it is shown, so undo has it even if never saved. */
+  was?: (parts: readonly RoomPart[]) => readonly RoomPart[];
 }
 
 /** What the owner is told, whether anything changed, and the "press again to go past" memory. */
@@ -105,13 +113,42 @@ export function planAction(saved: Saved, { arrange, act, push, mark }: { arrange
   const result: Said = { say: done.say, changed: done.changed, push: done.home.here.state.push ?? '', ...extraOf(done) };
   if (!done.changed) return { result };
   const gone = goneOf(done, saved.items);
-  if (!gone) return { result: told(ITEM_GONE) };
+  const owning = owningOf(done, saved.items);
+  if (!gone || !owning) return { result: told(ITEM_GONE) };
   const made = partsOf(done.home, saved.parts);
   const after = done.also ? done.also(made) : made;
-  const found = stepOf(partsOf(shown, saved.parts), after);
-  const step = found && { ...found, ...(gone.length ? { items: gone } : {}) };
-  const items = gone.length ? { items: { remove: gone.map((g) => g.id) } } : {};
-  return { write: { before: partsOf(basis, saved.parts), after }, steps: step ? withStep(saved.steps, step) : saved.steps, ...items, result };
+  const steps = withChange(saved.steps, { before: done.was ? done.was(partsOf(shown, saved.parts)) : partsOf(shown, saved.parts), after, gone, owning, join: done.join });
+  return { write: { before: partsOf(basis, saved.parts), after }, steps, ...writtenItems(gone, owning), result };
+}
+
+interface Changed {
+  before: readonly RoomPart[];
+  after: readonly RoomPart[];
+  gone: readonly Gone[];
+  owning: readonly Owning[];
+  join?: string;
+}
+
+/** The steps with this change added; nothing to undo adds none. */
+function withChange(steps: Steps, { before, after, gone, owning, join }: Changed): Steps {
+  const found = stepOf(before, after);
+  if (!found && !owning.length) return steps;
+  const step: Step = { parts: found?.parts ?? [], ...(gone.length ? { items: gone } : {}), ...(owning.length ? { status: owning } : {}), ...(join ? { join } : {}) };
+  return withStep(steps, step);
+}
+
+/** What the store does to the collection for this change. */
+function writtenItems(gone: readonly Gone[], owning: readonly Owning[]): { items?: ItemEdits } {
+  if (!gone.length && !owning.length) return {};
+  return { items: { ...(gone.length ? { remove: gone.map((g) => g.id) } : {}), ...(owning.length ? { status: owning.map((o) => ({ id: o.id, status: o.after })) } : {}) } };
+}
+
+/** The status the action changes, with what it was; null when the item is not in the collection any more. */
+function owningOf({ status }: Done, items: ReadonlyMap<string, Item>): Owning[] | null {
+  if (!status) return [];
+  const item = items.get(status.id);
+  if (!item) return null;
+  return item.status === status.to ? [] : [{ id: status.id, before: item.status, after: status.to }];
 }
 
 /** The items the action deletes, as stored now; null when one of them is not in the collection any more. */
@@ -124,10 +161,13 @@ function goneOf({ gone = [] }: Done, items: ReadonlyMap<string, Item>): Gone[] |
  * What turning a step does to the collection: its deleted items come back (undo) or go again (redo). Null when one of
  * them is not as the step left it: brought back or deleted elsewhere, or changed since it was brought back.
  */
-function itemsTurned({ items = [] }: Step, saved: Saved, way: Way): ItemEdits | null {
+function itemsTurned(step: Step, saved: Saved, way: Way): ItemEdits | null {
+  const { items = [], status = [] } = step;
   const sound = ({ id, item }: Gone) => (way === 'back' ? !saved.items.has(id) : sameData(saved.items.get(id), item)) && saved.mine(id, '_deleted');
-  if (!items.every(sound)) return null;
-  return way === 'back' ? { restore: items.map((g) => g.item) } : { remove: items.map((g) => g.id) };
+  const owned = ({ id, before, after }: Owning) => saved.items.get(id)?.status === (way === 'back' ? after : before) && saved.mine(id, 'status');
+  if (!items.every(sound) || !status.every(owned)) return null;
+  const edits: ItemEdits = way === 'back' ? { restore: items.map((g) => g.item) } : { remove: items.map((g) => g.id) };
+  return { ...edits, ...(status.length ? { status: status.map((o) => ({ id: o.id, status: way === 'back' ? o.before : o.after })) } : {}) };
 }
 
 /** Only the extras that are there, so a plain step says exactly what it did before. */

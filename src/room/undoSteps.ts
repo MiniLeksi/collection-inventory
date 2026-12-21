@@ -1,7 +1,7 @@
 // Undo and redo that survive closing the app and never take back another device's change (package P6, decision 76,
 // spec M5 and M6). A step keeps, for each part a change touched, the part before and after it. Undo puts back only the
 // details the step changed, and only while each is still what the step left; redo the same the other way.
-import type { Item } from '../domain/item';
+import type { Item, Status } from '../domain/item';
 import { HISTORY_LIMIT } from './history';
 import { BOX_ID, isRoomKind, placeId, roomEdits, sameValue, type RoomPart } from './parts';
 
@@ -18,10 +18,20 @@ export interface Gone {
   item: Item;
 }
 
-/** One change of the owner's, as the parts it touched and the items it deleted. */
+/** An item a step made owned or wished (package P11b, spec CH15). */
+export interface Owning {
+  id: string;
+  before: Status;
+  after: Status;
+}
+
+/** One change of the owner's, as the parts it touched, the items it deleted and the statuses it changed. */
 export interface Step {
   parts: readonly Touched[];
   items?: readonly Gone[];
+  status?: readonly Owning[];
+  /** The run of moves it belongs to (decision 174). */
+  join?: string;
 }
 
 /** The steps undo can take (oldest first) and the steps redo can take (the next one first). */
@@ -42,8 +52,27 @@ export function stepOf(before: readonly RoomPart[], after: readonly RoomPart[]):
 
 const defined = <T extends object>(o: T): Partial<T> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 
-/** After a new change: it can be undone (the oldest beyond 100 is forgotten), and redo is gone. */
-export const withStep = (steps: Steps, step: Step): Steps => ({ past: [...steps.past, step].slice(-HISTORY_LIMIT), future: [] });
+/**
+ * After a new change: it can be undone (the oldest beyond 100 is forgotten), and redo is gone. A further move of the
+ * same run widens the last step instead, unless something was undone since or the parts were changed elsewhere.
+ */
+export function withStep(steps: Steps, step: Step): Steps {
+  const last = steps.past[steps.past.length - 1];
+  const joined = step.join && !steps.future.length && last?.join === step.join ? joinedStep(last, step) : null;
+  const past = joined ? [...steps.past.slice(0, -1), ...(joined.parts.length ? [joined] : [])] : [...steps.past, step];
+  return { past: past.slice(-HISTORY_LIMIT), future: [] };
+}
+
+/** The two moves as one: as before the first, as after the second. Null when the parts changed in between. */
+function joinedStep(was: Step, now: Step): Step | null {
+  const earlier = new Map(was.parts.map((t) => [t.id, t]));
+  if (now.parts.some((t) => earlier.has(t.id) && !sameValue(earlier.get(t.id)!.after, t.before))) return null;
+  for (const { id, before, after } of now.parts) {
+    const first = earlier.get(id);
+    earlier.set(id, { id, ...defined({ before: first ? first.before : before, after }) });
+  }
+  return { ...now, parts: [...earlier.values()].filter((t) => !sameValue(t.before, t.after)) };
+}
 /** After an undo: the last step moves over to redo. */
 export const undoneSteps = ({ past, future }: Steps): Steps => ({ past: past.slice(0, -1), future: [...past.slice(-1), ...future] });
 /** After a redo: the next step moves back to undo. */
@@ -145,6 +174,7 @@ export function turned(step: Step, parts: readonly RoomPart[], { way, mine }: { 
 export const touchedOf = (step: Step | undefined): Array<{ id: string; kind?: string }> => [
   ...(step?.parts ?? []).map((t) => ({ id: t.id, kind: (t.after ?? t.before)!.kind })), // a touched part has one of the two (touchedOk)
   ...(step?.items ?? []).map(({ id }) => ({ id })),
+  ...(step?.status ?? []).map(({ id }) => ({ id })),
 ];
 
 // ---- reading back: the steps come from storage, so they are checked; anything odd forgets them all
@@ -154,7 +184,10 @@ const partOk = (v: unknown, id: unknown) => v === undefined || (obj(v) && v.id =
 const touchedOk = (v: unknown) => obj(v) && typeof v.id === 'string' && partOk(v.before, v.id) && partOk(v.after, v.id) && (!!v.before || !!v.after);
 const goneOk = (v: unknown) => obj(v) && typeof v.id === 'string' && obj(v.item) && v.item.id === v.id && typeof v.item.type === 'string' && Array.isArray(v.item.names);
 const goneListOk = (v: unknown) => v === undefined || (Array.isArray(v) && v.every(goneOk));
-const stepOk = (v: unknown): v is Step => obj(v) && Array.isArray(v.parts) && v.parts.length > 0 && v.parts.every(touchedOk) && goneListOk(v.items);
+const statusOk = (v: unknown) => obj(v) && typeof v.id === 'string' && ['Owned', 'Wishlist'].includes(v.before as string) && ['Owned', 'Wishlist'].includes(v.after as string);
+const statusListOk = (v: unknown) => v === undefined || (Array.isArray(v) && v.every(statusOk));
+const stepOk = (v: unknown): v is Step =>
+  obj(v) && Array.isArray(v.parts) && v.parts.every(touchedOk) && goneListOk(v.items) && statusListOk(v.status) && (v.parts.length > 0 || !!(v.status as unknown[] | undefined)?.length);
 const stepsOk = (v: unknown): v is Step[] => Array.isArray(v) && v.every(stepOk);
 
 /** The steps as stored, or none when they are missing or not sound (an older or damaged copy). */

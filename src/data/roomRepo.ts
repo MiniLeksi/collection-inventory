@@ -14,7 +14,7 @@ import { stepsFrom, touchedOf, type Mine, type Steps } from '../room/undoSteps';
 import type { Change } from '../sync/change';
 import { materialize, materializeRoomPart } from '../sync/merge';
 import { markRoomParts, recordManyChanges, ROOM_MARK_KEY, type CollectionDb, type DeviceState } from './db';
-import { removeItem, restoreItem } from './itemsRepo';
+import { removeItem, restoreItem, updateItem } from './itemsRepo';
 
 /** Where this device keeps its undo steps of the rooms. A name of stored data: never change it (handoff). */
 export const ROOM_UNDO_KEY = 'roomUndo';
@@ -81,7 +81,7 @@ async function ownerOf(db: CollectionDb, steps: Steps): Promise<Mine> {
 
 /** The items `wanted` and those the next undo or redo would bring back or delete, as they are in the collection now. */
 async function readItems(db: CollectionDb, steps: Steps, wanted: readonly string[]): Promise<Map<string, Item>> {
-  const ids = [...wanted, ...[steps.past[steps.past.length - 1], steps.future[0]].flatMap((s) => (s?.items ?? []).map((g) => g.id))];
+  const ids = [...wanted, ...[steps.past[steps.past.length - 1], steps.future[0]].flatMap((s) => [...(s?.items ?? []), ...(s?.status ?? [])].map((g) => g.id))];
   const found = ids.length ? await db.items.bulkGet(ids) : [];
   return new Map(found.flatMap((item) => (item ? [[item.id, item] as const] : [])));
 }
@@ -116,8 +116,12 @@ function partsReader(db: CollectionDb, known: { now: Known | null }): () => Prom
  * Deletes and brings back items as the plan says, each recorded so that it syncs. A thing brought back is as its change
  * log has it now (another device may have edited it meanwhile), or as the undo step kept it. Returns what each id is now.
  */
-async function writeItems(db: CollectionDb, { remove = [], restore = [] }: ItemEdits): Promise<Map<string, Item | null>> {
+async function writeItems(db: CollectionDb, { remove = [], restore = [], status = [] }: ItemEdits): Promise<Map<string, Item | null>> {
   const written = new Map<string, Item | null>();
+  for (const { id, status: to } of status) {
+    await updateItem(db, id, { status: to });
+    written.set(id, (await db.items.get(id))!);
+  }
   for (const id of remove) {
     await removeItem(db, id);
     written.set(id, null);

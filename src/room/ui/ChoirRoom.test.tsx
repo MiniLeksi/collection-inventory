@@ -135,3 +135,110 @@ describe('the Choir on screen', () => {
     expect(screen.queryByRole('complementary', { name: 'The unpacking box' })).toBeNull();
   });
 });
+
+describe('the Choir: the order, own photos and I don’t have it', () => {
+  const orderBox = () => screen.getByRole('complementary', { name: 'The order' });
+  const rows = () => within(orderBox()).getAllByRole('listitem').map((li) => li.textContent);
+
+  it('CH11: The order lists them; picking a row, the buttons and ↑ ↓ move it; Show opens its case; Esc and Close shut it', async () => {
+    const user = await choir();
+    await user.click(screen.getByRole('button', { name: 'The order' }));
+    expect(rows()).toEqual(['1Join Me · HIM', '2Razorblade Romance · HIM', '3Dark Light · HIM']);
+    expect(within(orderBox()).getByRole('button', { name: 'One place later' })).toBeDisabled();
+    await user.click(within(orderBox()).getByRole('button', { name: /Join Me/ }));
+    await user.click(within(orderBox()).getByRole('button', { name: 'One place later' }));
+    await waitFor(() => expect(rows()[1]).toBe('2Join Me · HIM'));
+    within(orderBox()).getByRole('button', { name: /Join Me/ }).focus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(rows()[2]).toBe('3Join Me · HIM'));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(rows()[0]).toBe('1Join Me · HIM'));
+    await user.click(within(orderBox()).getByRole('button', { name: 'Show it on the wheel' }));
+    expect(await screen.findByRole('group', { name: 'Join Me, opened' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'The order' })).toBeNull();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'The order' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('complementary', { name: 'The order' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'The order' }));
+    await user.click(within(orderBox()).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('complementary', { name: 'The order' })).toBeNull();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'The order' })).toHaveFocus());
+  });
+
+  it('CH11: the order and the box are not open at once', async () => {
+    const user = await choir();
+    await user.click(screen.getByRole('button', { name: 'The order' }));
+    await user.click(screen.getByRole('button', { name: 'Unpack 0' }));
+    expect(screen.queryByRole('complementary', { name: 'The order' })).toBeNull();
+    expect(screen.getByRole('complementary', { name: 'The unpacking box' })).toBeInTheDocument();
+  });
+
+  it('CH12: a row dragged onto another takes its place; a press that does not move only picks it', async () => {
+    const user = await choir();
+    await user.click(screen.getByRole('button', { name: 'The order' }));
+    const row = (name: RegExp) => within(orderBox()).getByRole('button', { name });
+    const third = () => document.querySelector('[data-row="2"]')!;
+    const under = vi.fn(() => third());
+    document.elementFromPoint = under;
+    fireEvent.pointerDown(row(/Join Me/), { button: 0, pointerId: 1, clientY: 10 });
+    fireEvent.pointerMove(row(/Join Me/), { pointerId: 1, clientY: 12 });
+    fireEvent.pointerUp(row(/Join Me/), { pointerId: 1, clientY: 12 });
+    expect(under).not.toHaveBeenCalled(); // not a drag, so nothing is dropped anywhere
+    fireEvent.pointerDown(row(/Join Me/), { button: 0, pointerId: 1, clientY: 10 });
+    fireEvent.pointerMove(row(/Join Me/), { pointerId: 1, clientY: 80 });
+    fireEvent.pointerUp(row(/Join Me/), { pointerId: 1, clientY: 80 });
+    await waitFor(() => expect(rows()[2]).toBe('3Join Me · HIM'));
+  });
+
+  it('CH14: a picture of the case and of the disc is put on and taken off; a file that is not a picture changes nothing', async () => {
+    const user = await choir();
+    await user.click(caseOf('c1'));
+    const pick = (which: string) => document.querySelector<HTMLInputElement>(`input[data-photo="${which}"]`)!;
+    const file = (type: string) => new File([new Uint8Array([1, 2, 3])], 'x', { type });
+    await userEvent.setup({ applyAccept: false }).upload(pick('cover'), file('text/plain'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That picture could not be read.');
+    expect(screen.getByRole('button', { name: 'Use a photo of the case' })).toBeInTheDocument();
+    await user.upload(pick('cover'), file('image/png'));
+    await waitFor(() => expect(status()).toHaveTextContent('That is its case now.'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.upload(pick('disc'), file('image/jpeg'));
+    await waitFor(() => expect(status()).toHaveTextContent('That is its disc now.'));
+    await waitFor(() => expect(document.querySelectorAll('.parts img').length).toBeGreaterThan(0));
+    await user.click(screen.getByRole('button', { name: 'Back to the first disc' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Back to the first disc.'));
+    await user.click(screen.getByRole('button', { name: 'Back to the first cover' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Back to the first cover.'));
+  });
+
+  it('CH15: I don’t have it makes it faint and not counted; Found it brings it back; Give up its place takes it off', async () => {
+    const onItemsChanged = vi.fn();
+    for (const item of three) await db.items.add(item);
+    const user = userEvent.setup();
+    render(
+      <DbContext.Provider value={db}>
+        <LibraryRoom items={three} onOpen={vi.fn()} onClose={vi.fn()} onItemsChanged={onItemsChanged} />
+      </DbContext.Provider>,
+    );
+    await user.click(within(await screen.findByRole('navigation', { name: 'Rooms' })).getByRole('button', { name: 'The Choir' }));
+    await user.click(await screen.findByRole('region', { name: 'The Choir' }));
+    await user.click(caseOf('c1'));
+    await user.click(screen.getByRole('button', { name: 'I don’t have it, only keep its place' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Join Me keeps its place, marked as not yours.'));
+    expect(screen.getByText(/^2 CDs on the wheel/)).toBeInTheDocument();
+    expect((await db.items.get('c1'))?.status).toBe('Wishlist');
+    expect(onItemsChanged).toHaveBeenCalled();
+    expect(caseOf('c1')).toHaveClass('cd--faint');
+    expect(caseOf('c1')).toHaveAccessibleName('Join Me, HIM, not yours yet. Open the case');
+    expect(screen.queryByRole('button', { name: 'In the unpacking box' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Found it' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Join Me is yours again.'));
+    expect((await db.items.get('c1'))?.status).toBe('Owned');
+    await user.click(screen.getByRole('button', { name: 'I don’t have it, only keep its place' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Give up its place' })).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Give up its place' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Its place is free.'));
+    expect(screen.queryByRole('group', { name: /opened/ })).toBeNull();
+    expect(caseOf('c1')).toBeNull();
+  });
+});

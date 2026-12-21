@@ -1,7 +1,7 @@
-// The owner's changes to the Choir's wheel (package P11a, spec CH2 and CH3, the prototype's choir.js): one place on
-// or back, off the wheel into the unpacking box, and from the box back onto the wheel. They are actions on the home
-// like any other (room/editing.ts), so they are saved, synced and undone the same way; the wheel's order is written
-// only by them, so a change in the Library or the Crypt never writes it.
+// The owner's changes to the Choir (packages P11a and P11b, spec CH2 to CH16, the prototype's choir.js): a place on
+// or back, to a place of the list, into the unpacking box and out of it, own photos of the case and disc, and "I don't
+// have it". They are actions on the home like any other (room/editing.ts), so they are saved, synced and undone the
+// same way; the wheel's order is written only by them, so a change in the Library or the Crypt never writes it.
 import type { Item } from '../domain/item';
 import type { Done } from './editing';
 import { actedHere, type Home, type Wheel } from './home';
@@ -20,6 +20,11 @@ export const ONLY_CDS = 'Only a CD can go on the wheel.';
 export interface ChoirCd {
   id: string;
   item: Item;
+  /** The owner's own photos of the case and the disc, by their hashes. */
+  cover?: string;
+  disc?: string;
+  /** Not the owner's (a kept place): shown faint. */
+  missing: boolean;
 }
 
 export interface Choir {
@@ -30,16 +35,22 @@ export interface Choir {
 /** The Choir: the CDs on the wheel, in order. Pure, and as cheap as opening the Library (the same answer is kept). */
 export function choirOf(items: readonly Item[], parts: readonly RoomPart[]): Choir {
   const byId = new Map(items.map((i) => [i.id, i]));
-  const order = libraryHome(items, parts).shown.wheel?.order ?? [];
-  return { wheel: order.map((id) => ({ id, item: byId.get(id)! })) };
+  const { wheel, here } = libraryHome(items, parts).shown;
+  const picture = (id: string, which: 'cover' | 'disc') => {
+    const hash = here.state.looks?.[id]?.[which];
+    return typeof hash === 'string' && hash ? { [which]: hash } : {};
+  };
+  return { wheel: (wheel?.order ?? []).map((id) => ({ id, item: byId.get(id)!, ...picture(id, 'cover'), ...picture(id, 'disc'), missing: wheel!.missing.has(id) })) };
 }
 
 const refused = (home: Home, say: string): Done => ({ home, say, changed: false });
 
 /** The home with the wheel in a new order, written over the stored wheel when the action is saved. */
-function turned(home: Home, { wheel, order, say }: { wheel: Wheel; order: readonly string[]; say: string }): Done {
-  return { home: { ...home, wheel: { ...wheel, order } }, say, changed: true, also: (parts) => withWheel(parts, order) };
+function turned(home: Home, { wheel, order, say, join }: { wheel: Wheel; order: readonly string[]; say: string; join?: string }): Done {
+  return { home: { ...home, wheel: { ...wheel, order } }, say, changed: true, also: (parts) => withWheel(parts, order), was: (parts) => withWheel(parts, wheel.order), ...(join ? { join } : {}) };
 }
+
+const runOf = (id: string) => `wheel:${id}`;
 
 /** One place on (d = 1) or back (d = -1); from the last place on goes to the first, and the other way round. */
 export const turnOnWheel =
@@ -52,7 +63,68 @@ export const turnOnWheel =
     if (N < 2) return refused(home, ONLY_ONE);
     const order = wheel.order.filter((k) => k !== id);
     order.splice((i + d + N) % N, 0, id);
-    return turned(home, { wheel, order, say: `Moved one place ${d > 0 ? 'on' : 'back'}.` });
+    return turned(home, { wheel, order, say: `Moved one place ${d > 0 ? 'on' : 'back'}.`, join: runOf(id) });
+  };
+
+/** To the place `at` of the list (dragging a row, spec CH12); beyond the ends it is the first or the last. */
+export const moveTo =
+  ({ id, at }: { id: string; at: number }) =>
+  (home: Home): Done => {
+    const { wheel } = home;
+    const i = wheel?.order.indexOf(id) ?? -1;
+    if (!wheel || i < 0) return refused(home, NOT_ON_WHEEL);
+    const order = wheel.order.filter((k) => k !== id);
+    const to = Math.max(0, Math.min(order.length, at));
+    if (to === i) return refused(home, '');
+    order.splice(to, 0, id);
+    return turned(home, { wheel, order, say: 'Moved.', join: runOf(id) });
+  };
+
+const SAID = { cover: ['That is its case now.', 'Back to the first cover.'], disc: ['That is its disc now.', 'Back to the first disc.'] } as const;
+
+/** The owner's own photo of the case (`cover`) or the disc, by its hash; an empty hash takes it off (spec CH14). */
+export const photographCd =
+  ({ id, which, hash }: { id: string; which: 'cover' | 'disc'; hash: string }) =>
+  (home: Home): Done => {
+    if (!home.wheel?.order.includes(id)) return refused(home, NOT_ON_WHEEL);
+    const state = home.here.state;
+    const { [id]: was = {}, ...others } = state.looks ?? {};
+    if ((was[which] ?? '') === hash) return refused(home, '');
+    const { [which]: _old, ...rest } = was;
+    const now = hash ? { ...rest, [which]: hash } : rest;
+    const looks = Object.keys(now).length ? { ...others, [id]: now } : others;
+    return { home: actedHere(home, { ...state, looks }), say: SAID[which][hash ? 0 : 1], changed: true };
+  };
+
+/** "I don't have it, only keep its place": wished in the collection, faint on the wheel (decision 176). */
+export const loseIt =
+  (id: string) =>
+  (home: Home): Done => {
+    const { wheel } = home;
+    if (!wheel?.order.includes(id) || wheel.missing.has(id)) return refused(home, NOT_ON_WHEEL);
+    const missing = new Set([...wheel.missing, id]);
+    const done = turned(home, { wheel: { ...wheel, missing }, order: wheel.order, say: `${home.here.thing(id).name} keeps its place, marked as not yours.` });
+    return { ...done, status: { id, to: 'Wishlist' } };
+  };
+
+/** A kept place filled again: the CD is the owner's. */
+export const foundIt =
+  (id: string) =>
+  (home: Home): Done => {
+    const { wheel } = home;
+    if (!wheel?.missing.has(id)) return refused(home, NOT_ON_WHEEL);
+    const missing = new Set([...wheel.missing].filter((k) => k !== id));
+    const done = turned(home, { wheel: { ...wheel, missing }, order: wheel.order, say: `${home.here.thing(id).name} is yours again.` });
+    return { ...done, status: { id, to: 'Owned' } };
+  };
+
+/** Takes a kept place off the wheel; the CD stays wished. */
+export const giveUpPlace =
+  (id: string) =>
+  (home: Home): Done => {
+    const { wheel } = home;
+    if (!wheel?.missing.has(id)) return refused(home, NOT_ON_WHEEL);
+    return turned(home, { wheel, order: wheel.order.filter((k) => k !== id), say: `Its place is free. ${home.here.thing(id).name} stays on your wish list.` });
   };
 
 /** Off the wheel, to the end of the unpacking box (decision 89: the CD panel's one way out). */

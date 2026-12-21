@@ -257,9 +257,9 @@ Behind the same switch as the Library. The figures and Funko Pops the owner has 
 | CR9 | How a figure looks | Given a figure or a Funko Pop in the Crypt, then it is drawn as itself, not as a book: with its own photo (the first one) shown whole in its box when it has one, else a drawn figure (a standing figure with a base, or a Pop's big head on a small body) in the colour of its series; never a spine with letters. It is still one button, named as before, and turns as it stands (lying, leaning). A wished one keeps its dashed, pale look |
 | CR10 | How the Crypt looks | The Crypt has its own rose window high on the wall and the stone tomb below it (the Library has its window and sill); the same for both rooms: the chest and the door |
 
-### The Choir (packages P11a and P11b, decisions 168 to 172)
+### The Choir (packages P11a and P11b, decisions 168 to 172 and 174 to 176)
 
-Behind the same switch as the Library. The owner's CDs stand on a wheel of spokes round an upright pole, seen from the front, two of them facing you (request 61, decision 81). P11b adds the order as a list, the owner's own photos of the case and the disc, and "I don't have it".
+Behind the same switch as the Library. The owner's CDs stand on a wheel of spokes round an upright pole, seen from the front, two of them facing you (request 61, decision 81). The order as a list, the owner's own photos of the case and the disc, and "I don't have it" are CH11 to CH16 (package P11b, decisions 174 to 176).
 
 | ID | Rule | Check |
 |---|---|---|
@@ -273,6 +273,12 @@ Behind the same switch as the Library. The owner's CDs stand on a wheel of spoke
 | CH8 | Taking a case apart | Given a case, then a click (or Enter) opens it: the wheel fades, the case comes apart a moment later into **Back**, **Disc**, **Booklet** and **Lid** side by side, each named; **Put together** / **Take apart** switches; ← and → open the CD before or after it; **Back to the wheel** or Esc closes it and the focus goes back to its case. The disc carries the cover picture, cut round, with the hole drawn (until P11b's own disc photo) |
 | CH9 | Fits | Given a 1280 by 720 laptop, then the Choir with a case open fits without scrolling the page; no accessibility faults (axe) on the wheel, an open case or the box |
 | CH10 | Quick | Given 50 CDs and 2,000 books, then opening the Choir from the rooms bar, and a move of one place, are as quick as a step in the Library (F6, M1) |
+| CH11 | The order as a list | Given CDs on the wheel, then **The order** opens a list beside the wheel of every CD on it, numbered from the first, with name and artist; a press on a row picks it; **One place earlier** / **One place later** and ↑ ↓ move the picked CD (from the last place to the first and the other way round); **Show it on the wheel** shuts the list and opens its case. **Close** or Esc shuts it and the focus goes back to **The order**. The list and the unpacking box are not open at once |
+| CH12 | Dragging a row | Given the list, then a row dragged and let go on another row takes that place; a press that does not move only picks the row |
+| CH13 | One Undo for a run of moves | Given the same CD moved several places in a row (buttons, keys or dragging a row), then one **Undo** puts it back where it was before the run. A move of another CD, any other change of the rooms, or a change from another device starts a new run; moved back to where it started, nothing is left to undo |
+| CH14 | Your own photos | Given an open case, then **Use a photo of the case** and **Use a photo of the disc** take a picture of yours (any photo, shown filling the square; the disc's cut round); the case photo shows on the wheel, in the box and in the list, the disc photo on the disc. **Back to the first cover** / **Back to the first disc** take it off. Saved, synced, kept in backups and undone like any change; a file that is not a picture says so and changes nothing |
+| CH15 | I don't have it | Given an open case of a CD you own, then **I don't have it, only keep its place** makes it a wished item in your collection; it keeps its place on the wheel, faint, is named as not yours, and is not counted among your CDs. **Found it** makes it yours again; **Give up its place** takes the faint one off the wheel (it stays wished). Undo and Redo turn it back. A CD changed to wished in the list keeps the place it had saved; a wished CD that never had a saved place stays off the wheel |
+| CH16 | Changed elsewhere since | Given a CD's ownership changed on another device (or in the list) since **I don't have it** or **Found it**, then Undo says it has been changed since and changes nothing |
 
 ## 4. Tech (details in ADRs 0004 to 0006)
 
