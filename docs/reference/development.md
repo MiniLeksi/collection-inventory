@@ -21,7 +21,7 @@ Commands, folder layout and code style for this repo. CLAUDE.md points here. The
 
 Note: the Claude desktop app's built-in browser panel cannot register the offline helper for the published site ("unknown error when fetching the script"), although every file is served fine. This is a limit of that panel. Use `npm run test:live` (real Chrome) to check offline behaviour instead.
 
-Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml). It publishes to GitHub Pages only if all checks pass. The checks run side by side on separate machines (decision 173): the scan, types, lint and build; the unit tests in three parts, whose coverage is then added up and held to the limits; the browser tests in parts; and the speed tests alone. To try another split, run the workflow by hand from a branch other than `main` (`gh workflow run deploy.yml --ref <branch> -f browser_shards=3`); only `main` is ever published.
+Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml). It publishes to GitHub Pages only if all checks pass. The checks run side by side on separate machines (decision 173): the scan, types, lint and build; the unit tests in four parts, whose coverage is then added up and held to the limits; the laptop browser tests in three parts and the phone ones in one; and the speed tests on three machines of their own, one test at a time on each. To try another split, run the workflow by hand from a branch other than `main` (`gh workflow run deploy.yml --ref <branch> -f browser_shards=4 -f unit_shards=5 -f speed_shards=3 -f fully_parallel=false`); only `main` is ever published.
 
 ## Layout
 

@@ -7,8 +7,11 @@
 #   checks    scan, types, lint, the build that is published
 #   unit      the unit tests in parts (plan), each with coverage; `coverage` then adds them up and
 #             applies the coverage limits (vite.config.ts) to the whole
-#   browser   the browser tests in parts (matrix below); a part fails on its own, with its traces
-#   speed     the speed tests (tag @speed), alone on their own machine, as they need (decision 133)
+#   browser   the laptop browser tests in 3 parts and the phone ones in 1, split test by test; a part fails
+#             on its own, with its traces
+#   speed     the speed tests (tag @speed): laptop in 2 parts, phone in 1, each machine running one test at a
+#             time with nothing beside it, as they need (decision 133)
+# These numbers were chosen by timing runs with other splits (decision 173); a manual run can try others.
 name: Test and publish
 
 on:
@@ -18,20 +21,20 @@ on:
   workflow_dispatch:
     inputs:
       browser_shards:
-        description: 'How many parts the browser tests are split into (for trying other splits)'
-        default: '4'
+        description: 'How many parts the laptop browser tests are split into (the phone ones get one)'
+        default: '3'
       browser_workers:
         description: 'Browsers at once on each machine (empty: Playwright decides)'
         default: ''
       fully_parallel:
         description: 'Split the browser tests test by test instead of file by file (true or false)'
-        default: 'false'
+        default: 'true'
       unit_shards:
         description: 'How many parts the unit tests are split into'
-        default: '3'
+        default: '4'
       speed_shards:
-        description: 'How many machines the speed tests are spread over (each runs its own one at a time)'
-        default: '1'
+        description: 'How many machines the laptop speed tests are spread over (each one at a time; the phone ones get one)'
+        default: '2'
 
 permissions:
   contents: read
@@ -56,10 +59,10 @@ jobs:
       - id: split
         run: |
           parts() { jq -cn --arg p "$1" --argjson n "$2" '[range(1; $n + 1) | {project: $p, shard: ., of: $n}]'; }
-          echo "browser=$(jq -cn --argjson a "$(parts laptop "${BROWSER:-4}")" --argjson b "$(parts phone 1)" '$a + $b')" >> "$GITHUB_OUTPUT"
-          echo "speed=$(jq -cn --argjson a "$(parts laptop-speed "${SPEED:-1}")" --argjson b "$(parts phone-speed 1)" '$a + $b')" >> "$GITHUB_OUTPUT"
-          echo "unit=[$(seq -s, 1 "${UNIT:-3}")]" >> "$GITHUB_OUTPUT"
-          [ "${FULLY:-false}" = true ] && echo "fully=--fully-parallel" >> "$GITHUB_OUTPUT" || echo "fully=" >> "$GITHUB_OUTPUT"
+          echo "browser=$(jq -cn --argjson a "$(parts laptop "${BROWSER:-3}")" --argjson b "$(parts phone 1)" '$a + $b')" >> "$GITHUB_OUTPUT"
+          echo "speed=$(jq -cn --argjson a "$(parts laptop-speed "${SPEED:-2}")" --argjson b "$(parts phone-speed 1)" '$a + $b')" >> "$GITHUB_OUTPUT"
+          echo "unit=[$(seq -s, 1 "${UNIT:-4}")]" >> "$GITHUB_OUTPUT"
+          [ "${FULLY:-true}" = true ] && echo "fully=--fully-parallel" >> "$GITHUB_OUTPUT" || echo "fully=" >> "$GITHUB_OUTPUT"
         env:
           BROWSER: ${{ inputs.browser_shards }}
           UNIT: ${{ inputs.unit_shards }}
