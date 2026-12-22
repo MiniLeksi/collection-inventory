@@ -53,6 +53,7 @@ Publishing: every push to `main` runs [.github/workflows/deploy.yml](../../.gith
 | `src/room/ui/WoodPanel.tsx`, `WoodControls.tsx`, `WoodPicture.tsx`, `wood.css`, `WoodButtons.tsx`, `LibraryWood.tsx`, `useWoodWork.ts`, `woodOrder.ts` | The carpentry's screen (P7a, looks P7b): the panel with its picture buttons; bookcase plates and wall shelves as buttons; the panel's state, the asking and the keys on the wood; the reading order of plates, shelves and books |
 | `src/room/reference/appWood.ts` | Tests only: the app's carpentry actions as random moves, for the promise runs of `session.promises.test.ts` |
 | `src/looks/roomsChoice.ts` | "Try the new rooms", kept on this device (`shelf-rooms`). The switch is `src/ui/RoomsSection.tsx` |
+| `src/looks/roomZoom.ts`, `src/room/ui/closer.ts` | How close the rooms are (spec Z1 to Z7), kept on this device (`shelf-room-zoom`); keeping the place zoomed to, Shift and the wheel, dragging the bare wall |
 | `src/data/roomRepo.ts` | Saving the rooms: records only what changed as room changes, then rebuilds the touched parts from the change log |
 | `src/data/fixtures/` | A backup made by an older version, from sample data only, so later versions are always tested against it |
 | `src/data/templatesRepo.ts` | Making, changing and deleting own templates; every write records template changes (`entity: "template"`, ADR 0008) |

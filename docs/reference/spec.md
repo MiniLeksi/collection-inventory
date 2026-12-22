@@ -38,7 +38,7 @@ Each feature has one check, written as *Given / when / then*.
 | F5 | Forgiving search | Given "Jujutsu Kaisen" exists, when I type "jujutsu kaisn" or "Jujutsu Kaizen", then it is found. A word of 5 or more letters matches at ≥ 80 % similarity; shorter text matches the start of words. Alternative names and series names are searched too. ASSUMPTION: 5 letters is the switch-over |
 | F6 | Instant results | Given any list, when I type a letter, then results update within 150 ms with no button press |
 | F7 | Superselection | Given JJK manga, figures and a Funko Pop, when I click the series "Jujutsu Kaisen", then one page shows all of them grouped by type, with manga in volume order |
-| F8 | Zoom | Given any screen, when I press + or − (or Ctrl + / Ctrl −), then everything scales in steps (50 % to 200 %), and the zoom is remembered |
+| F8 | Zoom | Given any screen, when I press + or − (or Ctrl + / Ctrl −), then everything scales in steps (50 % to 200 %), and the zoom is remembered. In the rooms the same buttons and keys come closer to the wall instead (Z1) |
 | F9 | Themes | Given Settings, when I pick "Gothic", then the whole app restyles at once, and every text keeps at least 4.5:1 contrast. At least 5 themes |
 | F10 | Background | Given Settings, when I choose an image, then it becomes the background behind a readable veil, and "Remove" restores the theme's own background |
 | F11 | Font | Given Settings, when I pick a font from the list, then all text uses it, and it is remembered |
@@ -163,6 +163,20 @@ The laptop can show the collection's manga and books as spines and covers on boo
 | L12 | Drawn as it comes into view | Only the bookcases near the window (the window and half a window either side) are drawn, and only their pictures are read. Every book further away is still a button in reading order, so Tab and screen readers reach it; Tab or walking brings it into view, wholly, and drawn |
 
 L8 changes with P6: the arrow keys, Delete and Ctrl Z now move things (M1, M4, M5), and from stage 2 dragging a book and the Move buttons (M9 to M14); looking, Tab, Enter, the door, walking along the wall and a drag that is stopped still change nothing.
+
+### Coming closer in the rooms (decision 194)
+
+In the rooms the zoom means how close the owner stands, like leaning in to a shelf. The words and buttons around the room keep the size of the app's own zoom (F8).
+
+| # | Rule | Check |
+|---|---|---|
+| Z1 | Closer and further | Given the Library or the Crypt, when I press + or − (at the bottom of the menu, or Ctrl + / Ctrl −), then the wall and everything on it gets bigger or smaller, by the same factor as the number shown, from 50 % to 300 % (50, 75, 100, 125, 150, 175, 200, 250, 300). At 100 % the whole height of the wall fits its window. Ctrl 0, or pressing the number, goes back to that |
+| Z2 | The room stays put | Zooming in moves nothing around the room: its window keeps its place and size. Zoomed out, the window is as low as the wall, and a short wall's floor goes on to the edge. axe finds nothing at either end |
+| Z3 | Closer to what I look at | Given the mouse over the room, when I turn its wheel with Ctrl held (or pinch on a touchpad), then what is under the mouse stays there, and the browser's own zoom does not change. With the keys and buttons, the thing that has the focus stays in its place, or else the middle of the view |
+| Z4 | Looking round | Zoomed in, the wall is taller than its window: Shift and the wheel go up and down, the wheel alone walks along as always, the bare wall can be dragged both ways with the mouse, and Tab brings each thing into view. A book carried to the top or bottom edge takes the view there |
+| Z5 | Remembered, apart from F8 | How close is kept on this device, the same for all four rooms, also after closing the app. It does not change the app's own zoom, and the other way round; with the app's own zoom on, what is dragged stays under the mouse |
+| Z6 | The Choir and the Summoning | The same + and − make the wheel, an open case and what was called bigger or smaller. The Choir's buttons stay in reach, and the wheel stands in the middle on coming in |
+| Z7 | Quick | With 2,000 books a step of the zoom shows within 0.3 s, and walking along close by keeps the numbers of L11. From the furthest, where twice as much of the wall is drawn, at least 25 frames a second |
 
 ### Moving things (package P6, decisions 135 to 137, stage 2 decisions 139 to 142)
 

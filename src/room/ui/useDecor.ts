@@ -11,7 +11,7 @@ import type { RoomName } from '../wall';
 import { useHaunting } from './useHaunting';
 import type { DecorMoves } from './DecorPanel';
 import type { HangingMoves } from './Hangings';
-import { middleOfView } from './RoomStage';
+import { middleOfView, pixelsPerUnit } from './RoomStage';
 
 interface Kit {
   run: (act: Act) => void;
@@ -99,5 +99,5 @@ export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shut
     setOpen(false);
     setChosen(null);
   };
-  return { open, chosen, toggle, shut, onWall, panel, haunting, scale: () => Number(stage()?.dataset.scale) || 1 };
+  return { open, chosen, toggle, shut, onWall, panel, haunting, scale: () => pixelsPerUnit(stage()) };
 }

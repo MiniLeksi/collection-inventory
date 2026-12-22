@@ -6,9 +6,11 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 
 | Key | What it does | Where |
 |---|---|---|
-| `Ctrl` `+` | Makes the app bigger | Everywhere |
-| `Ctrl` `-` | Makes the app smaller | Everywhere |
-| `Ctrl` `0` | Back to the normal size | Everywhere |
+| `Ctrl` `+` | Makes the app bigger; in the rooms, comes closer (Z1) | Everywhere |
+| `Ctrl` `-` | Makes the app smaller; in the rooms, steps back | Everywhere |
+| `Ctrl` `0` | Back to the normal size; in the rooms, the whole wall | Everywhere |
+| `Ctrl` with the mouse wheel | Comes closer to what is under the mouse, or steps back | In the rooms |
+| `Shift` with the mouse wheel | Up and down, when zoomed in | In the Library, the Crypt and the Choir |
 | `Esc` | Closes the panel with an item or a form; on the phone's pages, closes an item, a sheet or Settings | While you are in that panel |
 | `Tab`, `Shift` `Tab` | To the next or the previous button or field | Everywhere |
 | `Enter` | Presses the button you are on; saves a form | Everywhere |

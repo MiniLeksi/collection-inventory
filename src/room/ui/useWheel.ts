@@ -99,7 +99,7 @@ export function useWheel(order: readonly string[]) {
   const empty = useCallback(() => !latest.current.length, []);
   const drag = useDragTurn({ go, going, settle, empty });
   const onWheel = (e: WheelEvent) => {
-    if (empty()) return;
+    if (empty() || e.ctrlKey) return; // with Ctrl it zooms (closer.ts)
     go(going() + spun({ dx: e.deltaX, dy: e.deltaY, mode: e.deltaMode }));
     clearTimeout(calm.current);
     calm.current = setTimeout(settle, SETTLE);

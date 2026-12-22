@@ -10,16 +10,31 @@
   min-width: 0;
 }
 
+/* The bar along the wall is always there: were it to come and go as the wall fits, the height, and so the wall's
+   scale, would go back and forth. --low is under 1 when the owner stands further off than the whole wall (spec Z1). */
 .room {
-  height: var(--room-height);
-  overflow: auto hidden;
+  height: calc(var(--room-height) * var(--low, 1));
+  overflow: scroll hidden;
+  user-select: none;
   border-radius: var(--radius-md);
   background: var(--room-wall);
   scrollbar-color: var(--room-floor-edge) var(--room-shadow);
 }
 
+/* Closer than the whole wall: it is also looked up and down in, and the bare wall can be taken hold of (spec Z4). */
+.room--close {
+  overflow-y: auto;
+  cursor: grab;
+}
+
+.room--close:active {
+  cursor: grabbing;
+}
+
+/* Seen from afar a short wall ends inside the window: its floor goes on to the edge. */
 .room__size {
   position: relative;
+  min-width: 100%;
   overflow: hidden;
 }
 
@@ -35,7 +50,7 @@
 .room__floor {
   position: absolute;
   left: 0;
-  right: 0;
+  right: -6000px;
 }
 
 .room__dado {

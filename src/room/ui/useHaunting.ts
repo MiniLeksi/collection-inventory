@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { loadHaunting, NOISES, PARTS, saveHaunting, turnsFor, type Haunting, type HauntPart, type Turn } from '../haunting';
 import type { RoomName } from '../wall';
+import { isTall, screenPer } from './closer';
 import { clearHaunt, flyBats, showGuest, viewOf } from './hauntShow';
 import { playSound, quietSound, soundReady, wakeSound, type SoundName } from './sound';
 
@@ -80,7 +81,15 @@ function showNow({ deps, on }: { deps: Deps; on: Haunting }, kind: 'bats' | 'gue
   const stage = stageOf(deps.root);
   if (!stage) return;
   if (kind === 'guest') stage.scrollTo?.({ left: deps.look * (Number(stage.dataset.scale) || 1) - stage.clientWidth / 2 });
+  if (kind === 'guest' && isTall(stage)) lookAt(stage, stage.querySelector('[data-guest]'));
   haunt(stage, kind, { on, room: deps.room });
+}
+
+/** Looking close, the window may be above or below what is seen (spec Z4). */
+function lookAt(stage: HTMLElement, thing: Element | null): void {
+  if (!thing) return;
+  const [r, s] = [thing.getBoundingClientRect(), stage.getBoundingClientRect()];
+  stage.scrollTop += (r.top + r.height / 2 - s.top - s.height / 2) / screenPer(stage);
 }
 
 export function useHaunting(deps: Deps) {

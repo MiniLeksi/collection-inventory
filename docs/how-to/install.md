@@ -87,7 +87,7 @@ The backup is a normal ZIP file: open it on any computer and you will find `data
 
 Open **Settings** → **Looks**. Pick a theme, a font, the zoom, a background picture, and whether you want effects. Changes show at once. Each device keeps its own looks, so the phone can stay simple while the laptop is Gothic.
 
-On the laptop, **Ctrl +** and **Ctrl −** zoom the app, and **Ctrl 0** goes back to 100 %.
+On the laptop, **Ctrl +** and **Ctrl −** zoom the app, and **Ctrl 0** goes back to 100 %. In the Library and the other rooms they bring you closer to the wall instead; there, **Ctrl** with the mouse wheel comes closer to what is under the mouse, and you look up and down with **Shift** and the wheel or by dragging the bare wall.
 
 ## Removing it
 

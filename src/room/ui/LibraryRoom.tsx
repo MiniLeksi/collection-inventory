@@ -20,6 +20,7 @@ import { BoxPanel } from './BoxPanel';
 import { writtenOn } from './BookButton';
 import { SidePanel, useBookLook } from './BookLook';
 import { ChoirRoom } from './ChoirRoom';
+import { useWheelZoom } from './closer';
 import { SummoningRoom } from './SummoningRoom';
 import { useCollection } from './useCollection';
 import { LookingFor, useArriveAt, useWalk } from './useSeek';
@@ -193,6 +194,7 @@ export function LibraryRoom(props: LibraryRoomProps) {
   const { walk, go, goTo, through, setSeek, called } = useWalk(props.items);
   const { room, arrival, target, seek } = walk;
   const nav = <RoomsNav here={room} onGo={go} />;
+  useWheelZoom();
   const { roomsSlot, ...rest } = props;
   // What is looked for is said on the room's own top line: beside the page title it pushed the room below the fold.
   const rooms = (

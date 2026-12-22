@@ -20,6 +20,22 @@
   user-select: none;
 }
 
+/* How close the wheel is (spec Z6): bigger than the stage it scrolls; smaller, it stands in the middle. */
+.choir__scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  scrollbar-color: #5f555a #151114;
+}
+
+.choir__sized {
+  position: relative;
+  flex: none;
+  margin: auto;
+  overflow: clip;
+}
+
 .choir__wheel {
   position: absolute;
   inset: 0;

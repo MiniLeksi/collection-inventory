@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-23, the zoom in the rooms, fixed (B-044, request 118; spec Z1 to Z7, decision 194): + now makes the books bigger (it made them smaller) and − smaller, from 50 % to 300 %, while the room and its buttons stay where they are; Ctrl with the mouse wheel comes closer to what is under the mouse. The same in all four rooms.
+
 2026-12-22, B-033 fixed (decision 192): walking along a Library wall of 2,000 books no longer stutters. Here 60 frames a second with no frame over 17 ms; with the processor slowed to GitHub's speed, 48 → 59 frames a second, and the first walk's second longest frame 50 → 33 ms or less in 5 of 5 tries. The limits are unchanged.
 
 2026-12-22, CDs with more than one disc (spec CH17, decision 193, request 117), built: an open case in the Choir has **Add a disc**; with several, each disc has a number, its own photo, and can be taken out again; taken apart they stand side by side, up to 12, and still fit a 1280 by 720 laptop.

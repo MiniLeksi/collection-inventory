@@ -35,6 +35,11 @@
   color: #e4dac6;
 }
 
+/* How close the room is (spec Z6): what was called gets bigger, and the lines wrap sooner. */
+.hall__row {
+  zoom: var(--closer, 1);
+}
+
 /* Every line of a wrapped row stands on its own board: each place draws its piece of it. */
 .hall__row {
   display: flex;

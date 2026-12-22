@@ -42,7 +42,7 @@ They are set once as CSS custom properties, and every component uses tokens only
 | Shape | `--radius-sm/md/lg/pill`, `--border-width` |
 | Depth and glow | `--shadow-1/2`, `--glow` (used by effects) |
 | Motion | `--dur-fast 120ms`, `--dur-med 220ms`, `--ease`; all set to 0 when effects are off or the system asks for reduced motion |
-| Zoom | `--zoom` (0.5 to 2, steps of 0.1) |
+| Zoom | `--zoom` (0.5 to 2, steps of 0.1); the rooms have their own (0.5 to 3, spec Z1) |
 
 ### Default theme values: Clean Shelf (chosen 2026-12-15, prototype A)
 

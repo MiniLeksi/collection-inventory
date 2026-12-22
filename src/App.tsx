@@ -31,17 +31,18 @@ import { ItemForm } from './ui/ItemForm';
 import { ItemGrid } from './ui/ItemGrid';
 import { SeriesList, SeriesPage, seriesCounts } from './ui/SeriesViews';
 import { confetti, createFx } from './looks/fx';
-import { applyLooks, loadLooks, saveLooks, stepZoom, type Looks } from './looks/looks';
+import { applyLooks, loadLooks, saveLooks, stepZoom, zoomKey, type Looks } from './looks/looks';
 import { SyncController } from './sync/controller';
 import { waitingForCode } from './sync/dropboxAuth';
 import { redirectUriFor } from './sync/dropboxAuth';
 import { Backdrop } from './ui/Backdrop';
 import { SyncStatus } from './ui/SyncStatus';
 import { saveFile as defaultSaveFile, type SaveFile } from './ui/saveFile';
-import { ZoomControl } from './ui/ZoomControl';
+import { RoomZoomControl, ZoomControl } from './ui/ZoomControl';
 import { SettingsView } from './ui/SettingsView';
 import { UndoToast } from './ui/UndoToast';
 import { loadPhoneLook } from './looks/phoneLook';
+import { stepRoomZoom, zoomRooms } from './looks/roomZoom';
 import { loadTryRooms, saveTryRooms, showsRooms } from './looks/roomsChoice';
 import { LibraryRoom } from './room/ui/LibraryRoom';
 import PhoneApp from './phone/PhoneApp';
@@ -151,18 +152,20 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
     };
   }, [fx]);
 
-  // Ctrl + / Ctrl − / Ctrl 0 zoom the app instead of the browser (F8, decision 52).
+  // Ctrl + / Ctrl − / Ctrl 0 zoom the app instead of the browser (F8, decision 52); in the rooms, how close they are
+  // (spec Z1, decision 194).
+  const inRooms = view.kind === 'library';
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const direction = e.key === '+' || e.key === '=' ? 1 : e.key === '-' || e.key === '_' ? -1 : e.key === '0' ? 0 : null;
+      const direction = zoomKey(e);
       if (direction === null) return;
       e.preventDefault();
-      setLooks((l) => ({ ...l, zoom: stepZoom(l.zoom, direction) }));
+      if (inRooms) zoomRooms((z) => stepRoomZoom(z, direction));
+      else setLooks((l) => ({ ...l, zoom: stepZoom(l.zoom, direction) }));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [inRooms]);
   /** The weekly-backup reminder (decision 46): due but needs a click, or just done. */
   const [backupNotice, setBackupNotice] = useState<'due' | 'done' | null>(null);
 
@@ -441,7 +444,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
             </li>
           </ul>
           <div className="sidebar__zoom">
-            <ZoomControl zoom={looks.zoom} onChange={(zoom) => setLooks((l) => ({ ...l, zoom }))} />
+            {inRooms ? <RoomZoomControl /> : <ZoomControl zoom={looks.zoom} onChange={(zoom) => setLooks((l) => ({ ...l, zoom }))} />}
           </div>
         </nav>
 

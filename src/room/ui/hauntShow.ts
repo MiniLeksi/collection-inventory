@@ -5,16 +5,17 @@ import { playSound } from './sound';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]!;
 
-/** The stretch of the room in the window, in room units. */
+/** The stretch of the room in the window, in room units; y0 is its top, below the wall's own when looking close. */
 export interface View {
   x0: number;
   x1: number;
+  y0: number;
   height: number;
 }
 
 export function viewOf(room: HTMLElement): View {
   const scale = Number(room.dataset.scale) || 1;
-  return { x0: room.scrollLeft / scale, x1: (room.scrollLeft + room.clientWidth) / scale, height: room.clientHeight / scale };
+  return { x0: room.scrollLeft / scale, x1: (room.scrollLeft + room.clientWidth) / scale, y0: room.scrollTop / scale, height: room.clientHeight / scale };
 }
 
 function batPath(view: View, { i, right, y0 }: { i: number; right: boolean; y0: number }): Keyframe[] {
@@ -35,7 +36,7 @@ export function flyBats(room: HTMLElement, sound: boolean): boolean {
   if (!bats[0]?.animate || bats[0].style.visibility === 'visible') return false;
   const view = viewOf(room);
   const right = Math.random() < 0.5;
-  const y0 = rnd(0.1, 0.4) * view.height;
+  const y0 = view.y0 + rnd(0.1, 0.4) * view.height;
   bats.slice(0, 1 + Math.floor(Math.random() * bats.length)).forEach((bat, i) => {
     bat.style.visibility = 'visible';
     const flight = bat.animate(batPath(view, { i, right, y0 }), { duration: rnd(4200, 6400), delay: i * rnd(160, 420), fill: 'both' });

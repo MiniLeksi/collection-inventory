@@ -1,7 +1,7 @@
 // The Summoning (package P12, spec SU1 to SU5 and SU7): an empty room where you call a name and everything of it
 // stands on the shelves. Nothing here can be moved or changed; it is read from the collection and the saved rooms,
 // and it starts empty at every visit. What was called is told to the rooms around it, which keep it (spec SU6).
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
 import { usePhotoUrl } from '../../ui/photoUrl';
 import type { LibraryThing } from '../library';
@@ -10,6 +10,7 @@ import { withOwn } from '../ownItems';
 import { callNames, summon, whereIs, type Summoned } from '../summoning';
 import { Picture, writtenOn } from './BookButton';
 import { useRoomSession } from './useRoomSession';
+import { useRoomZoom } from '../../looks/roomZoom';
 import './summoning.css';
 
 /** How long after the last key the room answers. */
@@ -183,6 +184,7 @@ export function SummoningRoom({ items: read, rooms, onCalled, onGo }: SummoningR
   const { typed, setTyped, called, call } = useCall(onCalled);
   const { session, broken, parts, items, found, names } = useSummoned(read, called);
   const { chosen, choose, thing, close } = useCard(root, found);
+  const zoom = useRoomZoom();
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Escape' || !thing) return;
     e.preventDefault();
@@ -203,7 +205,7 @@ export function SummoningRoom({ items: read, rooms, onCalled, onGo }: SummoningR
         </p>
       </div>
       <div className="library__body">
-        <section className="hall__stage" aria-label="The Summoning">
+        <section className="hall__stage" aria-label="The Summoning" style={{ '--closer': zoom } as CSSProperties}>
           {!found ? <p className="hall__empty">Opening the Summoning…</p> : found.total ? <Shelves found={found} chosen={chosen} onPress={choose} /> : <Empty called={called.trim()} names={names} onName={call} />}
         </section>
         {thing && <Card thing={thing} items={items} parts={parts!} onGo={onGo} onClose={close} />}

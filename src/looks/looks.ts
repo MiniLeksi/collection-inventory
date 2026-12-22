@@ -51,6 +51,14 @@ export function stepZoom(zoom: number, direction: 1 | -1 | 0): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
 }
 
+/** What a key asks of the zoom: Ctrl + in, Ctrl − out, Ctrl 0 back to 100 %; null for any other key. */
+export function zoomKey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): 1 | -1 | 0 | null {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
+  if (e.key === '0') return 0;
+  if (e.key === '+' || e.key === '=') return 1;
+  return e.key === '-' || e.key === '_' ? -1 : null;
+}
+
 export const zoomPercent = (zoom: number) => `${Math.round(zoom * 100)} %`;
 
 const KEY = 'shelf-looks';
