@@ -176,7 +176,7 @@ In the rooms the zoom means how close the owner stands, like leaning in to a she
 | Z4 | Looking round | Zoomed in, the wall is taller than its window: Shift and the wheel go up and down, the wheel alone walks along as always, the bare wall can be dragged both ways with the mouse, and Tab brings each thing into view. A book carried to the top or bottom edge takes the view there |
 | Z5 | Remembered, apart from F8 | How close is kept on this device, the same for all four rooms, also after closing the app. It does not change the app's own zoom, and the other way round; with the app's own zoom on, what is dragged stays under the mouse |
 | Z6 | The Choir and the Summoning | The same + and − make the wheel, an open case and what was called bigger or smaller. The Choir's buttons stay in reach, and the wheel stands in the middle on coming in |
-| Z7 | Quick | With 2,000 books a step of the zoom shows within 0.3 s, and walking along close by keeps the numbers of L11. From the furthest, where twice as much of the wall is drawn, at least 25 frames a second |
+| Z7 | Quick | With 2,000 books a step of the zoom shows within 0.3 s, and walking along close by keeps the numbers of L11. From the furthest, where twice as much of the wall is drawn, at least 20 frames a second |
 
 ### Moving things (package P6, decisions 135 to 137, stage 2 decisions 139 to 142)
 

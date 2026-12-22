@@ -109,7 +109,7 @@ In the design but not built: the keys `/` (go to search) and `N` (add an item). 
 
 - **Typed on both devices before the first sync:** an item entered on the laptop and on the iPhone before they are connected shows twice. Delete the extra once (decision 62).
 - **Renaming a series** means editing each item in it (ADR 0007).
-- **The rooms from far away with very many books** (Z7): at 50 %, walking along a wall of 2,000 books drops to about 50 frames a second here and about 35 on a slower computer; at 100 % and closer it stays at 60 here.
+- **The rooms from far away with very many books** (Z7): at 50 %, walking along a wall of 2,000 books drops to about 50 frames a second here and about 28 on a slower computer (GitHub’s); at 100 % and closer it stays at 60 here.
 - **High zoom on the laptop:** at 150 % and above the layout stays the laptop one, so the sidebar scrolls to reach its zoom buttons. Ctrl − always works.
 - **Removed photos stay stored:** a photo removed from an item stays on the device and in Dropbox. It is small, and it can't safely be deleted while another device might still use it.
 - **Dropbox keeps every change file.** Each sync adds a small file and old ones are never merged, so a new device's first sync reads them all. At under 1,000 items this is seconds, but over years it grows. A clean-up can come later if it ever feels slow.

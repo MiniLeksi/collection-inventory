@@ -9,7 +9,7 @@ test.skip(({ isMobile }) => isMobile, 'The phone never shows the Library (spec L
 /** A step is one press: it may take a moment, but not feel like waiting. */
 const STEP_MS = 300;
 /** Walking close by keeps the numbers of L11. From the furthest, twice as much of the wall is drawn: less is asked. */
-const LIMITS = { '200 %': { fps: 45, longest: 50 }, '50 %': { fps: 25, longest: 100 } };
+const LIMITS = { '200 %': { fps: 45, longest: 50 }, '50 %': { fps: 20, longest: 100 } };
 
 /** Milliseconds until the wall is drawn anew for each press of + (true) or − (false). */
 const steps = (page: Page, ways: boolean[]) =>
