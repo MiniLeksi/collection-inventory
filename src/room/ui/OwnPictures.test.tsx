@@ -76,6 +76,8 @@ describe('your own pictures', () => {
     expect(readPicture).toHaveBeenCalledWith(expect.any(File), 'poster');
     await user.click(within(panel().getByRole('group', { name: 'Hang up' })).getByRole('button', { name: 'Spider web' }));
     await waitFor(() => expect(onWall()).toHaveLength(2));
+    // The web is on the wall a moment before the panel shows it (B-043): wait for its panel, then look.
+    expect(await panel().findByRole('heading', { name: 'Spider web' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Picture for the one chosen')).not.toBeInTheDocument();
   });
 
@@ -92,7 +94,7 @@ describe('your own pictures', () => {
     const user = await open();
     await user.upload(input('Picture for the wall'), file());
     await waitFor(() => expect(onWall()).toHaveLength(1));
-    await user.click(panel().getByRole('button', { name: 'Put it away' }));
+    await user.click(await panel().findByRole('button', { name: 'Put it away' }));
     await waitFor(() => expect(onWall()).toHaveLength(0));
     expect(said()).toBe('It is put away. It stays under Your pictures.');
     expect(panel().getByRole('button', { name: 'Hang your poster 1' })).toBeInTheDocument();

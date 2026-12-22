@@ -2,7 +2,8 @@
 // along sideways (scrolling, the mouse wheel, or Tab, which brings each book into view). It tells what is drawn which
 // stretch of the wall is near the window (spec L12, decision 134), so that far bookcases are not drawn.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { nearSpan, NOWHERE, sameSpan, type Span } from './near';
+import { nearSpan, NearWatch } from './near';
+import { NearContext } from './useNear';
 
 /** How much of the wall's height the stage holds, and its scale. Measured before the first paint, then on resizing. */
 function useScale(ref: RefObject<HTMLDivElement | null>, height: number) {
@@ -20,16 +21,13 @@ function useScale(ref: RefObject<HTMLDivElement | null>, height: number) {
   return scale;
 }
 
-/** The stretch of wall near the window, again after each scroll and resize; a new value only when it changes. */
-function useNear(ref: RefObject<HTMLDivElement | null>, scale: number): Span {
-  const [span, setSpan] = useState(NOWHERE);
+/** Tells what stands on the wall whether it is near the window, again after each scroll and resize. */
+function useNearWatch(ref: RefObject<HTMLDivElement | null>, scale: number): NearWatch {
+  const [watch] = useState(() => new NearWatch());
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => {
-      const next = nearSpan({ scrollLeft: el.scrollLeft, clientWidth: el.clientWidth, scale });
-      setSpan((now) => (sameSpan(now, next) ? now : next));
-    };
+    const measure = () => watch.walkTo(nearSpan({ scrollLeft: el.scrollLeft, clientWidth: el.clientWidth, scale }));
     measure();
     el.addEventListener('scroll', measure, { passive: true });
     window.addEventListener('resize', measure);
@@ -37,8 +35,8 @@ function useNear(ref: RefObject<HTMLDivElement | null>, scale: number): Span {
       el.removeEventListener('scroll', measure);
       window.removeEventListener('resize', measure);
     };
-  }, [ref, scale]);
-  return span;
+  }, [ref, scale, watch]);
+  return watch;
 }
 
 /** A turn of the mouse wheel walks along the wall; at either end the page scrolls as usual. */
@@ -68,20 +66,20 @@ interface Props {
   height: number;
   /** The room's name for the screen reader. */
   name: string;
-  /** What stands on the wall, given the stretch of it that is near the window. */
-  children: (near: Span) => ReactNode;
+  /** What stands on the wall; what is drawn only near the window asks with useNear. */
+  children: ReactNode;
 }
 
 export function RoomStage({ width, height, name, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const scale = useScale(ref, height);
-  const near = useNear(ref, scale);
+  const watch = useNearWatch(ref, scale);
   useWheelWalk(ref);
   return (
     <div ref={ref} className="room" role="region" aria-label={name} data-scale={scale}>
       <div className="room__size" style={{ width: width * scale, height: height * scale }}>
         <div className="room__wall" style={{ width, height, transform: `scale(${scale})` }}>
-          {children(near)}
+          <NearContext value={watch}>{children}</NearContext>
         </div>
       </div>
     </div>

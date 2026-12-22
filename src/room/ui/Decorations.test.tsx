@@ -40,6 +40,8 @@ async function put(user: ReturnType<typeof userEvent.setup>, name: string) {
   const before = decos().length;
   await user.click(within(panel().getByRole('group', { name: 'Put on a shelf' })).getByRole('button', { name }));
   await waitFor(() => expect(decos()).toHaveLength(before + 1));
+  // It is in the room a moment before the panel shows it (B-043): wait for its panel, then go on.
+  expect(await panel().findByRole('heading', { name })).toBeInTheDocument();
 }
 
 describe('decorations on the shelves', () => {
@@ -76,8 +78,6 @@ describe('decorations on the shelves', () => {
     await user.click(panel().getByRole('button', { name: 'Light it' }));
     await waitFor(() => expect(flame()).toBe('1'));
     await put(user, 'Skull');
-    // The skull is in the room a moment before the panel shows it (B-043): wait for its panel, then look.
-    expect(await panel().findByRole('heading', { name: 'Skull' })).toBeInTheDocument();
     expect(panel().queryByRole('button', { name: /Blow it out|Light it/ })).not.toBeInTheDocument();
   });
 

@@ -32,8 +32,31 @@ export function pictureSaver(db: CollectionDb): (picture: Blob) => Promise<strin
   return async (picture) => savePhoto(db, await shrinkImage(picture));
 }
 
+type Rows = Map<string, PhotoRow>;
+
+/** The question being gathered for each database: the hashes asked for in this moment, and its answer. */
+const gathering = new WeakMap<CollectionDb, { hashes: Set<string>; rows: Promise<Rows> }>();
+
+async function readTogether(db: CollectionDb, hashes: ReadonlySet<string>): Promise<Rows> {
+  await Promise.resolve(); // everyone who asks in this moment is in `hashes` by now
+  gathering.delete(db);
+  const rows = await db.photos.bulkGet([...hashes]);
+  return new Map(rows.flatMap((row) => (row ? [[row.hash, row] as const] : [])));
+}
+
+/**
+ * The picture stored under this hash. Pictures asked for in the same moment are read in one go and arrive together:
+ * the covers of a stretch of the Library's wall are then drawn once, not once for each cover (B-033).
+ */
 export async function loadPhoto(db: CollectionDb, hash: string): Promise<PhotoRow | undefined> {
-  return db.photos.get(hash);
+  let asked = gathering.get(db);
+  if (!asked) {
+    const hashes = new Set<string>();
+    asked = { hashes, rows: readTogether(db, hashes) };
+    gathering.set(db, asked);
+  }
+  asked.hashes.add(hash);
+  return (await asked.rows).get(hash);
 }
 
 function readBytes(file: Blob): Promise<ArrayBuffer> {

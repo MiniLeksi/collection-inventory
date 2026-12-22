@@ -12,8 +12,11 @@ export interface Span {
 export const NOWHERE: Span = { from: Infinity, to: -Infinity };
 export const EVERYWHERE: Span = { from: -Infinity, to: Infinity };
 
-/** The drawn stretch changes in steps of this many units: about half a bookcase. */
-export const STEP = 500;
+/**
+ * The drawn stretch changes in steps of this many units: about a bookcase. Every change costs the browser about the
+ * same however small it is, so few larger ones walk more smoothly than many small ones (B-033, decision 192).
+ */
+export const STEP = 1000;
 /** How much is drawn beyond each side of the window, in windows. */
 const MARGIN = 0.5;
 
@@ -36,3 +39,37 @@ export function nearSpan({ scrollLeft, clientWidth, scale }: View): Span {
 export const isNear = (span: Span, x: number, w: number): boolean => x + w >= span.from && x <= span.to;
 
 export const sameSpan = (a: Span, b: Span): boolean => a.from === b.from && a.to === b.to;
+
+/** Something on the wall from x, w wide, told each time it comes near the window (true) or goes (false). */
+export interface Watched {
+  x: number;
+  w: number;
+  tell: (near: boolean) => void;
+}
+
+/**
+ * Tells what stands on the wall when it comes near the window and when it goes, and only what that changes for: while
+ * walking, the other thousands of books are not looked at again by React (B-033). Nothing is near until the first walk.
+ */
+export class NearWatch {
+  #span = NOWHERE;
+  readonly #watched = new Map<Watched, boolean>();
+
+  /** Tells it at once where it stands, then only when that changes. Returns how to stop. */
+  watch(thing: Watched): () => void {
+    this.#look(thing);
+    return () => void this.#watched.delete(thing);
+  }
+
+  walkTo(span: Span): void {
+    if (sameSpan(this.#span, span)) return;
+    this.#span = span;
+    for (const [thing, was] of this.#watched) this.#look(thing, was);
+  }
+
+  #look(thing: Watched, was?: boolean): void {
+    const now = isNear(this.#span, thing.x, thing.w);
+    this.#watched.set(thing, now);
+    if (now !== was) thing.tell(now);
+  }
+}

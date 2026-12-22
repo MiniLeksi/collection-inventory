@@ -164,6 +164,7 @@
   background: linear-gradient(90deg, rgb(255 255 255 / 0.14) 0 1px, transparent 40%, rgb(0 0 0 / 0.3));
 }
 
+/* Not cut here: .book__body around it already is, and cutting twice slows walking along the wall (B-033). */
 .spine,
 .book__cover {
   position: absolute;
@@ -173,7 +174,6 @@
   align-items: center;
   gap: 3px;
   padding: 6px 0;
-  overflow: hidden;
   font-weight: 600;
   line-height: 1;
 }

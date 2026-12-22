@@ -58,3 +58,38 @@ describe('PhotoError', () => {
     expect(new PhotoError('x').name).toBe('PhotoError');
   });
 });
+
+describe('pictures asked for together (B-033)', () => {
+  /** Which of these have arrived, a moment (no new turn of the machine) after the first one did. */
+  async function arrivedWithFirst(asked: ReadonlyArray<Promise<unknown>>): Promise<number> {
+    let arrived = 0;
+    for (const p of asked) void p.then(() => arrived++);
+    await Promise.race(asked);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    return arrived;
+  }
+
+  it('B-033: arrive together, so a room draws them in one go instead of one after another', async () => {
+    const hashes = await Promise.all([1, 2, 3, 4].map((n) => savePhoto(db, { type: 'image/png', data: bytes(n) })));
+    const asked = hashes.map((h) => loadPhoto(db, h));
+    expect(await arrivedWithFirst(asked)).toBe(4);
+    expect((await Promise.all(asked)).map((row) => row?.hash)).toEqual(hashes);
+  });
+
+  it('each gets its own: the same one twice, one that is not there, and one asked for later', async () => {
+    const [a, b] = [await savePhoto(db, { type: 'image/png', data: bytes(1) }), await savePhoto(db, { type: 'image/png', data: bytes(2) })];
+    const first = [loadPhoto(db, b), loadPhoto(db, 'gone'), loadPhoto(db, a), loadPhoto(db, b)];
+    await Promise.resolve();
+    const later = loadPhoto(db, a);
+    expect((await Promise.all([...first, later])).map((row) => row?.hash)).toEqual([b, undefined, a, b, a]);
+  });
+
+  it('a database that cannot be read says so to everyone who asked, and the next question is asked anew', async () => {
+    const hash = await savePhoto(db, { type: 'image/png', data: bytes(1) });
+    db.close();
+    const asked = [loadPhoto(db, hash), loadPhoto(db, 'other')];
+    expect((await Promise.allSettled(asked)).map((r) => r.status)).toEqual(['rejected', 'rejected']);
+    await db.open();
+    expect((await loadPhoto(db, hash))?.hash).toBe(hash);
+  });
+});

@@ -8,6 +8,7 @@ import type { LibraryThing } from '../library';
 import { lettering } from '../spines';
 import { faceWidth } from '../things';
 import { FigureArt } from './FigureArt';
+import { useNear } from './useNear';
 
 /** The picture's own size, before it is turned. */
 function pictureSize({ spot, size, item }: LibraryThing): [number, number] {
@@ -79,8 +80,6 @@ interface Props {
   thing: LibraryThing;
   viewTop: number;
   selected: boolean;
-  /** Near the window: its spine or cover is drawn. Otherwise only the button is there, for Tab and screen readers. */
-  drawn: boolean;
   /** Carried by the pointer: what follows the pointer is drawn instead, and the button stays here, faint (spec M9). */
   held: boolean;
   /** Looked for in the Summoning (spec SU6). */
@@ -120,9 +119,13 @@ const sameProps = (a: Props, b: Props) => {
   return sameThing(thing, other) && sameFlat(rest, others);
 };
 
-/** Drawn again only when what it shows changes, not each time the drawn stretch of the wall moves or the room is read again. */
-export const BookButton = memo(function BookButton({ thing, viewTop, selected, drawn, held, called, onOpen }: Props) {
+/**
+ * Drawn again only when what it shows changes, not each time the room is read again. Near the window its spine or cover
+ * is drawn; otherwise only the button is there, for Tab and screen readers.
+ */
+export const BookButton = memo(function BookButton({ thing, viewTop, selected, held, called, onOpen }: Props) {
   const { box, board, owned, item } = thing;
+  const drawn = useNear(box.x, box.w);
   // The name starts with what is written on the spine, so that saying it aloud finds the book (WCAG 2.5.3).
   const label = `${writtenOn(thing)}, ${board}${owned ? '' : ', on your wishlist'}`;
   return (

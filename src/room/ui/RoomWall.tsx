@@ -16,7 +16,6 @@ import { HangDefs } from './HangArt';
 import { Hangings, type HangingMoves } from './Hangings';
 import { Bats, Dust, Glass } from './Haunt';
 import { bookcaseChosen } from './LibraryWood';
-import { isNear, type Span } from './near';
 import { RoomStage } from './RoomStage';
 import { Chest, Door, DOOR, Scenery } from './Scenery';
 import { useSteady } from './useCollection';
@@ -58,25 +57,23 @@ export interface RoomProps {
   smoke: boolean;
 }
 
-type WoodProps = Pick<RoomProps, 'library' | 'selectedId' | 'held' | 'called' | 'wood' | 'onOpen'> & { viewTop: number; near: Span };
+type WoodProps = Pick<RoomProps, 'library' | 'selectedId' | 'held' | 'called' | 'wood' | 'onOpen'> & { viewTop: number };
 
 /** The bookcases near the window, then what Tab goes through in reading order: plates, shelves and the books. */
-function Wood({ library, viewTop, near, selectedId, held, called, wood, onOpen: open }: WoodProps) {
+function Wood({ library, viewTop, selectedId, held, called, wood, onOpen: open }: WoodProps) {
   const stops = useMemo(() => inReadingOrder({ things: library.things, bookcases: library.wall.bookcases, shelves: library.wall.shelves }), [library]);
   const inCase = bookcaseChosen(wood);
   const shelf = wood?.kind === 'shelf' ? wood.id : undefined;
   return (
     <>
-      {library.wall.bookcases
-        .filter((c) => isNear(near, c.x, shapeOf(c).W))
-        .map((c) => (
-          <BookcaseArt key={c.id} bookcase={c} viewTop={viewTop} />
-        ))}
+      {library.wall.bookcases.map((c) => (
+        <BookcaseArt key={c.id} bookcase={c} viewTop={viewTop} />
+      ))}
       {stops.map((stop) => {
         if (stop.kind === 'bookcase') return <Plate key={`plate:${stop.bookcase.id}`} bookcase={stop.bookcase} viewTop={viewTop} chosen={stop.bookcase.id === inCase} />;
         if (stop.kind === 'shelf') return <ShelfButton key={`shelf:${stop.shelf.id}`} shelf={stop.shelf} viewTop={viewTop} chosen={stop.shelf.id === shelf} />;
         const t = stop.thing;
-        return <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} drawn={isNear(near, t.box.x, t.box.w)} held={held.has(t.id)} called={called.has(t.id)} onOpen={open} />;
+        return <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} held={held.has(t.id)} called={called.has(t.id)} onOpen={open} />;
       })}
     </>
   );
@@ -89,25 +86,21 @@ export function RoomWall({ library, selectedId, onOpen, onDoor, held, called, dr
   const door = useSteady(onDoor);
   return (
     <RoomStage width={end + DOOR} height={FLOOR + 32 - viewTop} name={library.wall.room === 'lib' ? 'The Library' : 'The Crypt'}>
-      {(near) => (
-        <>
-          <div className="room__dado" style={{ top: 420 - viewTop }} />
-          <div className="room__floor" style={{ top: 790 - viewTop }} />
-          <Scenery wall={library.wall} viewTop={viewTop} />
-          <HangDefs />
-          <DecoDefs />
-          <Glass room={library.wall.room} bay={library.wall.built.bay} top={-viewTop} />
-          <Hangings drawn={library.hangings} stuck={false} viewTop={viewTop} {...hanging} />
-          <Wood library={library} viewTop={viewTop} near={near} {...{ selectedId, held, called, wood }} onOpen={open} />
-          <Decorations decorations={library.decorations} viewTop={viewTop} chosen={hanging.moves.chosen} smoke={smoke} onChoose={hanging.moves.onChoose} />
-          <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />
-          <Hangings drawn={library.hangings} stuck viewTop={viewTop} {...hanging} />
-          <Door to={library.wall.room === 'lib' ? 'Crypt' : 'Library'} end={end} viewTop={viewTop} onOpen={door} />
-          <DragLayer store={drag} viewTop={viewTop} crate={crateOf(library.wall)} />
-          <Dust room={library.wall.room} />
-          <Bats />
-        </>
-      )}
+      <div className="room__dado" style={{ top: 420 - viewTop }} />
+      <div className="room__floor" style={{ top: 790 - viewTop }} />
+      <Scenery wall={library.wall} viewTop={viewTop} />
+      <HangDefs />
+      <DecoDefs />
+      <Glass room={library.wall.room} bay={library.wall.built.bay} top={-viewTop} />
+      <Hangings drawn={library.hangings} stuck={false} viewTop={viewTop} {...hanging} />
+      <Wood library={library} viewTop={viewTop} {...{ selectedId, held, called, wood }} onOpen={open} />
+      <Decorations decorations={library.decorations} viewTop={viewTop} chosen={hanging.moves.chosen} smoke={smoke} onChoose={hanging.moves.onChoose} />
+      <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />
+      <Hangings drawn={library.hangings} stuck viewTop={viewTop} {...hanging} />
+      <Door to={library.wall.room === 'lib' ? 'Crypt' : 'Library'} end={end} viewTop={viewTop} onOpen={door} />
+      <DragLayer store={drag} viewTop={viewTop} crate={crateOf(library.wall)} />
+      <Dust room={library.wall.room} />
+      <Bats />
     </RoomStage>
   );
 }
