@@ -76,6 +76,8 @@ describe('decorations on the shelves', () => {
     await user.click(panel().getByRole('button', { name: 'Light it' }));
     await waitFor(() => expect(flame()).toBe('1'));
     await put(user, 'Skull');
+    // The skull is in the room a moment before the panel shows it (B-043): wait for its panel, then look.
+    expect(await panel().findByRole('heading', { name: 'Skull' })).toBeInTheDocument();
     expect(panel().queryByRole('button', { name: /Blow it out|Light it/ })).not.toBeInTheDocument();
   });
 
