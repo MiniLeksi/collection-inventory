@@ -211,6 +211,23 @@ describe('the Choir: the order, own photos and I don’t have it', () => {
     await waitFor(() => expect(status()).toHaveTextContent('Back to the first cover.'));
   });
 
+  it('CH14: a picture of the back is shown whole and bright on the back only, and taken off again', async () => {
+    const user = await choir();
+    await user.click(caseOf('c1'));
+    const back = () => document.querySelector('[data-part="Back"]')!;
+    const elsewhere = () => document.querySelectorAll('.parts [data-part]:not([data-part="Back"]) img, [data-wheel] img').length;
+    const before = elsewhere();
+    expect(back().querySelector('.part__hub')).not.toBeNull();
+    await user.upload(document.querySelector<HTMLInputElement>('input[data-photo="back"]')!, new File([new Uint8Array([4, 5, 6])], 'x', { type: 'image/png' }));
+    await waitFor(() => expect(status()).toHaveTextContent('That is its back now.'));
+    await waitFor(() => expect(back().querySelector('img.part__own')).not.toBeNull());
+    expect(back().querySelector('.part__hub')).toBeNull(); // the paper is in front of the tray's middle
+    expect(elsewhere()).toBe(before);
+    await user.click(screen.getByRole('button', { name: 'Back to the plain back' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Back to the plain back.'));
+    await waitFor(() => expect(back().querySelector('img.part__own')).toBeNull());
+  });
+
   it('CH15: I don’t have it makes it faint and not counted; Found it brings it back; Give up its place takes it off', async () => {
     const onItemsChanged = vi.fn();
     for (const item of three) await db.items.add(item);

@@ -1,7 +1,8 @@
 // How a CD looks in the Choir (package P11a, spec CH7 and CH8; the prototype's caseFace and parts): its case on the
 // wheel, seen from either side, and the four parts it comes apart into. The cover is the CD's first photo; without
 // one, a plain cover in its colour with its name. The disc carries the owner's photo of it, or else the cover
-// picture, cut round, with the hole and the clear ring drawn over it (decisions 81 and 175).
+// picture, cut round, with the hole and the clear ring drawn over it (decisions 81 and 175). The back shows the owner's
+// photo of it whole, else the tray with the cover faint behind it (decision 191).
 import { memo, type CSSProperties } from 'react';
 import type { Item } from '../../domain/item';
 import { usePhotoUrl } from '../../ui/photoUrl';
@@ -86,10 +87,22 @@ export const Spoke = memo(function Spoke({ item, cover, disc, angle, near, dark,
 
 const PARTS = ['Back', 'Disc', 'Booklet', 'Lid'] as const;
 
+/** The back: the owner's photo of it, whole, so its list of songs can be read; else the tray, the cover faint behind it. */
+function BackPart({ item, url, backUrl }: { item: Item; url?: string; backUrl?: string }) {
+  if (backUrl) return <img className="part__own" src={backUrl} alt="" draggable={false} />;
+  return (
+    <>
+      <Cover item={item} url={url} />
+      <span className="part__hub" />
+    </>
+  );
+}
+
 /** The open case: back, disc, booklet and lid, together or taken apart side by side (spec CH8). */
-export function Parts({ item, cover, disc, apart }: { item: Item; cover?: string; disc?: string; apart: boolean }) {
+export function Parts({ item, cover, disc, back, apart }: Pick<SpokeProps, 'item' | 'cover' | 'disc'> & { back?: string; apart: boolean }) {
   const url = usePhotoUrl(cover ?? item.photos?.[0]);
   const discUrl = usePhotoUrl(disc);
+  const backUrl = usePhotoUrl(back);
   return (
     <div className={`parts${apart ? ' parts--apart' : ''}`} data-apart={apart} aria-hidden="true">
       <div className="parts__in">
@@ -100,10 +113,7 @@ export function Parts({ item, cover, disc, apart }: { item: Item; cover?: string
             ) : name === 'Lid' ? (
               <span className="part__lid" />
             ) : (
-              <span className="part__frame">
-                <Cover item={item} url={url} />
-                {name === 'Back' && <span className="part__hub" />}
-              </span>
+              <span className="part__frame">{name === 'Back' ? <BackPart item={item} url={url} backUrl={backUrl} /> : <Cover item={item} url={url} />}</span>
             )}
             <span className="part__tag">{name}</span>
           </div>

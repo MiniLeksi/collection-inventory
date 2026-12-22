@@ -306,6 +306,14 @@
   opacity: 0.3;
 }
 
+/* The owner's photo of the back: a tray card is wider than the case, so it is shown whole, not cut to fit. */
+.part__own {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .part__hub {
   position: absolute;
   left: 43%;

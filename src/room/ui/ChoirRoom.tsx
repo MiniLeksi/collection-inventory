@@ -183,7 +183,7 @@ function WheelArt({ choir, wheel, opened, called, onOpen }: { choir: Choir; whee
 function OpenCase({ cd, ...actions }: { cd: ChoirCd } & CardActions) {
   return (
     <div className="choir__open" role="group" aria-label={`${nameOf(cd.item)}, opened`}>
-      <Parts item={cd.item} cover={cd.cover} disc={cd.disc} apart={actions.apart} />
+      <Parts item={cd.item} cover={cd.cover} disc={cd.disc} back={cd.back} apart={actions.apart} />
       <ChoirCard key={cd.id} cd={cd} {...actions} />
     </div>
   );

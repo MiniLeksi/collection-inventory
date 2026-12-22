@@ -127,6 +127,17 @@ describe('CH14 own photos of the case and the disc', () => {
     expect([c2().cover, c2().disc]).toEqual(['aaa', undefined]);
   });
 
+  it('the back is kept beside the cover and the disc, goes into backups, and is taken off alone', async () => {
+    const { session, cases, view } = await open();
+    await session.act(photographCd({ id: 'c1', which: 'disc', hash: 'bbb' }));
+    expect((await session.act(photographCd({ id: 'c1', which: 'back', hash: 'ccc' }))).say).toBe('That is its back now.');
+    expect(cases()[0]).toMatchObject({ disc: 'bbb', back: 'ccc' });
+    expect(picturesOf(view().parts).toSorted()).toEqual(['bbb', 'ccc']);
+    expect((await session.act(photographCd({ id: 'c1', which: 'back', hash: '' }))).say).toBe('Back to the plain back.');
+    expect(cases()[0]!.disc).toBe('bbb');
+    expect(cases()[0]!.back).toBeUndefined();
+  });
+
   it('Back to the first one takes it off; the same picture again changes nothing; a CD not on the wheel is refused', async () => {
     const { session, cases } = await open();
     await session.act(photographCd({ id: 'c1', which: 'cover', hash: 'aaa' }));

@@ -3,13 +3,13 @@
 import { useRef, useState } from 'react';
 import { PhotoError, savePhoto, shrinkImage } from '../../data/photos';
 import { useDb } from '../../ui/DbContext';
-import type { ChoirCd } from '../choir';
+import type { CdSide, ChoirCd } from '../choir';
 
 export interface CardActions {
   apart: boolean;
   onApart: () => void;
   onMove: (d: 1 | -1) => void;
-  onPhoto: (which: 'cover' | 'disc', hash: string) => void;
+  onPhoto: (which: CdSide, hash: string) => void;
   onLose: () => void;
   onFound: () => void;
   onFree: () => void;
@@ -20,12 +20,13 @@ export interface CardActions {
 const WORDS = {
   cover: { use: 'Use a photo of the case', back: 'Back to the first cover' },
   disc: { use: 'Use a photo of the disc', back: 'Back to the first disc' },
+  back: { use: 'Use a photo of the back', back: 'Back to the plain back' },
 };
 
 const button = 'button button--secondary';
 
-/** Takes a picture, keeps it and puts it on the case or the disc; with one on already, takes it off. */
-function Photo({ which, has, onPhoto, onError }: { which: 'cover' | 'disc'; has: boolean; onPhoto: CardActions['onPhoto']; onError: (words: string) => void }) {
+/** Takes a picture, keeps it and puts it on the case, the disc or the back; with one on already, takes it off. */
+function Photo({ which, has, onPhoto, onError }: { which: CdSide; has: boolean; onPhoto: CardActions['onPhoto']; onError: (words: string) => void }) {
   const db = useDb();
   const input = useRef<HTMLInputElement>(null);
   const take = async (file: File) => {
@@ -109,6 +110,7 @@ export function ChoirCard({ cd, apart, onApart, onMove, onPhoto, onClose, ...own
         </button>
         <Photo which="cover" has={!!cd.cover} onPhoto={onPhoto} onError={setProblem} />
         <Photo which="disc" has={!!cd.disc} onPhoto={onPhoto} onError={setProblem} />
+        <Photo which="back" has={!!cd.back} onPhoto={onPhoto} onError={setProblem} />
         <Owning missing={cd.missing} {...owning} />
         <button type="button" className="button button--primary" onClick={onClose}>
           Back to the wheel

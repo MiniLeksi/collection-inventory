@@ -16,13 +16,17 @@ export const ONLY_ONE = 'It is the only CD on the wheel.';
 export const NOT_IN_BOX = 'It is not in the unpacking box.';
 export const ONLY_CDS = 'Only a CD can go on the wheel.';
 
+/** What of a CD can carry the owner's own photo. */
+export type CdSide = 'cover' | 'disc' | 'back';
+
 /** One CD on the wheel, as the Choir shows it. */
 export interface ChoirCd {
   id: string;
   item: Item;
-  /** The owner's own photos of the case and the disc, by their hashes. */
+  /** The owner's own photos of the case, the disc and the back, by their hashes. */
   cover?: string;
   disc?: string;
+  back?: string;
   /** Not the owner's (a kept place): shown faint. */
   missing: boolean;
 }
@@ -36,11 +40,11 @@ export interface Choir {
 export function choirOf(items: readonly Item[], parts: readonly RoomPart[]): Choir {
   const byId = new Map(items.map((i) => [i.id, i]));
   const { wheel, here } = libraryHome(items, parts).shown;
-  const picture = (id: string, which: 'cover' | 'disc') => {
+  const picture = (id: string, which: CdSide) => {
     const hash = here.state.looks?.[id]?.[which];
     return typeof hash === 'string' && hash ? { [which]: hash } : {};
   };
-  return { wheel: (wheel?.order ?? []).map((id) => ({ id, item: byId.get(id)!, ...picture(id, 'cover'), ...picture(id, 'disc'), missing: wheel!.missing.has(id) })) };
+  return { wheel: (wheel?.order ?? []).map((id) => ({ id, item: byId.get(id)!, ...picture(id, 'cover'), ...picture(id, 'disc'), ...picture(id, 'back'), missing: wheel!.missing.has(id) })) };
 }
 
 const refused = (home: Home, say: string): Done => ({ home, say, changed: false });
@@ -80,11 +84,11 @@ export const moveTo =
     return turned(home, { wheel, order, say: 'Moved.', join: runOf(id) });
   };
 
-const SAID = { cover: ['That is its case now.', 'Back to the first cover.'], disc: ['That is its disc now.', 'Back to the first disc.'] } as const;
+const SAID = { cover: ['That is its case now.', 'Back to the first cover.'], disc: ['That is its disc now.', 'Back to the first disc.'], back: ['That is its back now.', 'Back to the plain back.'] } as const;
 
-/** The owner's own photo of the case (`cover`) or the disc, by its hash; an empty hash takes it off (spec CH14). */
+/** The owner's own photo of the case (`cover`), the disc or the back, by its hash; an empty hash takes it off (spec CH14). */
 export const photographCd =
-  ({ id, which, hash }: { id: string; which: 'cover' | 'disc'; hash: string }) =>
+  ({ id, which, hash }: { id: string; which: CdSide; hash: string }) =>
   (home: Home): Done => {
     if (!home.wheel?.order.includes(id)) return refused(home, NOT_ON_WHEEL);
     const state = home.here.state;
