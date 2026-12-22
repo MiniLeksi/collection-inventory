@@ -273,18 +273,34 @@
   width: var(--D);
   height: var(--D);
   transform-style: preserve-3d;
+  scale: var(--fit);
   transform: rotateX(-8deg) rotateY(30deg);
+}
+
+/* With several discs there is a row of buttons more: the parts stand a little higher (CH9). */
+.parts--several .parts__in {
+  top: calc(var(--cy) - var(--D) / 2 - 14.5%);
 }
 
 .part {
   position: absolute;
   inset: 0;
   transition: transform 0.8s cubic-bezier(0.3, 0.8, 0.3, 1);
-  transform: translateZ(calc(var(--k) * 5px));
+  transform: translateZ(calc(var(--n) * 5px - 7.5px));
 }
 
 .parts--apart .part {
-  transform: translateX(calc(var(--k) * var(--D) * 0.86)) translateZ(calc(var(--k) * var(--D) * 0.2));
+  transform: translateX(calc(var(--x) * var(--D))) translateZ(calc(var(--x) * var(--D) * 0.2326));
+}
+
+/* Of several discs, the one the buttons are about stands up out of the row and in front of the others (spec CH17):
+   0.45 nearer, and 0.26 (0.45 * tan 30deg, the row's turn) to the left, so it does not slide sideways on screen. */
+.parts--apart .part[data-picked] {
+  transform: translateX(calc((var(--x) - 0.26) * var(--D))) translateY(-14%) translateZ(calc((var(--x) * 0.2326 + 0.45) * var(--D)));
+}
+
+.parts--apart .part[data-picked] .part__tag {
+  translate: 0 calc(var(--D) * 0.14);
 }
 
 .part__frame {
@@ -342,6 +358,7 @@
   top: calc(100% + 10px);
   text-align: center;
   font-weight: 700;
+  font-size: calc(1rem / var(--fit));
   opacity: 0;
   transition: opacity 0.4s;
 }
@@ -374,6 +391,36 @@
   margin: 0;
   padding: 4px 12px;
   background: rgb(15 13 16 / 0.78);
+}
+
+/* With several discs: a row of their own, the discs by their numbers, then what can be done with the picked one (spec CH17). */
+.choir__discRow {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* One disc: its buttons stand among the others. */
+.choir__discRow--one {
+  display: contents;
+}
+
+.choir__discs {
+  display: flex;
+  gap: 4px;
+}
+
+.choir__card .choir__discs .button {
+  min-width: 36px;
+  padding: 4px 8px;
+}
+
+.choir__card .choir__discs [aria-pressed='true'] {
+  background: #141113;
+  color: #efe6d2;
+  border-color: #efe6d2;
 }
 
 .choir__buttons {

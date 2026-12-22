@@ -6,10 +6,10 @@ import { updateItem } from '../data/itemsRepo';
 import { saveRooms } from '../data/roomRepo';
 import type { Item } from '../domain/item';
 import { CDS, cd, openChoir } from '../test/choirRoom';
-import { foundIt, giveUpPlace, loseIt, moveTo, offWheel, photographCd, turnOnWheel, WHEEL_ID } from './choir';
+import { addDisc, foundIt, giveUpPlace, loseIt, MOST_DISCS, moveTo, offWheel, photographCd, takeDisc, turnOnWheel, WHEEL_ID } from './choir';
 import { DONE_AGAIN, PUT_BACK, UNDO_ITEM_CHANGED } from './editing';
 import { stepAlong } from './moving';
-import { picturesOf, type RoomPart } from './parts';
+import { lookId, picturesOf, type RoomPart } from './parts';
 
 let db: CollectionDb;
 beforeEach(() => {
@@ -118,23 +118,23 @@ describe('CH14 own photos of the case and the disc', () => {
     expect((await session.act(photographCd({ id: 'c2', which: 'cover', hash: 'aaa' }))).say).toBe('That is its case now.');
     expect((await session.act(photographCd({ id: 'c2', which: 'disc', hash: 'bbb' }))).say).toBe('That is its disc now.');
     const c2 = () => cases().find((c) => c.id === 'c2')!;
-    expect([c2().cover, c2().disc]).toEqual(['aaa', 'bbb']);
+    expect([c2().cover, c2().discs[0]]).toEqual(['aaa', 'bbb']);
     await session.act(stepAlong({ id: 'b1', d: 1, held: false }));
-    expect([c2().cover, c2().disc]).toEqual(['aaa', 'bbb']);
+    expect([c2().cover, c2().discs[0]]).toEqual(['aaa', 'bbb']);
     expect(picturesOf(view().parts).toSorted()).toEqual(['aaa', 'bbb']);
     await session.undo();
     await session.undo();
-    expect([c2().cover, c2().disc]).toEqual(['aaa', undefined]);
+    expect([c2().cover, c2().discs[0]]).toEqual(['aaa', '']);
   });
 
   it('the back is kept beside the cover and the disc, goes into backups, and is taken off alone', async () => {
     const { session, cases, view } = await open();
     await session.act(photographCd({ id: 'c1', which: 'disc', hash: 'bbb' }));
     expect((await session.act(photographCd({ id: 'c1', which: 'back', hash: 'ccc' }))).say).toBe('That is its back now.');
-    expect(cases()[0]).toMatchObject({ disc: 'bbb', back: 'ccc' });
+    expect(cases()[0]).toMatchObject({ discs: ['bbb'], back: 'ccc' });
     expect(picturesOf(view().parts).toSorted()).toEqual(['bbb', 'ccc']);
     expect((await session.act(photographCd({ id: 'c1', which: 'back', hash: '' }))).say).toBe('Back to the plain back.');
-    expect(cases()[0]!.disc).toBe('bbb');
+    expect(cases()[0]!.discs).toEqual(['bbb']);
     expect(cases()[0]!.back).toBeUndefined();
   });
 
@@ -146,6 +146,89 @@ describe('CH14 own photos of the case and the disc', () => {
     expect(cases()[0]!.cover).toBeUndefined();
     expect((await session.act(photographCd({ id: 'c1', which: 'disc', hash: '' }))).changed).toBe(false);
     expect((await session.act(photographCd({ id: 'nope', which: 'disc', hash: 'x' }))).changed).toBe(false);
+  });
+});
+
+describe('CH17 more than one disc', () => {
+  const discs = (room: Awaited<ReturnType<typeof open>>, id = 'c1') => room.cases().find((c) => c.id === id)!.discs;
+
+  it('a CD has one disc, with the photo saved before; Add a disc puts one more in, saved and undone', async () => {
+    const room = await open();
+    const { session, reread } = room;
+    expect(discs(room)).toEqual(['']);
+    await session.act(photographCd({ id: 'c1', which: 'disc', hash: 'one' }));
+    expect(await session.act(addDisc('c1'))).toMatchObject({ say: 'Disc 2 is in the case.', changed: true });
+    expect((await session.act(addDisc('c1'))).say).toBe('Disc 3 is in the case.');
+    expect(discs(room)).toEqual(['one', '', '']);
+    expect(discs(room, 'c2')).toEqual(['']);
+    await reread();
+    expect(discs(room)).toEqual(['one', '', '']);
+    await session.undo();
+    expect(discs(room)).toEqual(['one', '']);
+    await session.undo();
+    expect(discs(room)).toEqual(['one']);
+    await session.redo();
+    expect(discs(room)).toEqual(['one', '']);
+  });
+
+  it('each disc has a photo of its own, put on and taken off alone, and all go into backups', async () => {
+    const room = await open();
+    const { session, view } = room;
+    await session.act(addDisc('c1'));
+    await session.act(addDisc('c1'));
+    expect((await session.act(photographCd({ id: 'c1', which: 'disc', n: 3, hash: 'three' }))).say).toBe('That is disc 3 now.');
+    expect((await session.act(photographCd({ id: 'c1', which: 'disc', n: 1, hash: 'one' }))).say).toBe('That is disc 1 now.');
+    expect(discs(room)).toEqual(['one', '', 'three']);
+    expect(picturesOf(view().parts).toSorted()).toEqual(['one', 'three']);
+    expect((await session.act(photographCd({ id: 'c1', which: 'disc', n: 3, hash: 'three' }))).changed).toBe(false);
+    expect((await session.act(photographCd({ id: 'c1', which: 'disc', n: 3, hash: '' }))).say).toBe('Back to the first disc 3.');
+    expect(discs(room)).toEqual(['one', '', '']);
+    for (const n of [0, 4, 1.5]) expect((await session.act(photographCd({ id: 'c1', which: 'disc', n, hash: 'x' }))).changed, `disc ${n}`).toBe(false);
+  });
+
+  it('a disc taken out: the ones after it move up with their photos, the first too; the last one stays', async () => {
+    const room = await open();
+    const { session } = room;
+    for (const [n, hash] of [[1, 'one'], [2, 'two'], [3, 'three']] as const) {
+      if (n > 1) await session.act(addDisc('c1'));
+      await session.act(photographCd({ id: 'c1', which: 'disc', n, hash }));
+    }
+    expect((await session.act(takeDisc({ id: 'c1', n: 2 }))).say).toBe('Disc 2 is out of the case.');
+    expect(discs(room)).toEqual(['one', 'three']);
+    await session.act(takeDisc({ id: 'c1', n: 1 }));
+    expect(discs(room)).toEqual(['three']);
+    expect(await session.act(takeDisc({ id: 'c1', n: 1 }))).toMatchObject({ say: 'It is the only disc in the case.', changed: false });
+    await session.undo();
+    await session.undo();
+    expect(discs(room)).toEqual(['one', 'two', 'three']);
+    for (const n of [0, 4]) expect((await session.act(takeDisc({ id: 'c1', n }))).changed, `disc ${n}`).toBe(false);
+  });
+
+  it('back to one plain disc, nothing of it is left in what is saved', async () => {
+    const { session, view } = await open();
+    await session.act(addDisc('c1'));
+    await session.act(takeDisc({ id: 'c1', n: 2 }));
+    expect(view().parts.some((p) => p.id === lookId('c1'))).toBe(false);
+  });
+
+  it('a full case takes no more; a CD not on the wheel is refused', async () => {
+    const room = await open();
+    const { session } = room;
+    for (let n = 1; n < MOST_DISCS; n++) await session.act(addDisc('c1'));
+    expect(discs(room)).toHaveLength(MOST_DISCS);
+    expect(await session.act(addDisc('c1'))).toMatchObject({ say: 'A case holds 12 discs at most.', changed: false });
+    expect((await session.act(addDisc('nope'))).changed).toBe(false);
+    expect((await session.act(takeDisc({ id: 'nope', n: 1 }))).changed).toBe(false);
+  });
+
+  it.each([
+    ['not a list', 'two', ['']],
+    ['things that are not photos in it', ['two', 7, null], ['', 'two', '', '']],
+    ['more than a case holds', Array(40).fill(''), Array(MOST_DISCS).fill('')],
+  ])('saved discs that are not sound are shown as well as they can be: %s', async (_, saved, shown) => {
+    const room = await open(CDS, [{ id: lookId('c1'), kind: 'look', discs: saved } as RoomPart]);
+    expect(discs(room)).toEqual(shown);
+    expect(picturesOf(room.view().parts).every((h) => typeof h === 'string' && h)).toBe(true);
   });
 });
 

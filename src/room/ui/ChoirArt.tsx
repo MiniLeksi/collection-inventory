@@ -1,12 +1,13 @@
 // How a CD looks in the Choir (package P11a, spec CH7 and CH8; the prototype's caseFace and parts): its case on the
-// wheel, seen from either side, and the four parts it comes apart into. The cover is the CD's first photo; without
+// wheel, seen from either side, and the parts it comes apart into (back, discs, booklet, lid). The cover is the CD's first photo; without
 // one, a plain cover in its colour with its name. The disc carries the owner's photo of it, or else the cover
 // picture, cut round, with the hole and the clear ring drawn over it (decisions 81 and 175). The back shows the owner's
 // photo of it whole, else the tray with the cover faint behind it (decision 191).
-import { memo, type CSSProperties } from 'react';
+import { memo, type CSSProperties, type ReactNode } from 'react';
 import type { Item } from '../../domain/item';
 import { usePhotoUrl } from '../../ui/photoUrl';
 import { spineOf } from '../spines';
+import { partsApart } from './choirParts';
 
 /**
  * The cover: the photo, or the album's name and the artist on its colour. The words are drawn by the style sheet
@@ -85,8 +86,6 @@ export const Spoke = memo(function Spoke({ item, cover, disc, angle, near, dark,
   );
 });
 
-const PARTS = ['Back', 'Disc', 'Booklet', 'Lid'] as const;
-
 /** The back: the owner's photo of it, whole, so its list of songs can be read; else the tray, the cover faint behind it. */
 function BackPart({ item, url, backUrl }: { item: Item; url?: string; backUrl?: string }) {
   if (backUrl) return <img className="part__own" src={backUrl} alt="" draggable={false} />;
@@ -98,27 +97,46 @@ function BackPart({ item, url, backUrl }: { item: Item; url?: string; backUrl?: 
   );
 }
 
-/** The open case: back, disc, booklet and lid, together or taken apart side by side (spec CH8). */
-export function Parts({ item, cover, disc, back, apart }: Pick<SpokeProps, 'item' | 'cover' | 'disc'> & { back?: string; apart: boolean }) {
+/** A disc of the open case: its own photo, or else the cover. */
+function DiscPart({ item, hash, url }: { item: Item; hash?: string; url?: string }) {
+  const own = usePhotoUrl(hash || undefined);
+  return <Disc item={item} url={own ?? url} />;
+}
+
+export interface PartsProps extends Pick<SpokeProps, 'item' | 'cover'> {
+  back?: string;
+  /** Each disc's own photo, '' without one; at least one disc (spec CH17). */
+  discs: readonly string[];
+  /** The disc the buttons are about, from 1: it stands out of the row. */
+  picked: number;
+  apart: boolean;
+}
+
+/** The open case: back, discs, booklet and lid, together or taken apart side by side (spec CH8 and CH17). */
+export function Parts({ item, cover, discs, back, picked, apart }: PartsProps) {
   const url = usePhotoUrl(cover ?? item.photos?.[0]);
-  const discUrl = usePhotoUrl(disc);
   const backUrl = usePhotoUrl(back);
+  const { places, scale } = partsApart(discs.length);
+  const part = ({ name, tag = name, kind, n, art }: { name: string; tag?: string; kind: string; n: number; art: ReactNode }) => (
+    <div key={name} className={`part part--${kind}`} style={{ '--n': n, '--x': places[n]!.toFixed(3) } as CSSProperties} data-part={name} data-picked={(kind === 'disc' && discs.length > 1 && n === picked) || undefined}>
+      {art}
+      <span className="part__tag">{tag}</span>
+    </div>
+  );
   return (
-    <div className={`parts${apart ? ' parts--apart' : ''}`} data-apart={apart} aria-hidden="true">
-      <div className="parts__in">
-        {PARTS.map((name, n) => (
-          <div key={name} className={`part part--${name.toLowerCase()}`} style={{ '--k': n - 1.5 } as CSSProperties} data-part={name}>
-            {name === 'Disc' ? (
-              <Disc item={item} url={discUrl ?? url} />
-            ) : name === 'Lid' ? (
-              <span className="part__lid" />
-            ) : (
-              <span className="part__frame">{name === 'Back' ? <BackPart item={item} url={url} backUrl={backUrl} /> : <Cover item={item} url={url} />}</span>
-            )}
-            <span className="part__tag">{name}</span>
-          </div>
-        ))}
+    <div className={`parts${apart ? ' parts--apart' : ''}${discs.length > 1 ? ' parts--several' : ''}`} data-apart={apart} aria-hidden="true">
+      <div className="parts__in" style={{ '--fit': scale.toFixed(3) } as CSSProperties}>
+        {part({ name: 'Back', kind: 'back', n: 0, art: <span className="part__frame"><BackPart item={item} url={url} backUrl={backUrl} /></span> })}
+        {discs.map((hash, i) => part({ ...discName(i + 1, discs.length), kind: 'disc', n: i + 1, art: <DiscPart item={item} hash={hash} url={url} /> }))}
+        {part({ name: 'Booklet', kind: 'booklet', n: discs.length + 1, art: <span className="part__frame"><Cover item={item} url={url} /></span> })}
+        {part({ name: 'Lid', kind: 'lid', n: discs.length + 2, art: <span className="part__lid" /> })}
       </div>
     </div>
   );
+}
+
+/** A disc's name, and what is written under it: with many side by side only the number fits. */
+function discName(n: number, count: number): { name: string; tag?: string } {
+  if (count === 1) return { name: 'Disc' };
+  return { name: `Disc ${n}`, ...(count > 5 ? { tag: String(n) } : {}) };
 }

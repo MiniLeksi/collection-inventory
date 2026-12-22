@@ -199,6 +199,46 @@ test('CH14: a photo of the case and of the disc show on the wheel and the open c
   await expect(page.getByRole('button', { name: 'Back to the first cover' })).toBeVisible();
 });
 
+test('CH17: discs are added and given photos, they stand side by side clear of the buttons at 1280 by 720, and stay after closing the app', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await start(page);
+  await page.locator('[data-cd="join"]').click();
+  const fits = async (name: string) => {
+    await expect(page.locator('.parts')).toHaveAttribute('data-apart', 'true');
+    await page.waitForTimeout(1200); // the parts come to rest
+    await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
+    const tags = await page.locator('.part__tag').evaluateAll((all) => all.map((t) => t.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right, bottom: r.bottom })));
+    const card = await page.locator('.choir__card').evaluate((c) => c.getBoundingClientRect().top);
+    expect(Math.max(...tags.map((t) => t.bottom)), `${name}: the names above the buttons`).toBeLessThanOrEqual(card);
+    expect(Math.min(...tags.map((t) => t.left)), `${name}: the left edge`).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...tags.map((t) => t.right)), `${name}: the right edge`).toBeLessThanOrEqual(1280);
+    await expect(page.getByRole('button', { name: 'Back to the wheel' })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  };
+  await fits('one');
+  await page.getByRole('button', { name: 'Add a disc' }).click();
+  await expect(status(page)).toHaveText('Disc 2 is in the case.');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Use a photo of disc 2' }).click();
+  await (await chooser).setFiles(await picture(page, '#3060a0'));
+  await expect(status(page)).toHaveText('That is disc 2 now.');
+  await fits('two');
+  expect((await scanAxe(page, '.choir')).violations.map((v) => v.id)).toEqual([]);
+  for (let n = 3; n <= 12; n++) {
+    await page.getByRole('button', { name: 'Add a disc' }).click();
+    await expect(status(page)).toHaveText(`Disc ${n} is in the case.`);
+    if (n === 4) await fits('four');
+  }
+  await fits('twelve');
+  await page.getByRole('button', { name: 'Disc 2', exact: true }).click();
+  await fits('twelve, the second picked');
+  await page.reload();
+  await openChoir(page);
+  await page.locator('[data-cd="join"]').click();
+  await expect(page.locator('.part--disc')).toHaveCount(12);
+  await expect(page.locator('[data-part="Disc 2"] img')).toBeAttached();
+});
+
 test('CH15: I don’t have it keeps its place faint and puts it on the wish list; Found it and Undo turn it, also after closing the app', async ({ page }) => {
   await start(page);
   await page.locator('[data-cd="join"]').click();

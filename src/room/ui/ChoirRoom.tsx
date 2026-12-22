@@ -1,10 +1,10 @@
-// The Choir (packages P11a and P11b, spec CH1 to CH16; the prototype's choir.js): the owner's CDs on a wheel of spokes
+// The Choir (packages P11a and P11b, spec CH1 to CH17; the prototype's choir.js): the owner's CDs on a wheel of spokes
 // round an upright pole, seen from the front, two of them facing you. Scrolling, dragging or the arrow keys turn it;
 // the one under the mouse grows; a click opens the case and takes it apart into back, disc, booklet and lid. The order
 // is the owner's and is saved, with Undo; it also opens as a list. A CD can go into the unpacking box and back.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Item } from '../../domain/item';
-import { choirOf, foundIt, giveUpPlace, loseIt, moveTo, offWheel, onWheel, photographCd, turnOnWheel, type Choir, type ChoirCd } from '../choir';
+import { addDisc, choirOf, foundIt, giveUpPlace, loseIt, moveTo, offWheel, onWheel, photographCd, takeDisc, turnOnWheel, type Choir, type ChoirCd } from '../choir';
 import type { Done } from '../editing';
 import type { Home } from '../home';
 import { libraryOf } from '../library';
@@ -157,7 +157,7 @@ function WheelArt({ choir, wheel, opened, called, onOpen }: { choir: Choir; whee
           <div className="choir__pole" aria-hidden="true" />
           {choir.wheel.map((c, i) => {
             const s = spokeAt(fromFront(i, wheel.at, N), N);
-            return <Spoke key={c.id} item={c.item} cover={c.cover} disc={c.disc} angle={s.angle} near={s.near && !opened} dark={s.dark} faint={c.missing} called={called.has(c.id)} onOpen={onOpen} onFocus={onFocus} />;
+            return <Spoke key={c.id} item={c.item} cover={c.cover} disc={c.discs[0]} angle={s.angle} near={s.near && !opened} dark={s.dark} faint={c.missing} called={called.has(c.id)} onOpen={onOpen} onFocus={onFocus} />;
           })}
         </div>
       </div>
@@ -180,11 +180,16 @@ function WheelArt({ choir, wheel, opened, called, onOpen }: { choir: Choir; whee
 }
 
 /** An open case, taken apart or together, and what can be done with it (decisions 88 and 89). */
-function OpenCase({ cd, ...actions }: { cd: ChoirCd } & CardActions) {
+function OpenCase({ cd, ...actions }: { cd: ChoirCd } & Omit<CardActions, 'picked' | 'onPick'>) {
+  const [pick, setPick] = useState({ id: cd.id, n: 1 });
+  if (pick.id !== cd.id) setPick({ id: cd.id, n: 1 }); // another case starts at its first disc
+  // After a disc is gone (taken out, or by an Undo) the last one is the nearest.
+  const picked = pick.id === cd.id ? Math.min(pick.n, cd.discs.length) : 1;
+  const onPick = (n: number) => setPick({ id: cd.id, n });
   return (
     <div className="choir__open" role="group" aria-label={`${nameOf(cd.item)}, opened`}>
-      <Parts item={cd.item} cover={cd.cover} disc={cd.disc} back={cd.back} apart={actions.apart} />
-      <ChoirCard key={cd.id} cd={cd} {...actions} />
+      <Parts item={cd.item} cover={cd.cover} discs={cd.discs} back={cd.back} picked={picked} apart={actions.apart} />
+      <ChoirCard key={cd.id} cd={cd} picked={picked} onPick={onPick} {...actions} />
     </div>
   );
 }
@@ -256,7 +261,9 @@ function ChoirStage({ choir, wheel, opened, change, called }: { choir: Choir; wh
           apart={opened.apart}
           onApart={() => opened.setApart(!opened.apart)}
           onMove={(d) => void change(turnOnWheel({ id: sel, d }), sel)}
-          onPhoto={(which, hash) => void change(photographCd({ id: sel, which, hash }))}
+          onPhoto={(photo) => void change(photographCd({ id: sel, ...photo }))}
+          onAddDisc={() => change(addDisc(sel))}
+          onTakeDisc={(n) => void change(takeDisc({ id: sel, n }))}
           onLose={owning(loseIt)}
           onFound={owning(foundIt)}
           onFree={() => void change(giveUpPlace(sel)).then((went) => went && opened.close())}

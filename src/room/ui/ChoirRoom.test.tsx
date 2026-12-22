@@ -211,6 +211,56 @@ describe('the Choir: the order, own photos and I don’t have it', () => {
     await waitFor(() => expect(status()).toHaveTextContent('Back to the first cover.'));
   });
 
+  it('CH17: a disc is added, picked by its number, given its own photo and taken out; Undo brings it back', async () => {
+    const user = await choir();
+    await user.click(caseOf('c1'));
+    const parts = () => [...document.querySelectorAll('.part__tag')].map((t) => t.textContent);
+    const button = (name: string) => screen.getByRole('button', { name });
+    expect(parts()).toEqual(['Back', 'Disc', 'Booklet', 'Lid']);
+    expect(screen.queryByRole('group', { name: 'Discs' })).toBeNull();
+    await user.click(button('Add a disc'));
+    await waitFor(() => expect(status()).toHaveTextContent('Disc 2 is in the case.'));
+    expect(parts()).toEqual(['Back', 'Disc 1', 'Disc 2', 'Booklet', 'Lid']);
+    expect(screen.getByText(/· 2 discs/)).toBeInTheDocument();
+    const discs = within(screen.getByRole('group', { name: 'Discs' }));
+    expect(discs.getByRole('button', { name: 'Disc 2' })).toHaveAttribute('aria-pressed', 'true');
+    await user.upload(document.querySelector<HTMLInputElement>('input[data-photo="disc"]')!, new File([new Uint8Array([1])], 'x', { type: 'image/png' }));
+    await waitFor(() => expect(status()).toHaveTextContent('That is disc 2 now.'));
+    await waitFor(() => expect(document.querySelectorAll('[data-part="Disc 2"] img')).toHaveLength(1));
+    expect(document.querySelectorAll('[data-part="Disc 1"] img')).toHaveLength(0);
+    expect(button('Back to the first disc 2')).toBeInTheDocument();
+    await user.click(discs.getByRole('button', { name: 'Disc 1' }));
+    expect(button('Use a photo of disc 1')).toBeInTheDocument();
+    expect(document.querySelector('[data-picked]')).toHaveAttribute('data-part', 'Disc 1');
+    await user.click(button('Take disc 1 out'));
+    await waitFor(() => expect(status()).toHaveTextContent('Disc 1 is out of the case.'));
+    expect(parts()).toEqual(['Back', 'Disc', 'Booklet', 'Lid']);
+    await waitFor(() => expect(document.querySelectorAll('[data-part="Disc"] img')).toHaveLength(1));
+    await user.click(button('Undo'));
+    await waitFor(() => expect(parts()).toEqual(['Back', 'Disc 1', 'Disc 2', 'Booklet', 'Lid']));
+    // The button pressed goes away with the last further disc: the keys still work.
+    await user.click(button('Take disc 1 out'));
+    await waitFor(() => expect(parts()).toEqual(['Back', 'Disc', 'Booklet', 'Lid']));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: /opened/ })).toBeNull();
+  });
+
+  it('CH17: another case opened has its own discs, the first one picked; with twelve no more can be added', async () => {
+    const user = await choir();
+    await user.click(caseOf('c1'));
+    for (let n = 2; n <= 12; n++) {
+      await user.click(screen.getByRole('button', { name: 'Add a disc' }));
+      await waitFor(() => expect(status()).toHaveTextContent(`Disc ${n} is in the case.`));
+    }
+    await user.click(screen.getByRole('button', { name: 'Add a disc' }));
+    await waitFor(() => expect(status()).toHaveTextContent('A case holds 12 discs at most.'));
+    await user.keyboard('{ArrowRight}');
+    expect(await screen.findByRole('group', { name: 'Razorblade Romance, opened' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Discs' })).toBeNull();
+    await user.keyboard('{ArrowLeft}');
+    expect(await screen.findByRole('button', { name: 'Disc 1' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('CH14: a picture of the back is shown whole and bright on the back only, and taken off again', async () => {
     const user = await choir();
     await user.click(caseOf('c1'));

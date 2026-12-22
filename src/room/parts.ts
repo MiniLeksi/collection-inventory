@@ -182,4 +182,7 @@ const PICTURE_DETAILS = ['picture', 'photo', 'cover', 'disc', 'back'];
 
 /** The own pictures the rooms use: kept in backups, and copied between devices that show the rooms. */
 export const picturesOf = (parts: readonly RoomPart[]): string[] =>
-  parts.flatMap((part) => PICTURE_DETAILS.map((name) => part[name]).filter((v): v is string => typeof v === 'string'));
+  parts.flatMap((part) => [...PICTURE_DETAILS.map((name) => part[name]), ...furtherDiscs(part)].filter((v): v is string => typeof v === 'string' && v !== ''));
+
+/** The photos of a CD's second disc and on: one list, '' for a disc without one (decision 193). */
+const furtherDiscs = (part: RoomPart): readonly unknown[] => (Array.isArray(part.discs) ? part.discs : []);
