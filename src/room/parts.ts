@@ -73,7 +73,7 @@ export interface Placement {
  *              shape), picture (a photo hash, for own pictures), holds {edge, along} (a web), on {id, side, u, v, wall}
  *              (what a sticker lies on).
  *  box         (id box) order: the thing ids in the unpacking box, in the owner's order.
- *  series      (id series:<name>) roman: numbers in Roman numerals.
+ *  series      (id series:<name>) roman: numbers in Roman numerals; colour and ink: of all its volumes (spec K11).
  *  wheel       (id wheel) order: the CDs on the Choir's wheel, in the owner's order (package P11a).
  *  picture     one of Your pictures: picture (a photo hash), ratio (width over height), use (poster or sticker), added.
  */

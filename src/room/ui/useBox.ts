@@ -3,8 +3,9 @@
 // (room/session.ts). Only one panel beside the room is open at a time.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import type { Act } from '../editing';
-import type { Library, LibraryThing } from '../library';
+import type { Library } from '../library';
 import type { RoomSession } from '../session';
+import { stackOf, stacksOf } from '../stacks';
 import { deleteFromBox, stepInBox } from '../unpacking';
 import { writtenOn } from './BookButton';
 import type { Question } from './RoomQuestion';
@@ -24,18 +25,23 @@ export interface BoxDeps {
 /** Where the box was opened from, so the focus can go back there. */
 export type From = 'bar' | 'crate';
 
-/** Where the focus goes after something left the box: a thing in it, or the panel's heading (''). */
+/** Where the focus goes after something left the box: a thing or a stack in it, or the panel's heading (''). */
 interface Focus {
   id: string;
+  /** The first thing of a stack: with no series left to stack, the box shows its things one by one. */
+  first?: string;
+  /** Unless this stack is still there (some of it did not fit): then the focus stays where it is. */
+  unless?: string;
 }
 
-const selector = ({ id }: Focus) => (id ? `[data-box="${CSS.escape(id)}"]` : '#box-title');
+const selector = (id: string, first = id) => (id ? `[data-stack="${CSS.escape(id)}"], [data-box="${CSS.escape(first)}"]` : '#box-title');
 
 /** Moves the focus once the room has been drawn again. */
 function useFocusAfter(root: RefObject<HTMLElement | null>) {
   const [focus, setFocus] = useState<Focus | null>(null);
   useEffect(() => {
-    if (focus) root.current?.querySelector<HTMLElement>(selector(focus))?.focus();
+    if (!focus || (focus.unless && root.current?.querySelector(selector(focus.unless)))) return;
+    root.current?.querySelector<HTMLElement>(selector(focus.id, focus.first))?.focus();
   }, [root, focus]);
   return setFocus;
 }
@@ -59,7 +65,7 @@ function useOpen(root: RefObject<HTMLElement | null>, { otherOpen, shutOthers }:
 }
 
 /** The thing beside this one, for the focus when this one leaves the box; '' when it is the only one. */
-const neighbour = (box: readonly LibraryThing[], id: string) => {
+const neighbour = (box: ReadonlyArray<{ id: string }>, id: string) => {
   const at = box.findIndex((t) => t.id === id);
   return box[at + 1]?.id ?? box[at - 1]?.id ?? '';
 };
@@ -90,7 +96,15 @@ function useMoves({ session, library, ask }: BoxDeps, setFocus: (focus: Focus) =
     if (said.changed) setFocus({ id: next });
     return said;
   };
-  return { step, remove, out };
+  /** The same for a whole series (spec U10). */
+  const outStack = async (id: string, act: Act) => {
+    const stacks = stacksOf(box);
+    const next = neighbour(stacks, id);
+    const said = await session.act(act);
+    if (said.changed) setFocus({ id: next, first: stacks.find((s) => s.id === next)?.things[0]!.id, unless: id });
+    return said;
+  };
+  return { step, remove, out, outStack };
 }
 
 /** ← → and Delete on a thing in the box. True when the key was the box's own. */
@@ -110,6 +124,7 @@ export function useBox(root: RefObject<HTMLElement | null>, deps: BoxDeps) {
   const moves = useMoves(deps, setFocus);
   const { chosen, setChosen } = state;
   const card = state.open ? (deps.library?.box.find((t) => t.id === chosen) ?? null) : null;
+  const looking = !!card || (state.open && !!chosen && !!stackOf(deps.library?.box ?? [], chosen));
   const shutCard = useCallback(() => {
     setChosen(null);
     if (chosen) setFocus({ id: chosen });
@@ -118,7 +133,7 @@ export function useBox(root: RefObject<HTMLElement | null>, deps: BoxDeps) {
   const onKey = (e: KeyboardEvent<HTMLElement>): boolean => {
     if (!state.open || deps.dragging()) return false;
     if (e.key !== 'Escape') return thingKey(e, moves);
-    if (card) shutCard();
+    if (looking) shutCard();
     else state.close();
     return true;
   };

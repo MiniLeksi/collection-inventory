@@ -49,6 +49,7 @@ Words used in this project and what they mean. Use them the same way in the spec
 | Summoning | **The Summoning** (in the app since P12): the room for finding. It is empty every time you open it. Call a name and everything of that name appears on its shelves; nothing in it is saved or moved. The name stays in the other rooms (**Looking for …**) until **Clear** |
 | Edit | Prototype only: one change you can undo and redo. Dragging a slider counts as one |
 | Undo step | In the app (P6): one change in the rooms that Ctrl Z can take back, kept as the parts it touched before and after. The last 100 are kept on each device. A step whose details another device has changed since cannot be undone |
+| Stack | Every volume of one series that waits in the unpacking box, taken out together (spec U9). In code, `Stack` in `src/room/stacks.ts` |
 | Kept place | Prototype only: the dark silhouette of something you want, standing where it will go. Not counted as owned |
 | Pocket Check | The product direction: the phone can check "do I own this?" in a shop (ADR 0001) |
 | Diátaxis | The way the docs are sorted: how-to guides (do a task), reference (look something up), explanation (why), tutorials (learn by doing). See `docs/README.md`. |

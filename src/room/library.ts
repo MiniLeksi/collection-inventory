@@ -20,7 +20,7 @@ import { seriesLookId, thingOf, type RoomPart } from './parts';
 import { sameData } from './sameData';
 import { homeFrom, unreadCount } from './saving';
 import { shelve } from './shelving';
-import { spineOf, type SeriesLook, type SpineLook } from './spines';
+import { colourIn, spineOf, type SeriesLook, type SpineLook } from './spines';
 import { rectOf, rootOf, type Layout } from './support';
 import { wheelOf } from './wheel';
 import type { Box, Look, Spot, Spots, Thing } from './things';
@@ -45,11 +45,11 @@ export interface LibraryThing {
   size: { w: number; h: number };
   /** The owner's own choices for it, as saved, for the book panel (package P8). */
   look?: Look;
-  /** The series a manga belongs to: its name, every name its volumes go by, and whether its numbers are Roman. */
+  /** The series a manga belongs to: its name, every name and id of its volumes, whether its numbers are Roman, its colours. */
   series?: InSeries;
 }
 
-export type InSeries = SeriesLook & { name: string; names: readonly string[] };
+export type InSeries = SeriesLook & { name: string; names: readonly string[]; ids: readonly string[] };
 
 /** A decoration where it stands. */
 export interface LibraryDecoration extends SavedDecoration {
@@ -161,7 +161,7 @@ function roomOf(shelf: Shelf, home: Home): Room {
 }
 
 function seriesLooks(shelf: Shelf, parts: readonly RoomPart[]): (id: string) => InSeries | undefined {
-  const romans = new Set(parts.filter((p) => p.kind === 'series' && p.roman === true).map((p) => p.id));
+  const saved = new Map(parts.filter((p) => p.kind === 'series').map((p) => [p.id, p]));
   // Worked out once per series, not once per volume: with 2,000 books in series of 30 that was most of libraryOf (decision 162).
   const found = new Map<Series, InSeries>();
   return (id) => {
@@ -170,7 +170,9 @@ function seriesLooks(shelf: Shelf, parts: readonly RoomPart[]): (id: string) => 
     const known = found.get(s);
     if (known) return known;
     const names = [s.name, ...s.manga.flatMap((m) => m.names)];
-    const look = { key: s.key, name: s.name, names, roman: names.some((n) => romans.has(seriesLookId(n))) };
+    const own = names.flatMap((n) => saved.get(seriesLookId(n)) ?? []);
+    const [colour, ink] = (['colour', 'ink'] as const).map((k) => own.map((p) => colourIn(p[k])).find(Boolean));
+    const look = { key: s.key, name: s.name, names, ids: s.manga.map((m) => m.id), roman: own.some((p) => p.roman === true), ...(colour ? { colour } : {}), ...(ink ? { ink } : {}) };
     found.set(s, look);
     return look;
   };

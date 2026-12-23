@@ -15,8 +15,11 @@ interface Props {
   crate: { x: number; y: number; w: number; h: number };
 }
 
+/** How many go along, when a whole series is carried (spec U10). */
+const Count = ({ of }: { of?: number }) => (of && of > 1 ? <span className="boxed__count">{of}</span> : null);
+
 /** The thing held, under the pointer wherever it is on the page; the page's zoom is taken out of the screen's pixels. */
-function Ghost({ thing, at }: { thing: LibraryThing; at: { x: number; y: number } }) {
+function Ghost({ thing, at, count }: { thing: LibraryThing; at: { x: number; y: number }; count?: number }) {
   const zoom = Number(document.documentElement.style.getPropertyValue('--zoom')) || 1;
   const { w, h } = thing.box;
   return createPortal(
@@ -24,6 +27,7 @@ function Ghost({ thing, at }: { thing: LibraryThing; at: { x: number; y: number 
       <span className="book drag__book" style={{ width: w, height: h }}>
         <Picture thing={thing} />
       </span>
+      <Count of={count} />
     </div>,
     document.body,
   );
@@ -34,7 +38,7 @@ export function DragLayer({ store, viewTop, crate }: Props) {
   if (!show) return null;
   const [held] = show.things;
   if (!held) return null;
-  if (show.pointer) return <Ghost thing={held} at={show.pointer} />;
+  if (show.pointer) return <Ghost thing={held} at={show.pointer} count={show.count} />;
   return (
     <div className="drag" aria-hidden="true">
       {show.outline?.map((b, i) => (
@@ -47,6 +51,7 @@ export function DragLayer({ store, viewTop, crate }: Props) {
             <Picture thing={t} />
           </span>
         ))}
+        <Count of={show.count} />
       </div>
     </div>
   );

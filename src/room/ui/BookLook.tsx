@@ -4,6 +4,7 @@
 import { useState, type KeyboardEvent, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
 import { bookPanel, hasBookLook } from '../bookPanel';
+import { dyeables } from '../dye';
 import { thingOfItem } from '../itemThings';
 import type { Library, LibraryThing } from '../library';
 import { boardsOfWall } from '../wall';
@@ -72,6 +73,6 @@ interface Props {
 export function SidePanel({ root, library, look, carpentry, say, said }: Props) {
   const thing = look.thing;
   if (!thing) return <Carpentry root={root} library={library} carpentry={carpentry} />;
-  const kit = { base: thingOfItem(thing.item), name: writtenOn(thing), boards: boardsOfWall(library.wall), say: said };
+  const kit = { base: thingOfItem(thing.item), name: writtenOn(thing), boards: boardsOfWall(library.wall), dye: dyeables(thing, library), say: said };
   return <WoodPanel panel={bookPanel(thing, kit)} shown={`book:${thing.id}`} takeFocus run={carpentry.run} say={say} choose={() => {}} onClose={look.close} />;
 }

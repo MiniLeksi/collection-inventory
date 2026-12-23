@@ -4,7 +4,7 @@
 // and again on the room as stored when let go (room/moving.ts `dropAt`, one change through the session, so it is
 // saved and undone like every other). A thing is picked up from a shelf or from the unpacking box (package P9).
 import type { Item } from '../../domain/item';
-import { aimAt, crateOf, outlineOf, pickUp, type Carried } from '../aim';
+import { aimAt, crateOf, outlineOf, pickUp, type Aim, type Carried } from '../aim';
 import { layoutFor } from '../carpentry';
 import { libraryHome, type Library, type LibraryThing } from '../library';
 import { dropAt } from '../moving';
@@ -12,6 +12,7 @@ import { STANDING } from '../place';
 import type { Act } from '../editing';
 import type { Home } from '../home';
 import type { RoomSession, RoomView } from '../session';
+import { aimStack, dropStack, stackOf, type Stack } from '../stacks';
 import type { Layout } from '../support';
 import type { Box } from '../things';
 import { dropFromBox, moveInBox, packAt } from '../unpacking';
@@ -43,9 +44,13 @@ interface Hold {
   crate: Box;
   /** The pointer's place on the book, from its top left corner, in room units. */
   grip: Point;
-  show: Pick<DragShow, 'things'>;
+  show: Pick<DragShow, 'things' | 'count'>;
   /** Picked up out of the unpacking box, not off a shelf. */
   boxed: boolean;
+  /** Everything carried, the thing held first: it with what lies on it, or a whole stack out of the box. */
+  moving: readonly string[];
+  /** The series carried out of the box at once (spec U10). */
+  stack?: Stack;
   /** The room as it was when picked up: any other change stops the drag (spec M12). */
   view: RoomView;
 }
@@ -71,11 +76,30 @@ const outOfBox = (home: Home, id: string): Carried => ({ id, how: STANDING, rest
 /** Where the pointer holds it: where it was pressed on a shelf; a thing out of the box by its middle, a little down. */
 const gripOf = (thing: LibraryThing, p: Point, boxed: boolean): Point => (boxed ? { x: thing.box.w / 2, y: 70 } : { x: p.x - thing.box.x, y: p.y - thing.box.y });
 
+/** The most volumes of a carried stack that are drawn: the outline shows where all of them go. */
+const DRAWN = 6;
+
+/** A whole series out of the box, held by the middle of its first volume, the next ones beside it. */
+function heldStack(now: Now, view: Extract<RoomView, { kind: 'open' }>, stack: Stack): Hold {
+  const home = libraryHome(now.items, view.parts, now.library!.wall.room).shown;
+  const [first] = stack.things;
+  let x = 0;
+  const things = stack.things.slice(0, DRAWN).map((t) => {
+    const beside = { ...t, box: { ...t.box, x } };
+    x += t.box.w;
+    return beside;
+  });
+  return { id: first!.id, carried: outOfBox(home, first!.id), L: layoutFor(home.here), crate: crateOf(home.here.wall), grip: gripOf(first!, { x: 0, y: 0 }, true), show: { things, count: stack.things.length }, boxed: true, moving: stack.things.map((t) => t.id), stack, view };
+}
+
 /** The thing under the press, from a shelf (with what lies on it) or out of the box; null when it cannot be picked up. */
 function holdOf(now: Now, id: string, p: Point): Hold | null {
   const shelved = now.library?.things.find((t) => t.id === id);
   const thing = shelved ?? now.library?.box.find((t) => t.id === id);
-  if (now.view.kind !== 'open' || !thing) return null;
+  if (now.view.kind !== 'open') return null;
+  const stack = stackOf(now.library!.box, id);
+  if (stack) return heldStack(now, now.view, stack);
+  if (!thing) return null;
   const home = libraryHome(now.items, now.view.parts, now.library!.wall.room).shown;
   const L = layoutFor(home.here);
   const carried = shelved ? pickUp(L, home.here.state.spots, id) : outOfBox(home, id);
@@ -84,20 +108,26 @@ function holdOf(now: Now, id: string, p: Point): Hold | null {
     return null;
   }
   const things = [thing, ...now.library!.things.filter((t) => t.id !== id && t.id in carried.up)];
-  return { id, carried, L, crate: crateOf(home.here.wall), grip: gripOf(thing, p, !shelved), show: { things }, boxed: !shelved, view: now.view };
+  return { id, carried, L, crate: crateOf(home.here.wall), grip: gripOf(thing, p, !shelved), show: { things }, boxed: !shelved, moving: [id, ...Object.keys(carried.up)], view: now.view };
 }
+
+const aimOf = (h: Hold, corner: Point): Aim => {
+  const at = { ...corner, crate: h.crate };
+  return h.stack ? aimStack(h.L, { ids: h.moving, rest: h.carried.rest }, at) : aimAt(h.L, h.carried, at);
+};
 
 /** What the drag shows with the pointer at `at` and the held thing's top left corner at `corner`, in room units. */
 function showAt(h: Hold, root: HTMLElement | null, { at, corner }: { at: Point; corner: Point }): DragShow {
   const over = overBoxAt(root, at, h.id);
   const inRoom = !over && overRoom(root, at);
   // Outside the room there is nowhere to land, whatever the room's measure makes of that point (spec M12).
-  const aim = inRoom ? aimAt(h.L, h.carried, { ...corner, crate: h.crate }) : null;
-  return { ...h.show, at: corner, outline: aim?.kind === 'land' ? outlineOf(h.L, h.carried, aim.spots) : null, toBox: aim?.kind === 'box', over, pointer: inRoom ? null : at };
+  const aim = inRoom ? aimOf(h, corner) : null;
+  return { ...h.show, at: corner, outline: aim?.kind === 'land' ? outlineOf(h.L, h.moving, aim.spots) : null, toBox: aim?.kind === 'box', over, pointer: inRoom ? null : at };
 }
 
 /** The change that letting go makes: onto a shelf, or to a place in the open box, from a shelf or from the box. */
-function dropped({ id, boxed }: Hold, { over, at }: DragShow): Act {
+function dropped({ id, boxed, moving, stack }: Hold, { over, at }: DragShow): Act {
+  if (stack) return dropStack({ ids: moving, name: stack.name, ...at });
   if (over) return (boxed ? moveInBox : packAt)({ id, before: over.before });
   return (boxed ? dropFromBox : dropAt)({ id, ...at });
 }
@@ -163,7 +193,7 @@ export class Carrier {
     const hold = now && p && holdOf(now, id, p);
     if (!hold) return false;
     this.hold = hold;
-    this.showHeld(new Set(hold.show.things.map((t) => t.id)));
+    this.showHeld(new Set((hold.stack ?? hold.show).things.map((t) => t.id)));
     this.walk.start();
     return true;
   }
@@ -172,6 +202,7 @@ export class Carrier {
     const h = this.hold;
     const shown = this.store.current;
     if (!h || !shown || !this.now) return this.end();
+    if (shown.over && h.stack) return this.putBack(); // it is in the box already, and its order is not changed as a stack
     if (!shown.over && (!this.last.current || !overRoom(this.root(), this.last.current))) return this.putBack();
     // The drawing waits where it lands until the room is saved and read again, so the book does not flash back.
     if (shown.outline) this.store.set({ ...shown, at: { x: shown.outline[0]!.x, y: shown.outline[0]!.y }, outline: null });

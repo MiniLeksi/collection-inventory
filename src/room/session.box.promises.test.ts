@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The promises of the unpacking box (package P9, spec U1, U4 to U7, M2 and M5): random lists of the owner's moves in
-// the box and on the shelves, carpentry, Delete, undo, redo, closing and opening again, books added and edited in the
+// the box and on the shelves, carpentry, whole series, Delete, undo, redo, closing and opening again, books added and edited in the
 // app, and another laptop's changes arriving by sync, all through the real database. After every step:
 //  - every manga and book the owner has is on a shelf or in the box, exactly once: nothing is lost or doubled (U1);
 //  - an item disappears only by Delete or its redo, comes back only by undo, and no room step ever changes one (U7);
@@ -24,6 +24,7 @@ import { THING_MOVES, pick } from './reference/moves';
 import { fromAnotherDevice } from './reference/otherDevice';
 import { thingOfItem } from './itemThings';
 import { RoomSession, SAVE_FAILED } from './session';
+import { dropStack, putStackOn } from './stacks';
 import { deleteFromBox, dropFromBox, moveInBox, packAt, putOn, stepInBox } from './unpacking';
 import { layoutFor } from './carpentry';
 
@@ -41,6 +42,12 @@ type BoxMove = (box: readonly string[], n: readonly number[], home: Home) => { a
 const boards = (home: Home) => layoutFor(home.here).boards.map((b) => b.id);
 const some = (box: readonly string[], n: number) => pick([...box], n);
 
+/** Some that wait, as one series: from two of them to all, not always in the order of the box. */
+const series = (box: readonly string[], n: readonly number[]) => {
+  const from = box.slice(0, 2 + (n[3]! % box.length));
+  return n[4]! % 2 ? from.toReversed() : from;
+};
+
 /** The moves of the box, as the screen makes them. */
 const BOX_MOVES: Record<string, BoxMove> = {
   reorder: (box, n) => (box.length ? { act: moveInBox({ id: some(box, n[0]!)!, before: n[1]! % 4 ? some(box, n[2]!)! : null }) } : null),
@@ -48,6 +55,8 @@ const BOX_MOVES: Record<string, BoxMove> = {
   putOne: (box, n, home) => (box.length ? { act: putOn({ ids: [some(box, n[0]!)!], board: pick(boards(home), n[1]!)! }) } : null),
   putAll: (box, n, home) => (box.length ? { act: putOn({ ids: box, board: pick(boards(home), n[1]!)! }) } : null),
   dragOut: (box, n) => (box.length ? { act: dropFromBox({ id: some(box, n[0]!)!, x: (n[1]! % 1400) - 100, y: (n[2]! % 900) - 100 }) } : null),
+  putStack: (box, n, home) => (box.length ? { act: putStackOn({ ids: series(box, n), name: 'Berserk', board: pick(boards(home), n[1]!)! }) } : null),
+  dragStack: (box, n) => (box.length ? { act: dropStack({ ids: series(box, n), name: 'Berserk', x: (n[1]! % 1400) - 100, y: (n[2]! % 900) - 100 }) } : null),
   dragIn: (box, n, home) => {
     const id = pick(Object.keys(home.here.state.spots), n[0]!);
     return id ? { act: packAt({ id, before: n[1]! % 3 ? (some(box, n[2]!) ?? null) : null }) } : null;

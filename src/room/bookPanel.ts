@@ -3,6 +3,7 @@
 // back to how it came. A plain description like woodPanel.ts, drawn by the same panel (ui/WoodPanel.tsx). No React.
 import { flipBook, leanBook, moveToBoard, numberFor, NUMBER_MAX, paintBook, plainBook, poseBook, resizeBook, romanNumerals, wordsFor, WORDS_MAX } from './bookLooks';
 import { gapAfter } from './carpenter';
+import { dyeRow, dyeSeries, undyeRow, undyeSeries, type Dyeable } from './dye';
 import type { LibraryThing } from './library';
 import { SIZE_LIMITS, type Pose, type Thing } from './things';
 import type { Control, Group, Panel } from './woodPanel';
@@ -15,6 +16,8 @@ export interface BookKit {
   name: string;
   /** Every shelf of the wall it could be moved to. */
   boards: ReadonlyArray<{ id: string; name: string }>;
+  /** The other books of its row and series, to give the same colours (spec K11 and K12). */
+  dye: { row: Dyeable; series: Dyeable };
   /** What the room said last. */
   say: string;
 }
@@ -55,6 +58,23 @@ function sizes(thing: LibraryThing, { base, say }: BookKit): Group {
   return { key: 'size', controls };
 }
 
+/** The colours of this book on its whole series or row, and off again once any of them was coloured (spec K11, K12). */
+function sameColours({ id, series, spine, bookcase }: LibraryThing, { dye }: BookKit): Group[] {
+  const shown = { colour: spine.colour, ink: spine.ink };
+  const place = bookcase ? 'row' : 'shelf';
+  const on: Control[] = [];
+  const off: Control[] = [];
+  if (series && dye.series.count > 1) {
+    on.push({ kind: 'button', key: 'dye-series', label: `All of ${series.name}`, aria: `The same colours on all of ${series.name}`, act: () => dyeSeries({ id, series, shown }) });
+    if (dye.series.dyed) off.push({ kind: 'button', key: 'undye-series', label: `Take the colours off all of ${series.name}`, wide: true, act: () => undyeSeries(series) });
+  }
+  if (dye.row.count > 1) {
+    on.push({ kind: 'button', key: 'dye-row', label: `This whole ${place}`, aria: `The same colours on this whole ${place}`, act: () => dyeRow({ id, shown }) });
+    if (dye.row.dyed) off.push({ kind: 'button', key: 'undye-row', label: `Take the colours off this ${place}`, wide: true, act: () => undyeRow({ id }) });
+  }
+  return on.length ? [{ key: 'dye', heading: 'The same colours on', layout: 'pair', controls: [...on, ...off] }] : [];
+}
+
 /** Its own words and number as written now; typed as the item's own, or left empty, they follow the item again. */
 function written(thing: LibraryThing): Group {
   const { id, item, look, spine } = thing;
@@ -83,6 +103,6 @@ export function bookPanel(thing: LibraryThing, kit: BookKit): Pick<Panel, 'title
   return {
     title: kit.name,
     lines: [...by, `${thing.board}.`, ...wish],
-    groups: [standing(thing, kit), sizes(thing, kit), { key: 'colours', controls: [colours] }, written(thing), { key: 'more', controls: rest(thing, kit) }],
+    groups: [standing(thing, kit), sizes(thing, kit), { key: 'colours', controls: [colours] }, ...sameColours(thing, kit), written(thing), { key: 'more', controls: rest(thing, kit) }],
   };
 }

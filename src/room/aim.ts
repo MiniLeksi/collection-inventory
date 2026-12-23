@@ -112,7 +112,7 @@ export function aimAt(L: Layout, c: Carried, { x, y, crate }: { x: number; y: nu
   return { kind: 'none', why: placer.why };
 }
 
-/** The boxes the outline shows: the carried thing and what lies on it, where they would land. */
-export function outlineOf(L: Layout, c: Carried, spots: Spots): Box[] {
-  return [c.id, ...Object.keys(c.up)].filter((k) => spots[k]).map((k) => rectOf(L, spots, k));
+/** The boxes the outline shows: these carried things, where they would land. */
+export function outlineOf(L: Layout, ids: readonly string[], spots: Spots): Box[] {
+  return ids.filter((k) => spots[k]).map((k) => rectOf(L, spots, k));
 }

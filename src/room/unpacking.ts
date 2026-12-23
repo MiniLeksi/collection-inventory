@@ -15,7 +15,7 @@ export const SHELF_GONE = 'That shelf is no longer there.';
 export const MOVED_IN_BOX = 'Moved in the box.';
 
 /** An action on things that are in the box; refused when one of them is not there any more. */
-function inBox(ids: readonly string[], f: (L: Layout, state: RoomState, home: Home) => Outcome): (home: Home) => Done {
+export function inBox(ids: readonly string[], f: (L: Layout, state: RoomState, home: Home) => Outcome): (home: Home) => Done {
   return (home) => {
     const box = new Set(home.here.state.box);
     if (!ids.every((id) => box.has(id))) return { home, say: NOT_IN_BOX, changed: false };

@@ -18,10 +18,13 @@ export interface SpineLook {
   ownPhoto?: string;
 }
 
-/** The series a manga belongs to: its key (for the colour) and whether its numbers are Roman. */
+/** The series a manga belongs to: its key (for the first colour), whether its numbers are Roman, and its own colours. */
 export interface SeriesLook {
   key: string;
   roman: boolean;
+  /** The colours the owner gave the whole series (spec K11); a volume's own come first. */
+  colour?: string;
+  ink?: string;
 }
 
 export const INK = '#e4dac6';
@@ -78,7 +81,8 @@ function cut(text: string, letters: number): string {
   return all.length > letters ? `${all.slice(0, letters - 1).join('')}…` : text;
 }
 
-const colourIn = (v: unknown): string | undefined => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
+/** A colour as saved, when it is one. */
+export const colourIn = (v: unknown): string | undefined => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
 const textIn = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
 function numberOf(item: Item, own: string | undefined, isRoman: boolean): string {
@@ -91,6 +95,12 @@ function colourOf(item: Item, series: SeriesLook | undefined): string {
   return series ? pick(SERIES_COLOURS, series.key)[(item.volume ?? 0) % 2]! : pick(BOOK_COLOURS, item.id);
 }
 
+/** The two colours: the book's own first, then its series', then the first ones. */
+const coloursOf = (item: Item, look: Look, series?: SeriesLook) => ({
+  colour: colourIn(look.colour) ?? series?.colour ?? colourOf(item, series),
+  ink: colourIn(look.ink) ?? series?.ink ?? INK,
+});
+
 /** What one book's spine and cover show. Anything saved that is not sound is left out. */
 export function spineOf(item: Item, { look = {}, series }: { look?: Look; series?: SeriesLook }): SpineLook {
   const ownPhoto = textIn(look.photo);
@@ -99,8 +109,7 @@ export function spineOf(item: Item, { look = {}, series }: { look?: Look; series
     title: cut(name, TITLE_LETTERS),
     name,
     number: numberOf(item, textIn(look.number), !!series?.roman),
-    colour: colourIn(look.colour) ?? colourOf(item, series),
-    ink: colourIn(look.ink) ?? INK,
+    ...coloursOf(item, look, series),
     emblem: pick(EMBLEMS, series?.key ?? item.id),
     ...(ownPhoto ? { ownPhoto } : {}),
   };

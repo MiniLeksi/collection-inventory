@@ -9,10 +9,10 @@ import { HOLD_MS, IDLE, next, type Gesture, type Input } from './gesture';
 export { NOTHING_MOVED } from './carrier';
 
 const isTouch = (e: PointerEvent) => e.pointerType === 'touch';
-/** The thing under a press: a book on a shelf, or a thing in the unpacking box. */
+/** The thing under a press: a book on a shelf, or a thing or a whole series in the unpacking box. */
 const bookOf = (e: Event) => {
-  const el = (e.target as Element | null)?.closest?.('[data-book], [data-box]') as HTMLElement | null;
-  return el?.dataset.book ?? el?.dataset.box ?? null;
+  const el = (e.target as Element | null)?.closest?.('[data-book], [data-box], [data-stack]') as HTMLElement | null;
+  return el?.dataset.book ?? el?.dataset.box ?? el?.dataset.stack ?? null;
 };
 
 /** One gesture at a time, fed by the listeners and carried out by the Carrier. */

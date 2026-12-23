@@ -1,4 +1,4 @@
-// The unpacking box (package P9, spec U1 to U8) in the built app at laptop size: new books arrive in it, dragging out
+// The unpacking box (package P9, spec U1 to U10) in the built app at laptop size: new books arrive in it, dragging out
 // of it, along it and into it with the mouse and a finger, the keys, the card, Delete with its question and its undo
 // after closing the app, and that everything fits the window. The collection is the invented sample one.
 import { expect, test, type Page } from '@playwright/test';
@@ -266,6 +266,84 @@ test.describe('the unpacking box on the laptop', () => {
   });
 });
 
+test.describe('whole series, on the laptop', () => {
+  const stack = (page: Page) => panel(page).locator('[data-stack]');
+
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The phone has its own pages; arranging is for the laptop');
+    await open(page);
+    await openBox(page);
+    await panel(page).getByRole('button', { name: 'Whole series' }).click();
+  });
+
+  test('U9, U10: one drag takes the whole series onto the shelf, in order; one Ctrl Z puts it all back; the choice is remembered', async ({ page }, info) => {
+    await expect(stack(page)).toHaveCount(1);
+    await expect(stack(page)).toHaveAccessibleName('Jujutsu Kaisen, 3 volumes, in the box');
+    await page.screenshot({ path: info.outputPath('series-box.png') });
+    await dragTo(page, '[data-stack]', await emptyShelf(page));
+    await expect(page.locator('.drag__outline')).toHaveCount(3);
+    await expect(page.locator('.drag__carried .book__body')).toHaveCount(3);
+    await expect(page.locator('.drag__carried .boxed__count')).toHaveText('3');
+    const outline = await page.locator('.drag__outline').evaluateAll((all) => all.map((o) => (o as HTMLElement).style.left));
+    await page.screenshot({ path: info.outputPath('series-drag.png') });
+    await page.mouse.up();
+    await expect(status(page)).toHaveText(/^All 3 of Jujutsu Kaisen are on: .*second shelf\.$/);
+    const lefts = await Promise.all(WAITING.map((id) => page.locator(`[data-book="${id}"]`).evaluate((b) => (b as HTMLElement).style.left)));
+    expect(lefts).toEqual(outline); // where the outline showed them, volume by volume
+    expect(lefts.map(parseFloat)).toEqual(lefts.map(parseFloat).toSorted((a, b) => a - b));
+    await expect(panel(page)).toContainText('Nothing is waiting.');
+    await page.keyboard.press('Control+z');
+    await expect(unpack(page)).toHaveText('Unpack 3');
+    await expect(stack(page)).toHaveCount(1);
+    await page.reload();
+    await openLibrary(page);
+    await openBox(page);
+    await expect(stack(page)).toHaveCount(1);
+  });
+
+  test('U10: over the box, outside the room or with Esc, the series stays in the box', async ({ page }) => {
+    // At the height of an empty shelf: the wall goes on behind the box, and nothing may land there unseen.
+    const behind = { x: (await middle(page, '#box-title')).x + 60, y: (await emptyShelf(page)).y };
+    for (const to of [behind, { x: 500, y: 40 }]) {
+      await dragTo(page, '[data-stack]', to);
+      await expect(page.locator('.dragghost .boxed__count')).toHaveText('3');
+      await page.mouse.up();
+      await expect(page.locator('.dragghost')).toHaveCount(0);
+      await expect(status(page)).toHaveText('Nothing moved.');
+      await expect(unpack(page)).toHaveText('Unpack 3');
+    }
+    await dragTo(page, '[data-stack]', await emptyShelf(page));
+    await expect(page.locator('.drag__outline')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(page.locator('.drag')).toHaveCount(0);
+    await expect(unpack(page)).toHaveText('Unpack 3');
+    await expect(panel(page).getByRole('group', { name: 'Jujutsu Kaisen' })).toHaveCount(0); // no drag opens the card
+  });
+
+  test('U9, U8: by the keyboard alone, with no accessibility problems, 44 px controls and nothing cut off', async ({ page }, info) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await stack(page).focus();
+    await page.keyboard.press('Enter');
+    const card = panel(page).getByRole('group', { name: 'Jujutsu Kaisen' });
+    await expect(card).toContainText('Volume 8 to 10');
+    expect((await scanAxe(page, '.library')).violations.map((v) => v.id)).toEqual([]);
+    const small = await panel(page)
+      .locator('button, select')
+      .evaluateAll((all) => all.map((e) => ({ name: e.getAttribute('aria-label') ?? e.textContent, ...e.getBoundingClientRect().toJSON() })).filter((r) => r.width < 43.5 || r.height < 43.5));
+    expect(small).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+    await page.screenshot({ path: info.outputPath('series-card.png') });
+    await card.getByRole('combobox', { name: 'Put them on' }).focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(unpack(page)).not.toHaveText('Unpack 3');
+    await expect(status(page)).toHaveText(/of Jujutsu Kaisen are on: /);
+  });
+});
+
 test.describe('by touch, on a laptop with a touch screen', () => {
   test.use({ hasTouch: true });
 
@@ -282,6 +360,15 @@ test.describe('by touch, on a laptop with a touch screen', () => {
     await touch.lift();
     await expect(status(page)).toHaveText('Moved.');
     await expect(page.locator('[data-book="jjk9"]')).toHaveAttribute('aria-label', /second shelf/);
+  });
+
+  test('U10, M11: a finger that rests on a series picks all of it up', async ({ page }) => {
+    await panel(page).getByRole('button', { name: 'Whole series' }).click();
+    const touch = await finger(page);
+    await touch.slide(await middle(page, '[data-stack]'), await emptyShelf(page), { restMs: 450 });
+    await expect(page.locator('.drag__outline')).toHaveCount(3);
+    await touch.lift();
+    await expect(status(page)).toHaveText(/^All 3 of Jujutsu Kaisen are on: /);
   });
 
   test('U8: a finger swiped up over the box scrolls it and moves nothing', async ({ page }) => {

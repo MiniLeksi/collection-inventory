@@ -1,4 +1,4 @@
-// How a book looks (package P8, spec K1 to K10) in the built app, in a real browser: the panel at laptop and narrow
+// How a book looks (package P8, spec K1 to K12) in the built app, in a real browser: the panel at laptop and narrow
 // sizes, every control 44 pixels with a focus that can be seen, the keyboard and the finger, the colours as drawn, words
 // typed and left when another book is pressed, a photo of a spine cut to the spine's shape, and Roman numerals that
 // stay after a reload and can be undone. Invented collection; the repo is public.
@@ -102,6 +102,37 @@ test.describe('on the laptop', () => {
       await expect(panel(page).getByRole('checkbox')).toHaveCount(0);
       await checkPanel(page, 'a book in no series');
     });
+
+  test('K11, K12: one colour for a whole series, then for a whole row, drawn at once and still there after closing the app', async ({ page }, info) => {
+    await setUp(page);
+    await open(page, 'ber3', 'Berserk 3');
+    const colourOf = (id: string) => book(page, id).locator('.book__body').evaluate((b) => (b as HTMLElement).style.backgroundColor);
+    const pick = (hex: string) =>
+      page.getByLabel('Book colour').evaluate((el, hex) => {
+        (el as HTMLInputElement).value = hex;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }, hex);
+    const other = await colourOf('jjk1');
+    await pick('#14506e');
+    await inPanel(page, 'The same colours on all of Berserk').click();
+    await expect(status(page)).toHaveText('All of Berserk has these colours now.');
+    for (const id of ['ber1', 'ber2', 'ber14']) expect(await colourOf(id)).toBe('rgb(20, 80, 110)');
+    expect(await colourOf('jjk1')).toBe(other);
+    await inPanel(page, 'Take the colours off all of Berserk').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('series-dyed.png') });
+    await checkPanel(page, 'a coloured series');
+    await page.reload();
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
+    await expect(book(page, 'ber1').locator('.book__body')).toHaveCSS('background-color', 'rgb(20, 80, 110)');
+    await open(page, 'jjk1', 'Jujutsu Kaisen 1');
+    await inPanel(page, 'The same colours on this whole row').click();
+    await expect(status(page)).toHaveText(/^All \d+ books there have these colours now\.$/);
+    const row = await book(page, 'jjk1').getAttribute('aria-label');
+    const shelf = row!.slice(row!.indexOf(',') + 2);
+    const all = await page.locator(`[data-book][aria-label$="${shelf}"] .book__body`).evaluateAll((bs) => bs.map((b) => (b as HTMLElement).style.backgroundColor));
+    expect(all.length).toBeGreaterThan(5);
+    expect(new Set(all)).toEqual(new Set([other]));
+  });
 
   test('K1: the chosen book stays on screen beside the panel', async ({ page }) => {
     await setUp(page);

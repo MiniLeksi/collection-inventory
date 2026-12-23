@@ -125,12 +125,13 @@ describe('the Summoning on screen', () => {
     await user.type(field, 'berserk');
     await waitFor(() => expect(called()).toHaveLength(5));
     await user.click(rooms().getByRole('button', { name: 'The Library' }));
-    expect(screen.getByText('Looking for “berserk”')).toBeInTheDocument();
+    expect(await screen.findByText('Looking for “berserk”')).toBeInTheDocument(); // the Library may still be opening
     await user.click(within(await screen.findByRole('navigation', { name: 'Rooms' })).getByRole('button', { name: 'The Summoning' }));
     expect(await screen.findByRole('searchbox', { name: 'Call a name' })).toHaveValue('');
     expect(called()).toEqual([]);
     expect(screen.queryByText(/Looking for/)).not.toBeInTheDocument();
     await user.click(rooms().getByRole('button', { name: 'The Library' }));
+    await screen.findByRole('region', { name: 'The Library' });
     expect(screen.queryByText(/Looking for/)).not.toBeInTheDocument();
   });
 

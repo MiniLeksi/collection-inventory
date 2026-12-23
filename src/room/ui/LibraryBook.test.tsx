@@ -378,3 +378,83 @@ describe('K8 back to how it came', () => {
     expect(status()).toHaveTextContent('It looks as it did at first.');
   });
 });
+
+describe('K11, K12 the same colours on a whole series or row', () => {
+  const four = [...three, item('d1', { type: 'Book', names: ['Dracula'] })];
+  const same = () => within(inPanel().getByRole('group', { name: 'The same colours on' }));
+  const colour = (name: string) => inPanel().getByLabelText<HTMLInputElement>(name);
+  const spine = async (name: RegExp) => (await book(name)).querySelector<HTMLElement>('.book__body')!.style.background;
+  const off = (name: string) => same().queryByRole('button', { name });
+
+  it('a colour picked, then All of Berserk: every volume has it, the other book does not, and one Undo takes it off them', async () => {
+    show(four);
+    const user = await opened();
+    const was = await spine(/^Berserk 1,/);
+    const dracula = await spine(/^Dracula,/);
+    expect(off('Take the colours off all of Berserk')).toBeNull();
+    fireEvent.change(colour('Book colour'), { target: { value: '#aa1122' } });
+    await waitFor(async () => expect((await look('b3'))?.colour).toBe('#aa1122'));
+    expect(await spine(/^Berserk 1,/)).toBe(was); // picking a colour is still for the one book
+    await user.click(same().getByRole('button', { name: 'The same colours on all of Berserk' }));
+    await waitFor(() => expect(status()).toHaveTextContent('All of Berserk has these colours now.'));
+    for (const name of [/^Berserk 1,/, /^Berserk 2,/, /^Berserk 3,/]) expect(await spine(name)).toBe('rgb(170, 17, 34)');
+    expect(await spine(/^Dracula,/)).toBe(dracula);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect(await spine(/^Berserk 1,/)).toBe(was));
+    expect(await spine(/^Berserk 3,/)).toBe('rgb(170, 17, 34)');
+  });
+
+  it('the button pressed while the picked colour is still being saved uses that colour', async () => {
+    show(four);
+    await opened();
+    fireEvent.change(colour('Book colour'), { target: { value: '#aa1122' } });
+    fireEvent.click(same().getByRole('button', { name: 'The same colours on all of Berserk' }));
+    await waitFor(async () => expect(await spine(/^Berserk 1,/)).toBe('rgb(170, 17, 34)'));
+  });
+
+  it('the colours come off all of it again, and the focus is not lost when that button goes', async () => {
+    show(four);
+    const user = await opened();
+    const was = await spine(/^Berserk 1,/);
+    fireEvent.change(colour('Book colour'), { target: { value: '#aa1122' } });
+    await user.click(same().getByRole('button', { name: 'The same colours on all of Berserk' }));
+    await waitFor(() => expect(status()).toHaveTextContent('All of Berserk has these colours now.'));
+    expect(await spine(/^Berserk 1,/)).not.toBe(was);
+    await user.click(same().getByRole('button', { name: 'Take the colours off all of Berserk' }));
+    await waitFor(() => expect(status()).toHaveTextContent('All of Berserk has its first colours again.'));
+    expect(await spine(/^Berserk 1,/)).toBe(was);
+    expect(off('Take the colours off all of Berserk')).toBeNull();
+    await waitFor(() => expect(heading('Berserk 3')).toHaveFocus());
+  });
+
+  it('This whole row: also the book of another series, and off again', async () => {
+    show(four);
+    const user = await opened(/^Dracula,/);
+    const was = await spine(/^Dracula,/);
+    expect(same().queryByRole('button', { name: /all of/ })).toBeNull(); // a novel has no series
+    fireEvent.change(colour('Book colour'), { target: { value: '#00aa55' } });
+    await user.click(same().getByRole('button', { name: 'The same colours on this whole row' }));
+    await waitFor(() => expect(status()).toHaveTextContent('All 4 books there have these colours now.'));
+    for (const name of [/^Berserk 1,/, /^Berserk 3,/, /^Dracula,/]) expect(await spine(name)).toBe('rgb(0, 170, 85)');
+    await user.click(same().getByRole('button', { name: 'Take the colours off this row' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Their own colours are off.'));
+    expect(await spine(/^Dracula,/)).toBe(was);
+    expect(off('Take the colours off this row')).toBeNull();
+  });
+
+  it('a book alone on its row and without a series is offered neither; on a wall shelf it says shelf', async () => {
+    const lone = [item('b1', { volume: 1 }), item('d1', { type: 'Book', names: ['Dracula'] }), item('d2', { type: 'Book', names: ['Emma'] })];
+    await saveRooms(db, [], [
+      { id: 'c1', kind: 'bookcase', room: 'lib', x: 0, name: 'Oak' },
+      { id: 'w1', kind: 'wallShelf', room: 'lib', x: 1400, y: 400, width: 300, thickness: 30, name: 'Ledge' },
+      { id: placeId('b1'), kind: 'place', at: { room: 'lib', on: 'c1:s1', x: 0, pose: 'stand' } },
+      { id: placeId('d1'), kind: 'place', at: { room: 'lib', on: 'w1', x: 0, pose: 'stand' } },
+      { id: placeId('d2'), kind: 'place', at: { room: 'lib', on: 'w1', x: 60, pose: 'stand' } },
+    ]);
+    show(lone);
+    await opened(/^Berserk 1,/);
+    expect(inPanel().queryByRole('group', { name: 'The same colours on' })).toBeNull();
+    fireEvent.pointerDown(await book(/^Emma,/));
+    expect(same().getByRole('button', { name: 'The same colours on this whole shelf' })).toHaveTextContent('This whole shelf');
+  });
+});

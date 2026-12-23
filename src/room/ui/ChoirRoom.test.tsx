@@ -223,7 +223,7 @@ describe('the Choir: the order, own photos and I don’t have it', () => {
     expect(parts()).toEqual(['Back', 'Disc 1', 'Disc 2', 'Booklet', 'Lid']);
     expect(screen.getByText(/· 2 discs/)).toBeInTheDocument();
     const discs = within(screen.getByRole('group', { name: 'Discs' }));
-    expect(discs.getByRole('button', { name: 'Disc 2' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(discs.getByRole('button', { name: 'Disc 2' })).toHaveAttribute('aria-pressed', 'true')); // picked once it is saved
     await user.upload(document.querySelector<HTMLInputElement>('input[data-photo="disc"]')!, new File([new Uint8Array([1])], 'x', { type: 'image/png' }));
     await waitFor(() => expect(status()).toHaveTextContent('That is disc 2 now.'));
     await waitFor(() => expect(document.querySelectorAll('[data-part="Disc 2"] img')).toHaveLength(1));

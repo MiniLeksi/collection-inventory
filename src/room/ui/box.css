@@ -47,6 +47,39 @@
   flex: none;
 }
 
+/* Half as wide as in a card: "Choose a shelf" is still read whole. */
+.boxpanel > .wood__move .wood__select {
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+}
+
+/* A whole series: its first volumes side by side, with how many there are. */
+.boxed--stack {
+  position: relative;
+}
+
+.boxlist--stacks {
+  gap: var(--sp-5) var(--sp-3);
+  padding-top: var(--sp-3);
+}
+
+.boxed__count {
+  position: absolute;
+  z-index: 1;
+  left: -8px;
+  top: -12px;
+  min-width: 28px;
+  box-sizing: border-box;
+  padding: 3px 7px;
+  border-radius: 14px;
+  background: var(--room-panel-text);
+  color: var(--room-panel);
+  font-family: var(--room-panel-font);
+  font-size: var(--fs-2);
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
 .boxlist__mark {
   align-self: stretch;
   min-height: 100px;
@@ -86,8 +119,9 @@
   flex: none;
 }
 
-/* The shelf list and its button side by side, so that the whole card fits over the room at 1280 by 720. */
-.boxcard .wood__move {
+/* The shelf list and its button side by side: the whole card then fits over the room at 1280 by 720, and the things in
+   the box start high enough in the panel to be seen and dragged there. */
+.boxpanel .wood__move {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;

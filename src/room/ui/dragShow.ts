@@ -8,6 +8,8 @@ import type { OverBox } from './boxDrop';
 export interface DragShow {
   /** The carried things as they were drawn when picked up, the first one the book held. */
   things: readonly LibraryThing[];
+  /** How many volumes a carried series has (spec U10): more than are drawn. */
+  count?: number;
   /** Where the held book's top left corner is now, in room units. */
   at: { x: number; y: number };
   /** Where it would land (it, then what lies on it), or null when it cannot land there. */

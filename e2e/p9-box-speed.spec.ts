@@ -116,3 +116,62 @@ test(`U8: with ${BOOKS} books, ${WAITING} waiting, Delete and its undo show quic
   report('a delete', deleted);
   report('the undo of a delete', undone);
 });
+
+test(`U9, U10: with ${BOOKS} books, ${WAITING} waiting, whole series show quickly, follow the mouse smoothly and land quickly`, { tag: '@speed' }, async ({ page }) => {
+  await open(page);
+  await openBox(page);
+  const shown = await page.evaluate(async (tries) => {
+    const press = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.boxpanel .wood__seg')].find((b) => b.textContent === name)!.click();
+    const out: number[] = [];
+    for (let i = 0; i < tries; i++) {
+      out.push(await window.stopwatch.time(() => press('Whole series'), () => !!document.querySelector('[data-stack] .boxed__thing')));
+      await window.stopwatch.time(() => press('One by one'), () => !!document.querySelector('.boxlist [data-box] .boxed__thing'));
+    }
+    press('Whole series');
+    return out;
+  }, TRIES);
+  report('showing whole series', shown);
+
+  // The end of the wall has the room left on the shelves.
+  await page.getByRole('region', { name: 'The Library' }).evaluate((el) => (el.scrollLeft = el.scrollWidth));
+  const r = (await page.locator('[data-stack]').first().boundingBox())!;
+  const last = (await page.locator('.room [data-book]').last().boundingBox())!;
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(last.x + 60, last.y + last.height / 2, { steps: 5 });
+  await expect(page.locator('.drag__carried')).toHaveCount(1);
+  await page.evaluate(() => {
+    const w = window as unknown as { frames_: number[]; framesOn: boolean };
+    [w.frames_, w.framesOn] = [[], true];
+    const tick = (now: number) => {
+      w.frames_.push(now);
+      if (w.framesOn) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  // Not to the room's edge: there it would walk along the wall (M12), away from the shelf with room.
+  await page.mouse.move(last.x + 180, last.y + 150, { steps: 60 });
+  await page.mouse.move(last.x + 60, last.y + last.height / 2, { steps: 60 });
+  const frames = await page.evaluate(() => {
+    const w = window as unknown as { frames_: number[]; framesOn: boolean };
+    w.framesOn = false;
+    return w.frames_.slice(1).map((t, i) => t - w.frames_[i]!);
+  });
+  const fps = (1000 * frames.length) / frames.reduce((a, b) => a + b, 0);
+  const slow = frames.filter((f) => f > 50).length;
+  console.log(`U10 ${BOOKS} books, ${WAITING} waiting, carrying a series: ${fps.toFixed(1)} frames a second, longest ${Math.round(Math.max(...frames))} ms, ${slow} over 50 ms`);
+  expect(fps).toBeGreaterThanOrEqual(45); // as one book (M16)
+  expect(slow).toBeLessThanOrEqual(1);
+
+  await expect(page.locator('.drag__outline').first()).toBeAttached();
+  const landed = await page.evaluate(() => {
+    const books = () => document.querySelectorAll('.room [data-book]').length;
+    const was = books();
+    return window.stopwatch.time(
+      () => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, pointerType: 'mouse', bubbles: true })),
+      () => !document.querySelector('.drag') && books() > was + 1,
+    );
+  });
+  report('a series let go on a shelf', [landed]);
+  await page.mouse.up();
+});

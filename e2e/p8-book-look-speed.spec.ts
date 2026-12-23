@@ -101,3 +101,29 @@ test(`K10: with ${BOOKS} books, the Roman tick shows quickly`, { tag: '@speed' }
   );
   report('the Roman tick', times);
 });
+
+test(`K11, K12: with ${BOOKS} books, the same colours on a whole series or row show quickly`, { tag: '@speed' }, async ({ page }) => {
+  await open(page);
+  const times = await page.evaluate(
+    async ({ id, tries }) => {
+      const press = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.wood button')].find((b) => b.textContent!.startsWith(name))!;
+      const picker = () => [...document.querySelectorAll<HTMLLabelElement>('.wood__colour')].find((l) => l.textContent === 'Book colour')!.querySelector('input')!;
+      const colour = (id: string) => document.querySelector<HTMLElement>(`[data-book="${id}"] .book__body`)!.style.backgroundColor;
+      const beside = document.querySelector<HTMLElement>(`[data-book="${id}"]`)!.nextElementSibling as HTMLElement;
+      const out: { series: number[]; row: number[] } = { series: [], row: [] };
+      for (let i = 0; i < tries * 2; i++) {
+        const [hex, rgb] = [`#10${i}040`, `rgb(16, ${i * 16}, 64)`];
+        await window.stopwatch.time(() => {
+          picker().value = hex;
+          picker().dispatchEvent(new Event('change', { bubbles: true }));
+        }, () => colour(id) === rgb);
+        const [kind, name] = i % 2 ? (['row', 'This whole row'] as const) : (['series', 'All of'] as const);
+        out[kind].push(await window.stopwatch.time(() => press(name).click(), () => colour(beside.dataset.book!) === rgb));
+      }
+      return out;
+    },
+    { id: BOOK, tries: TRIES },
+  );
+  report('one colour on a whole series', times.series);
+  report('one colour on a whole row', times.row);
+});

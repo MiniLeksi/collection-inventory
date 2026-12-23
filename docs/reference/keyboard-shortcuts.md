@@ -33,6 +33,8 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 
 **On a thing in the unpacking box** (P9, spec U3 to U6): `Tab` goes through the things; `Enter` or `Space` shows its card; `←` `→` move it one place along the box, saved; `Delete` or `Backspace` asks to delete it **from your collection**, with the focus on **Keep it** (held down it asks once). `Ctrl` `Z` brings it back.
 
+**On a whole series in the box** (spec U9 and U10): `Enter` or `Space` shows its card, where **Put them on** needs no mouse. The arrows and `Delete` do nothing there: the order and deleting are under **One by one**.
+
 **On a bookcase's name plate** (P7a, spec W7): `←` `→` move the bookcase 6 units, with `Shift` 1 unit, saved; stopped by something it says what, and pressing again goes past it or trades places; held down it never jumps. `↑` `↓` do nothing. `Delete` or `Backspace` takes the bookcase away, asking first when something stands on it (one bookcase always stays).
 
 **On a wall shelf or plinth**: the arrows move it 6 units (`Shift`: 1), a plinth only sideways; `Delete` or `Backspace` puts it away when it is empty.

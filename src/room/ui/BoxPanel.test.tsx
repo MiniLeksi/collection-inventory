@@ -15,6 +15,7 @@ beforeEach(() => {
   db = new CollectionDb(`boxui-${crypto.randomUUID()}`);
 });
 afterEach(async () => {
+  localStorage.clear();
   await db.delete();
 });
 
@@ -42,6 +43,7 @@ const panel = () => screen.getByRole('region', { name: 'Unpacking box' });
 const list = () => within(panel()).getByRole('list', { name: 'Things in the box' });
 const names = () => within(list()).queryAllByRole('button', { name: /, in the box$/ }).map((b) => b.getAttribute('aria-label')!.replace(', in the box', ''));
 const thing = (n: number) => within(list()).getByRole('button', { name: `Berserk ${n}, in the box` });
+const thingNamed = (name: string) => within(panel()).getByRole('button', { name });
 const card = () => within(list()).getByRole('group', { name: /^Berserk \d$/ });
 const inCard = (name: string) => within(card()).getByRole('button', { name });
 const status = () => screen.getByRole('status');
@@ -232,5 +234,94 @@ describe('U6 delete', () => {
     await user.click(screen.getByRole('button', { name: 'Put it in' }));
     await waitFor(() => expect(unpack()).toHaveTextContent('Unpack 4'));
     expect(await db.items.count()).toBe(4);
+  });
+});
+
+describe('U9, U10 whole series', () => {
+  const others: Item[] = [
+    { ...item('d1', 5), type: 'Book', names: ['Dracula'], volume: undefined, creator: 'Bram Stoker' },
+    { ...item('a1', 6), names: ['Akira'], volume: 1, creator: 'Katsuhiro Otomo' },
+  ];
+  const mode = (name: string) => within(panel()).getByRole('button', { name });
+  const stacks = () => within(within(panel()).getByRole('list', { name: 'Series in the box' })).getAllByRole('button', { name: /, in the box$/ }).map((b) => b.title);
+  const stack = (name: string) => within(panel()).getByRole('button', { name });
+  const stackCard = (name: string) => within(within(panel()).getByRole('group', { name }));
+
+  it('Whole series shows one stack per series, remembered on this device; One by one goes back', async () => {
+    const user = userEvent.setup();
+    await show({ items: [...all, ...others] });
+    await user.click(unpack());
+    expect(mode('One by one')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(thing(3));
+    await user.click(mode('Whole series'));
+    expect(stacks()).toEqual(['Berserk, 3 volumes, in the box', 'Dracula, in the box', 'Akira 1, in the box']);
+    expect(within(panel()).queryByRole('group', { name: 'Berserk 3' })).not.toBeInTheDocument(); // the card went with it
+    await user.click(unpack());
+    await user.click(unpack());
+    expect(stacks()).toHaveLength(3);
+    expect(localStorage.getItem('shelf-box-whole')).toBe('on');
+    await user.click(mode('One by one'));
+    expect(names()).toHaveLength(5);
+  });
+
+  it('with no two of a series waiting there is nothing to choose, also when it was chosen before', async () => {
+    localStorage.setItem('shelf-box-whole', 'on');
+    const user = userEvent.setup();
+    await show({ items: [all[0]!, all[1]!, ...others] });
+    await user.click(unpack());
+    expect(within(panel()).queryByRole('button', { name: 'Whole series' })).not.toBeInTheDocument();
+    expect(names()).toEqual(['Berserk 2', 'Dracula', 'Akira 1']);
+  });
+
+  it('the card says which volumes; Esc shuts the card first, then the box', async () => {
+    localStorage.setItem('shelf-box-whole', 'on');
+    const user = userEvent.setup();
+    await show({ items: [...all, ...others] });
+    await user.click(unpack());
+    await user.click(stack('Berserk, 3 volumes, in the box'));
+    expect(stackCard('Berserk').getByText('3 volumes in the box')).toBeInTheDocument();
+    expect(stackCard('Berserk').getByText('Volume 2 to 4')).toBeInTheDocument();
+    expect(stackCard('Berserk').getByText('Kentaro Miura')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(within(panel()).queryByRole('group', { name: 'Berserk' })).not.toBeInTheDocument();
+    expect(stack('Berserk, 3 volumes, in the box')).toHaveFocus();
+    await user.keyboard('{Delete}{ArrowRight}'); // no key moves or deletes a whole series
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(await savedOrder()).toBeUndefined();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Unpacking box' })).not.toBeInTheDocument();
+  });
+
+  it('Put them on a shelf: all of it at once, one Undo brings all of it back, and the focus goes to the next stack', async () => {
+    localStorage.setItem('shelf-box-whole', 'on');
+    const user = userEvent.setup();
+    await show({ items: [...all, item('b5', 5), ...others] });
+    await user.click(unpack());
+    await user.click(stack('Berserk, 4 volumes, in the box'));
+    await user.selectOptions(stackCard('Berserk').getByRole('combobox', { name: 'Put them on' }), 'c1:s2');
+    await user.click(stackCard('Berserk').getByRole('button', { name: 'Put them there' }));
+    await waitFor(() => expect(status()).toHaveTextContent('All 4 of Berserk are on: Oak, second shelf.'));
+    for (const n of [2, 3, 4, 5]) expect(screen.getByRole('button', { name: `Berserk ${n}, Oak, second shelf` })).toBeInTheDocument();
+    expect(unpack()).toHaveTextContent('Unpack 2');
+    await waitFor(() => expect(thingNamed('Dracula, in the box')).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(unpack()).toHaveTextContent('Unpack 6'));
+    expect(stack('Berserk, 4 volumes, in the box')).toBeInTheDocument();
+  });
+
+  it('what does not fit stays as a smaller stack, its card still open for another shelf', async () => {
+    localStorage.setItem('shelf-box-whole', 'on');
+    const user = userEvent.setup();
+    const many = Array.from({ length: 40 }, (_, i) => ({ ...item(`m${i}`, 1), volume: i + 1, createdAt: `2026-01-${String(i).padStart(2, '0')}` }));
+    await show({ items: many, parts: [oak] });
+    await user.click(unpack());
+    await user.click(stack('Berserk, 40 volumes, in the box'));
+    await user.selectOptions(stackCard('Berserk').getByRole('combobox', { name: 'Put them on' }), 'c1:s1');
+    await user.click(stackCard('Berserk').getByRole('button', { name: 'Put them there' }));
+    await waitFor(() => expect(status()).toHaveTextContent(/did not fit and are still in the box\.$/));
+    const left = Number(unpack().textContent!.replace('Unpack ', ''));
+    expect(left).toBeGreaterThan(5);
+    expect(stackCard('Berserk').getByText(`Volume ${41 - left} to 40`)).toBeInTheDocument();
+    expect(stackCard('Berserk').getByRole('button', { name: 'Put them there' })).toHaveFocus();
   });
 });

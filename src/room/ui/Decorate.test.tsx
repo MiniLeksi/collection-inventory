@@ -42,6 +42,7 @@ const hangUp = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
   const before = onWall().length;
   await user.click(panel().getByRole('button', { name }));
   await waitFor(() => expect(onWall()).toHaveLength(before + 1));
+  await panel().findByRole('heading', { name }); // chosen a moment after it is drawn on the wall
 };
 
 describe('decorating on screen', () => {
