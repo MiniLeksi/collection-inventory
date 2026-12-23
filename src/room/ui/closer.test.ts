@@ -7,10 +7,10 @@ import { climbed, scrollFor } from './closer';
 const within = (min: number, max: number) => fc.double({ min, max, noNaN: true });
 
 describe('where a zoom scrolls to (Z3)', () => {
-  it('keeps what was under the point there', () => {
+  it('keeps what was under the point there', async () => {
     expect(scrollFor({ scroll: 0, at: 300, from: 1, to: 2 })).toBe(300);
     expect(scrollFor({ scroll: 1000, at: 0, from: 0.5, to: 1 })).toBe(2000);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.record({ scroll: within(0, 40000), at: within(0, 3000), from: within(0.1, 3), to: within(0.1, 3) }), ({ scroll, at, from, to }) => {
         const next = scrollFor({ scroll, at, from, to });
         expect((next + at) / to).toBeCloseTo((scroll + at) / from, 5);

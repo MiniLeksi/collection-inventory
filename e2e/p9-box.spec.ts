@@ -3,6 +3,7 @@
 // after closing the app, and that everything fits the window. The collection is the invented sample one.
 import { expect, test, type Page } from '@playwright/test';
 import { scanAxe } from './helpers/axe';
+import type { RoomPart } from '../src/room/parts';
 import { finger } from './helpers/finger';
 import { savedRoom } from './helpers/manyBooks';
 import { sampleCollection, seedCollection } from './helpers/seedCollection';
@@ -21,10 +22,10 @@ const places = (page: Page) => books(page).evaluateAll((all) => all.map((b) => `
 /** The sample collection with the Library saved, three Jujutsu Kaisen volumes left out of it: they wait in the box. */
 const WAITING = ['jjk8', 'jjk9', 'jjk10'];
 
-async function open(page: Page) {
+async function open(page: Page, change = (p: RoomPart): RoomPart => p) {
   const all = sampleCollection();
   await seedCollection(page, all);
-  const parts = savedRoom(all.filter((i) => !WAITING.includes(i.id)));
+  const parts = savedRoom(all.filter((i) => !WAITING.includes(i.id))).map(change);
   await page.evaluate(async (parts) => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const r = indexedDB.open('collection-inventory');
@@ -342,6 +343,47 @@ test.describe('whole series, on the laptop', () => {
     await expect(unpack(page)).not.toHaveText('Unpack 3');
     await expect(status(page)).toHaveText(/of Jujutsu Kaisen are on: /);
   });
+});
+
+/** The first bookcase as a coffin, its books on the second shelf: the top shelf, the narrowest, is empty. */
+const inCoffin = (p: RoomPart): RoomPart => {
+  if (p.kind === 'bookcase') return p.x === 0 ? { ...p, shape: 'coffin' } : p;
+  const at = p.at as { on: string } | undefined;
+  return at ? { ...p, at: { ...at, on: at.on.replace(':s1', ':s2') } } : p;
+};
+
+test('B-046, B-047: a series held over either end of a coffin’s narrow top shelf stops, all of it, where the coffin is drawn to end', async ({ page, isMobile }, info) => {
+  test.skip(isMobile, 'The phone has its own pages; arranging is for the laptop');
+  await open(page, inCoffin);
+  await openBox(page);
+  await panel(page).getByRole('button', { name: 'Whole series' }).click();
+  const inside = page.locator('.room__case').first().locator('path').nth(3); // the coffin's back, as drawn
+  for (const end of ['left', 'right'] as const) {
+    await dragTo(page, '[data-stack]', { x: 600, y: 420 });
+    /** Holds it just outside that end of the top shelf, and says where the outline is. */
+    const where = async () => {
+      const coffin = (await inside.boundingBox())!;
+      const book = (await page.locator('[data-book="ber1"]').boundingBox())!;
+      await page.mouse.move(coffin.x + coffin.width * (end === 'left' ? 0.18 : 0.82), book.y - book.height * 0.7, { steps: 3 });
+      return inside.evaluate((back, end) => {
+        const boxes = [...document.querySelectorAll('.drag__outline')].map((o) => o.getBoundingClientRect());
+        if (boxes.length !== 3) return `${boxes.length} have a place`;
+        const box = end === 'left' ? boxes[0]! : boxes[2]!;
+        const path = back as SVGPathElement;
+        const at = new DOMPoint(end === 'left' ? box.left : box.right, box.top).matrixTransform(path.getScreenCTM()!.inverse());
+        const out = end === 'left' ? -1 : 1;
+        // From 3 units (half a centimetre) inside its outer top corner, how far it is to the coffin's side.
+        let far = 0;
+        while (far < 300 && path.isPointInFill(new DOMPoint(at.x + out * (far - 3), at.y + 1))) far++;
+        return far > 0 && far < 25 ? 'all three, beside the coffin’s side' : `${far} units from it`;
+      }, end);
+    };
+    // Aimed again until the wall stands still: it walks while a thing is carried past the room's edge (M13).
+    await expect.poll(where).toBe('all three, beside the coffin’s side');
+    await page.screenshot({ path: info.outputPath(`coffin-${end}.png`) });
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  }
 });
 
 test.describe('by touch, on a laptop with a touch screen', () => {

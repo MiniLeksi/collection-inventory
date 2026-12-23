@@ -10,7 +10,11 @@ import { libraryHome, libraryOf } from './library';
 import { BOX_ID, lookId, placeId, type RoomPart } from './parts';
 import { layoutFor } from './carpentry';
 import { aimStack, dropStack, putStackOn, stackOf, stacksOf, volumesOf } from './stacks';
+import { shapeOf } from './bookcase';
+import { STANDING } from './place';
+import { coffinHalf, coffinOutline, insideOutline } from './reference/geometry';
 import { rectOf } from './support';
+import { sizeOf } from './things';
 import { NOT_IN_BOX, SHELF_GONE } from './unpacking';
 
 const item = (id: string, patch: Partial<Item> = {}): Item => ({ id, type: 'Manga', names: ['Berserk'], status: 'Owned', createdAt: '', updatedAt: '', ...patch });
@@ -179,9 +183,9 @@ describe('U10 a stack on a shelf', () => {
     expect(putStackOn({ ids: ['b1'], name: 'Berserk', board: 'c1:s2' })(h)).toMatchObject({ say: 'It is on: Oak, second shelf.' });
   });
 
-  it('whatever stands there and wherever it is let go: in order, nothing covered, nothing lost or doubled, nothing else moved', () => {
+  it('whatever stands there and wherever it is let go: in order, nothing covered, nothing lost or doubled, nothing else moved', async () => {
     const standing = fc.uniqueArray(fc.integer({ min: 0, max: 17 }), { maxLength: 12 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 2, max: 25 }), standing, fc.integer({ min: -20, max: 540 }), (n, slots, x) => {
         const others = slots.map((s, i) => ({ thing: item(`o${i}`, { names: ['Akira'], volume: i }), x: s * 28.5 }));
         const items = [...volumes(n), ...others.map((o) => o.thing)];
@@ -200,6 +204,64 @@ describe('U10 a stack on a shelf', () => {
         expect(row.at(-1)! + 28).toBeLessThanOrEqual(b.w + 0.02);
       }),
       { numRuns: 150 },
+    );
+  });
+});
+
+describe('B-047 a whole series on a coffin’s shelf, which is narrower higher up', () => {
+  const coffin: RoomPart = { ...oak, shape: 'coffin' };
+  const across = Array.from({ length: 34 }, (_, i) => -20 + i * 20);
+  /** Lets the series go at every point along the top shelf; for each, how many volumes stand there and where from. */
+  const letGo = (count: number, parts: readonly RoomPart[] = [coffin]) => {
+    const series = volumes(count);
+    const ids = idsOf(series);
+    const h = home([...series, item('other', { type: 'Book', names: ['Dracula'] })], [...parts, order([...ids, 'other'])]);
+    const top = layoutFor(h.here).board('c1:s1')!;
+    return across.map((x) => ({ x, on: along(dropStack({ ids, name: 'Berserk', x: top.x + x, y: top.y - 100 })(h), ids) }));
+  };
+
+  it('all of it lands wherever it is let go along the shelf, as near as the sides let it', () => {
+    const landed = letGo(7).filter(({ on }) => on.length);
+    expect(landed.length).toBeGreaterThan(30);
+    expect(landed.filter(({ on }) => on.length < 7)).toEqual([]);
+    const starts = landed.map(({ on }) => on[0]!);
+    expect(starts).toEqual(starts.toSorted((a, b) => a - b)); // further right for further right
+    for (const { x, on } of landed.slice(8, 18)) expect(on[0]).toBeCloseTo(x, 0); // in the middle, just where it is let go
+  });
+
+  it('too long for the shelf, as many as fit stand there, the same from anywhere', () => {
+    const counts = letGo(22).map(({ on }) => on.length).filter(Boolean);
+    expect(new Set(counts).size).toBe(1);
+    expect(counts[0]).toBeGreaterThan(12);
+    expect(counts[0]).toBeLessThan(22);
+  });
+
+  it('beside a book that stands there already, in the wider part left', () => {
+    const landed = letGo(6, [coffin, at('other', 'c1:s1', { x: 200 })]).filter(({ on }) => on.length);
+    expect(landed.filter(({ on }) => on.length < 6)).toEqual([]);
+  });
+
+  it('coffins of any width, any shelf, let go anywhere on it: all that the coffin has room for lands, none sticks out', async () => {
+    const arb = { width: fc.integer({ min: 360, max: 1200 }), n: fc.integer({ min: 2, max: 25 }), row: fc.integer({ min: 0, max: 3 }), part: fc.double({ min: 0, max: 1, noNaN: true }) };
+    await fc.assert(
+      fc.property(fc.record(arb), ({ width, n, row, part }) => {
+        const c = { ...coffin, width };
+        const ids = idsOf(volumes(n));
+        const h = home(volumes(n), [c, order(ids)]);
+        const L = layoutFor(h.here);
+        const b = L.board(`c1:s${row + 1}`)!;
+        const [w, tall] = sizeOf(L.thing(ids[0]!), STANDING);
+        const half = Math.min(...[b.y - tall, b.y, b.y + 14].map((y) => coffinHalf(width, shapeOf(h.here.wall.bookcases[0]!).rows[0]!.top, y)));
+        const x = 60 + width / 2 - half + part * (2 * half - w); // anywhere the first volume is inside the coffin
+        const after = dropStack({ ids, name: 'Berserk', x, y: b.y - 100 })(h).home;
+        const boxes = ids.filter((id) => spotsOf(after)[id]).map((id) => rectOf(L, spotsOf(after), id));
+        // The outline is worked out apart from the room's rules (reference/geometry.ts).
+        const outline = coffinOutline(h.here.wall.bookcases[0]!);
+        for (const r of boxes) for (const p of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]] as const) expect(insideOutline(outline, p), `${p} in ${JSON.stringify(outline)}`).toBe(true);
+        const room = Math.floor((2 * half - 4) / w); // the board's ends and the start are in whole units
+        expect(boxes.length).toBeGreaterThanOrEqual(Math.min(n, Math.max(0, n <= room ? n : room - 1)));
+      }),
+      { numRuns: 200 },
     );
   });
 });

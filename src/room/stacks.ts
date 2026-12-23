@@ -6,7 +6,7 @@ import { dropRefusal, saved, type Outcome, type RoomState } from './actions';
 import { aimAt, crateOf, type Aim } from './aim';
 import type { Board } from './bookcase';
 import type { LibraryThing } from './library';
-import { Placer, STANDING } from './place';
+import { outwards, Placer, STANDING } from './place';
 import { gapsOn, rootOf, settle, type Layout } from './support';
 import { sizeOf, type Box, type Spots } from './things';
 import { dropFromBox, inBox, putOn, SHELF_GONE } from './unpacking';
@@ -65,13 +65,40 @@ interface Along {
   x: number;
 }
 
+type Size = readonly [w: number, h: number];
+
+/** Whether these stand side by side from x under what is above the board: a coffin's sides slant, a row above may be cut back. */
+function clearAbove(B: Board, sizes: readonly Size[], x: number): boolean {
+  let left = B.x + x;
+  return sizes.every(([w, h]) => {
+    const fits = h <= B.cap!(left, left + w) + 0.01;
+    left += w;
+    return fits;
+  });
+}
+
+/** The start nearest to x from which all of these stand in one gap; null when there is none (B-047). */
+function roomForAll(gaps: ReadonlyArray<[number, number]>, { B, sizes, x }: { B: Board; sizes: readonly Size[]; x: number }): number | null {
+  const total = sizes.reduce((sum, [w]) => sum + w, 0);
+  const starts = gaps.flatMap(([a, e]) => {
+    const last = e - total;
+    if (last < a) return [];
+    const near = Math.max(a, Math.min(last, x));
+    if (!B.odd || !B.cap) return [near];
+    for (const at of outwards(near, { step: 1, most: last - a })) if (at >= a && at <= last && clearAbove(B, sizes, at)) return [at];
+    return [];
+  });
+  return starts.sort((p, q) => Math.abs(p - x) - Math.abs(q - x))[0] ?? null;
+}
+
 /** Where the first volume goes: in the nearest gap with room for all, else at the start of the nearest that has room for it. */
 function startOf(placer: Placer, spots: Spots, { ids, B, x }: { ids: readonly string[]; B: Board; x: number }): number {
-  const all = placer.nearestRoomFor(spots, { B, ids, how: () => STANDING, x });
-  if (all !== null) return all;
-  const w = sizeOf(placer.L.thing(ids[0]!), STANDING)[0];
+  const sizes = ids.map((id) => sizeOf(placer.L.thing(id), STANDING));
+  const all = gapsOn(placer.L, spots, B);
+  const start = roomForAll(all, { B, sizes: sizes.filter(([, h]) => h <= B.c + 0.01), x }); // one too tall for the shelf is left out
+  if (start !== null) return start;
   const away = ([a, e]: [number, number]) => Math.max(a - x, x - e, 0);
-  const gaps = gapsOn(placer.L, spots, B).filter(([a, e]) => e - a >= w - 0.01);
+  const gaps = all.filter(([a, e]) => e - a >= sizes[0]![0] - 0.01);
   return gaps.sort((p, q) => away(p) - away(q))[0]?.[0] ?? x;
 }
 

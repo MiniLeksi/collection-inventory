@@ -98,8 +98,8 @@ describe('B-037 a very long pasted word', () => {
     expect(found).toEqual([]);
   });
 
-  it('finds exactly what it found before for any words (the quick way out never says no to a match)', () => {
-    fc.assert(
+  it('finds exactly what it found before for any words (the quick way out never says no to a match)', async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 14 }), fc.string({ maxLength: 14 }), (typed, word) => {
         const item = { ...many[0]!, names: [word], creator: undefined, series: undefined, edition: undefined, type: 'Manga' } as Item;
         const slow = (t: string, w: string) => w.startsWith(t) || (t.length >= 5 && (similarity(t, w) >= 0.8 || similarity(t, w.slice(0, t.length)) >= 0.8));

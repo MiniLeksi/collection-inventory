@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-24, B-046 and B-047 (request 120): a bookcase made as a coffin is now drawn as one, narrow at the top and the foot, so it shows where books have room; a whole series dropped near its slanted side lands complete. Glass and stone bookcases are still drawn as wood in their own colours.
+
 2026-12-24, whole series and rows at once (request 119; spec K11, K12, U9, U10, decisions 195 and 196): in a book's panel, **The same colours on** gives its colours to its whole series (also volumes added later) or its whole row; in the unpacking box, **Whole series** shows one stack per series, and one drag puts all of it on a shelf in volume order. One Undo takes back either. One book at a time works as before.
 
 2026-12-23, the zoom in the rooms, fixed (B-044, request 118; spec Z1 to Z7, decision 194): + now makes the books bigger (it made them smaller) and − smaller, from 50 % to 300 %, while the room and its buttons stay where they are; Ctrl with the mouse wheel comes closer to what is under the mouse. The same in all four rooms.

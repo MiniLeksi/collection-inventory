@@ -291,8 +291,7 @@ export class Placer {
     return { spots: N, done, rest };
   }
 
-  /** Where on the board to start so that all of these stand in one gap, as near to x as can be; null when none is wide enough. */
-  nearestRoomFor(spots: Spots, { B, ids, how, x }: { B: Board; ids: readonly string[]; how: (id: string) => How; x: number }): number | null {
+  private nearestRoomFor(spots: Spots, { B, ids, how, x }: { B: Board; ids: readonly string[]; how: (id: string) => How; x: number }): number | null {
     const total = ids.reduce((m, k) => m + sizeOf(this.L.thing(k), how(k))[0], 0);
     let best: number | null = null;
     for (const [a, e] of gapsOn(this.L, spots, B)) {
@@ -305,7 +304,7 @@ export class Placer {
 }
 
 /** Within `most` of x, nearest first: x, x - step, x + step, x - 2 steps... */
-function* outwards(x: number, { step, most }: { step: number; most: number }): Generator<number> {
+export function* outwards(x: number, { step, most }: { step: number; most: number }): Generator<number> {
   yield x;
   for (let d = step; d <= most; d += step) yield* [x - d, x + d];
 }

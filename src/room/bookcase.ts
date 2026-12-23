@@ -77,11 +77,13 @@ export interface Shape {
 
 // The coffin: half its inside width at a height, widest at the shoulders.
 const COFFIN = { top: 0.62, shoulder: 0.27, foot: 0.66 };
-function coffinHalf(w: number, top: number, y: number): number {
+export function coffinHalf(w: number, top: number, y: number): number {
   const t = (y - top) / (BOOKCASE_FLOOR - top);
   const q = COFFIN;
   return (w / 2) * (t < q.shoulder ? q.top + ((1 - q.top) * t) / q.shoulder : 1 - ((1 - q.foot) * (t - q.shoulder)) / (1 - q.shoulder));
 }
+/** The height of the shoulders of a coffin whose top row starts at `top`. */
+export const coffinShoulder = (top: number) => top + COFFIN.shoulder * (BOOKCASE_FLOOR - top);
 /** How far a piece from y0 down to y1 must stay from the sides. The shape bulges out, so only its two ends count. */
 export const coffinIn = (w: number, top: number, [y0, y1]: readonly [number, number]) => Math.ceil(w / 2 - Math.min(coffinHalf(w, top, y0), coffinHalf(w, top, y1)));
 

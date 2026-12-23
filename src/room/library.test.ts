@@ -83,7 +83,7 @@ describe('a Library nobody has arranged yet (L2)', () => {
     expect(new Set(l.things.map((t) => t.id)).size).toBe(1000);
   });
 
-  it('L2: any collection is shown whole, with nothing floating, covering or sticking out', () => {
+  it('L2: any collection is shown whole, with nothing floating, covering or sticking out', async () => {
     const anyItem = fc.record({
       type: fc.constantFrom<ItemType>('Manga', 'Book', 'CD', 'Figure', 'Funko Pop'),
       name: fc.oneof(fc.constantFrom('A', 'B', 'Berserk', '呪術廻戦', 'x'.repeat(200), ''), fc.string({ maxLength: 8 })),
@@ -91,7 +91,7 @@ describe('a Library nobody has arranged yet (L2)', () => {
       wished: fc.boolean(),
       photo: fc.boolean(),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(anyItem, { maxLength: 90, size: 'max' }), (made) => {
         const items = made.map((m, n) => item(`i${n}`, { type: m.type, names: [m.name], volume: m.volume, status: m.wished ? 'Wishlist' : 'Owned', photos: m.photo ? ['h'] : undefined }));
         const l = libraryOf(items, []);
