@@ -18,18 +18,20 @@ import './box.css';
 interface ThingProps {
   thing: LibraryThing;
   held: boolean;
+  /** Chosen to move together with others (spec MT1). */
+  picked: boolean;
   onChoose: (id: string) => void;
   /** Its card, when it is the one looked at. */
   children?: ReactNode;
 }
 
-function Thing({ thing, held, onChoose, children }: ThingProps) {
+function Thing({ thing, held, picked, onChoose, children }: ThingProps) {
   const { ref, drawn } = useSeen();
   const { w, h } = thing.box;
   const name = `${writtenOn(thing)}, in the box`;
   return (
     <li className="boxlist__item">
-      <button ref={ref} type="button" className={`boxed ${held ? 'book--held' : ''}`} data-box={thing.id} aria-label={name} title={name} aria-expanded={!!children} style={{ width: Math.max(44, w), height: Math.max(44, h) }} onClick={() => onChoose(thing.id)}>
+      <button ref={ref} type="button" className={`boxed ${held ? 'book--held' : ''} ${picked ? 'book--picked' : ''}`} data-box={thing.id} aria-label={name} title={name} aria-expanded={!!children} aria-pressed={picked || undefined} style={{ width: Math.max(44, w), height: Math.max(44, h) }} onClick={() => onChoose(thing.id)}>
         {drawn && <Boxed thing={thing} />}
       </button>
       {children}
@@ -38,7 +40,7 @@ function Thing({ thing, held, onChoose, children }: ThingProps) {
 }
 
 /** Drawn again only when what it shows changes: a box may hold thousands. */
-const BoxThing = memo(Thing, (a, b) => a.held === b.held && a.onChoose === b.onChoose && !a.children && !b.children && sameThing(a.thing, b.thing));
+const BoxThing = memo(Thing, (a, b) => a.held === b.held && a.picked === b.picked && a.onChoose === b.onChoose && !a.children && !b.children && sameThing(a.thing, b.thing));
 
 type Box = ReturnType<typeof useBox>;
 
@@ -136,6 +138,7 @@ interface Props {
   unread: number;
   boards: readonly Board[];
   held: ReadonlySet<string>;
+  picked: ReadonlySet<string>;
   drag: DragStore;
 }
 
@@ -146,12 +149,12 @@ function PutAll({ things, boards, box }: Pick<Props, 'things' | 'boards' | 'box'
 }
 
 /** The things one by one, in their order, with the mark where a carried one would go at the end. */
-function Things({ things, held, onChoose, boards, box, drag }: Omit<Props, 'unread'> & { onChoose: (id: string) => void }) {
+function Things({ things, held, picked, onChoose, boards, box, drag }: Omit<Props, 'unread'> & { onChoose: (id: string) => void }) {
   const atEnd = useSyncExternalStore(drag.subscribe, () => drag.current?.over?.before === null);
   return (
     <ul className="boxlist" aria-label="Things in the box">
       {things.map((t, at) => (
-        <BoxThing key={t.id} thing={t} held={held.has(t.id)} onChoose={onChoose}>
+        <BoxThing key={t.id} thing={t} held={held.has(t.id)} picked={picked.has(t.id)} onChoose={onChoose}>
           {box.card?.id === t.id ? <Card thing={t} at={at} of={things.length} boards={boards} box={box} drag={drag} /> : undefined}
         </BoxThing>
       ))}
@@ -160,7 +163,7 @@ function Things({ things, held, onChoose, boards, box, drag }: Omit<Props, 'unre
   );
 }
 
-export function BoxPanel({ box, things, unread, boards, held, drag }: Props) {
+export function BoxPanel({ box, things, unread, boards, held, picked, drag }: Props) {
   const title = useHeading();
   const latest = useRef(box);
   useEffect(() => {
@@ -187,7 +190,7 @@ export function BoxPanel({ box, things, unread, boards, held, drag }: Props) {
       {whole ? (
         <BoxStacks stacks={stacks} held={held} onChoose={choose} boards={boards} box={box} drag={drag} />
       ) : (
-        <Things things={things} held={held} onChoose={choose} boards={boards} box={box} drag={drag} />
+        <Things things={things} held={held} picked={picked} onChoose={choose} boards={boards} box={box} drag={drag} />
       )}
     </section>
   );

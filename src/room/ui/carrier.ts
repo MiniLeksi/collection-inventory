@@ -13,13 +13,17 @@ import type { Act } from '../editing';
 import type { Home } from '../home';
 import type { RoomSession, RoomView } from '../session';
 import { aimStack, dropStack, stackOf, type Stack } from '../stacks';
-import type { Layout } from '../support';
+import { aimRow } from '../row';
+import { settle, type Layout } from '../support';
 import type { Box } from '../things';
+import { dropTogether, holderOf, packTogether, pickUpAll, type Group } from '../together';
 import { dropFromBox, moveInBox, packAt } from '../unpacking';
 import { overBoxAt } from './boxDrop';
 import { DragStore, type DragShow } from './dragShow';
 import { edgeWalker } from './edgeWalk';
 import type { Effect, Point } from './gesture';
+import { drawnTogether } from './heldTogether';
+import type { PressKeys } from './useTogether';
 
 /** Said when a drag is stopped (Esc, a second finger, the pointer lost, a change of the room) or let go outside the room. */
 export const NOTHING_MOVED = 'Nothing moved.';
@@ -34,6 +38,8 @@ export interface Now {
   viewTop: number;
   /** Tells the owner something the session does not (a drag stopped, a book that cannot be picked up). */
   say: (text: string) => void;
+  /** Those chosen to move together (spec MT3), what a press does while choosing, and what to do once they moved. */
+  together: { ids: ReadonlySet<string>; press: (id: string, keys: PressKeys) => boolean; end: () => void };
 }
 
 /** A book being carried: what was picked up, where it was gripped, and what the room looks like without it. */
@@ -51,6 +57,8 @@ interface Hold {
   moving: readonly string[];
   /** The series carried out of the box at once (spec U10). */
   stack?: Stack;
+  /** Those chosen, carried together (spec MT3), with all their names. */
+  group?: Group & { ids: readonly string[] };
   /** The room as it was when picked up: any other change stops the drag (spec M12). */
   view: RoomView;
 }
@@ -92,13 +100,42 @@ function heldStack(now: Now, view: Extract<RoomView, { kind: 'open' }>, stack: S
   return { id: first!.id, carried: outOfBox(home, first!.id), L: layoutFor(home.here), crate: crateOf(home.here.wall), grip: gripOf(first!, { x: 0, y: 0 }, true), show: { things, count: stack.things.length }, boxed: true, moving: stack.things.map((t) => t.id), stack, view };
 }
 
+/** All that are chosen, when one of them is pressed; null, with the reason said, when they cannot be picked up. */
+function heldTogether(now: Now, view: Extract<RoomView, { kind: 'open' }>, { id, p }: { id: string; p: Point }): Hold | null {
+  const library = now.library!;
+  const home = libraryHome(now.items, view.parts, library.wall.room).shown;
+  const L = layoutFor(home.here);
+  const ids = [...now.together.ids];
+  const group = pickUpAll(L, home.here.state, ids);
+  if ('say' in group) {
+    now.say(group.say);
+    return null;
+  }
+  const held = holderOf(group, id);
+  const unit = group.units.find((u) => u.id === held)!;
+  const all = new Map([...library.things, ...library.box].map((t) => [t.id, t]));
+  const thing = all.get(held)!;
+  const boxed = !home.here.state.spots[held];
+  const others = group.units.filter((u) => u !== unit).flatMap((u) => [u.id, ...Object.keys(u.up)]);
+  const show = { things: drawnTogether(L, { units: group.units, held }, all), count: ids.length };
+  return { id: held, carried: { id: held, how: unit.how, rest: group.rest, up: unit.up }, L, crate: crateOf(home.here.wall), grip: gripOf(thing, p, boxed), show, boxed, moving: [held, ...Object.keys(unit.up), ...others], group: { ...group, ids }, view };
+}
+
+/** Several carried at once, when what is pressed is a stack or one of those chosen; undefined when it goes alone. */
+function heldAtOnce(now: Now, view: Extract<RoomView, { kind: 'open' }>, press: { id: string; p: Point }): Hold | null | undefined {
+  const stack = stackOf(now.library!.box, press.id);
+  if (stack) return heldStack(now, view, stack);
+  const { ids } = now.together;
+  return ids.size > 1 && ids.has(press.id) ? heldTogether(now, view, press) : undefined;
+}
+
 /** The thing under the press, from a shelf (with what lies on it) or out of the box; null when it cannot be picked up. */
 function holdOf(now: Now, id: string, p: Point): Hold | null {
   const shelved = now.library?.things.find((t) => t.id === id);
   const thing = shelved ?? now.library?.box.find((t) => t.id === id);
   if (now.view.kind !== 'open') return null;
-  const stack = stackOf(now.library!.box, id);
-  if (stack) return heldStack(now, now.view, stack);
+  const several = heldAtOnce(now, now.view, { id, p });
+  if (several !== undefined) return several;
   if (!thing) return null;
   const home = libraryHome(now.items, now.view.parts, now.library!.wall.room).shown;
   const L = layoutFor(home.here);
@@ -113,6 +150,10 @@ function holdOf(now: Now, id: string, p: Point): Hold | null {
 
 const aimOf = (h: Hold, corner: Point): Aim => {
   const at = { ...corner, crate: h.crate };
+  if (h.group) {
+    const aim = aimRow(h.L, { ...h.group, held: h.id }, at);
+    return aim.kind === 'land' ? { kind: 'land', on: aim.on, x: corner.x, spots: settle(h.L, aim.spots)[0] } : aim;
+  }
   return h.stack ? aimStack(h.L, { ids: h.moving, rest: h.carried.rest }, at) : aimAt(h.L, h.carried, at);
 };
 
@@ -126,7 +167,8 @@ function showAt(h: Hold, root: HTMLElement | null, { at, corner }: { at: Point; 
 }
 
 /** The change that letting go makes: onto a shelf, or to a place in the open box, from a shelf or from the box. */
-function dropped({ id, boxed, moving, stack }: Hold, { over, at }: DragShow): Act {
+function dropped({ id, boxed, moving, stack, group }: Hold, { over, at }: DragShow): Act {
+  if (group) return over ? packTogether({ ids: group.ids, before: over.before }) : dropTogether({ ids: group.ids, held: id, ...at });
   if (stack) return dropStack({ ids: moving, name: stack.name, ...at });
   if (over) return (boxed ? moveInBox : packAt)({ id, before: over.before });
   return (boxed ? dropFromBox : dropAt)({ id, ...at });
@@ -155,6 +197,11 @@ export class Carrier {
   /** The room as it is now (after every render). */
   see(now: Now): void {
     this.now = now;
+  }
+
+  /** A press that was no drag: true when it was for choosing several, and so opens nothing (spec MT1). */
+  pressed(id: string, keys: PressKeys): boolean {
+    return !!this.now?.together.press(id, keys);
   }
 
   /** The Library is closed: the wall stops walking. */
@@ -193,7 +240,7 @@ export class Carrier {
     const hold = now && p && holdOf(now, id, p);
     if (!hold) return false;
     this.hold = hold;
-    this.showHeld(new Set((hold.stack ?? hold.show).things.map((t) => t.id)));
+    this.showHeld(new Set(hold.moving));
     this.walk.start();
     return true;
   }
@@ -208,10 +255,14 @@ export class Carrier {
     if (shown.outline) this.store.set({ ...shown, at: { x: shown.outline[0]!.x, y: shown.outline[0]!.y }, outline: null });
     this.hold = null;
     this.walk.stop();
-    void this.now.session.act(dropped(h, shown)).finally(() => {
-      this.store.set(null);
-      this.showHeld(new Set());
-    });
+    const { session, together } = this.now;
+    void session
+      .act(dropped(h, shown))
+      .then((said) => h.group && said.changed && together.end())
+      .finally(() => {
+        this.store.set(null);
+        this.showHeld(new Set());
+      });
   }
 
   /** The book goes back where it was, and the room says so; nothing is saved. */

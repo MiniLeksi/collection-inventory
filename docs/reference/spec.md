@@ -201,6 +201,22 @@ The owner moves things in the Library, and every change is saved by itself, sync
 | M15 | The room's own question | Given the room asks before putting a book in the box, then it asks in its own box over the Library, not the browser's: the question is read out, the focus is on **Put it in**, Tab stays between **Put it in** and **Keep it here**, Esc means Keep it here, and afterwards the focus goes back where it was. axe finds nothing while it is open. The question before a delete starts on **Keep it** (U6) |
 | M16 | Dragging is quick | Given 200 books, a drag keeps about 60 frames a second, with no frame over 50 ms; given 2,000 books, at least 45 frames a second (plan section 7). Letting go shows the book in its new place within 300 ms, like a step (decision 138). Measured in the built app with the mouse moved in steps (`e2e/p6-dragging-speed.spec.ts`) |
 
+### Moving several together (request 123, decision 199)
+
+The approved design's "Select several", for the shelves of the Library and the Crypt and for the unpacking box shown one by one. Without a screen it is `room/together.ts`; the drag is the same as for one (M9 to M13).
+
+| # | Rule | Check |
+|---|---|---|
+| MT1 | Choosing them | Given the Library or the Crypt, then **Select several** (first on the bar above the room, always there) starts choosing, with the book chosen last already in; each press on a book, on a shelf or in the box, then adds it or takes it out again and opens nothing. `Ctrl` and a press does the same at once, without the button; `Shift` and a press adds all from the last one to this one, when both stand on the same shelf (or wait in the box). The chosen ones are lit, and said as pressed |
+| MT2 | What is above the room meanwhile | The bar says how many ("5 chosen:") and has **Put them on** with a list of shelves, **In the unpacking box**, **Take to the Crypt** (or Library) and **Choose none**. The room does not move when it changes. `Esc` or **Select several** again also ends choosing |
+| MT3 | Dragging them | Given several chosen, when I drag one of them, then all go along, drawn side by side with how many they are; one that is not chosen is dragged alone. Each keeps how it stands (cover out, lying, turned; one that leans stands straight) and takes along what lies on it. They land side by side in the order they stood (shelf by shelf, left to right, then those from the box), the one held where I let go; the outline shows every place |
+| MT4 | Where they land | On the nearest gap of that shelf with room for all. Let go over a lying book, they stand on it when all of them fit there, else on its shelf (also a whole series, U10) |
+| MT5 | What does not fit | It goes into the unpacking box and the room says how many ("3 of 5 are on: … 2 did not fit and are in the unpacking box."); from the box it stays there. If a kept place of a wish or a decoration would have to go, nothing moves and the room says why (B-009) |
+| MT6 | Into the box | Dragged to the box, by the button or with `Delete` (these two ask once for all of them), all go in; dragged onto a place in the open box, they stand there in their order |
+| MT7 | One Undo | Whatever moved them, one **Undo** puts all of them back. After they moved, choosing ends |
+| MT8 | Through the door | **Take to the Crypt** asks once, puts all in the box and goes there; they are still chosen, so opening the box and dragging one takes all |
+| MT9 | Quick | With 2,000 books and 30 chosen, carrying them keeps at least 45 frames a second, and letting go shows them within 300 ms |
+
 ### Carpentry on screen (package P7a, decisions 145 to 148)
 
 The owner changes the bookcases and wall shelves of the Library with the approved design's carpentry (the rules of P4b). Package P7a gives every action plain controls that work with the mouse, a finger and the keyboard; P7b draws the prototype's panels with their pictures over the same logic. Still behind **Try the new rooms**.

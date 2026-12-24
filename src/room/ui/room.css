@@ -456,6 +456,18 @@
   white-space: nowrap;
 }
 
+/* The shelves for all that are chosen (MT2), as low and wide as the buttons beside it. */
+select.arrange__shelf {
+  width: 200px;
+  height: 44px;
+  font: inherit;
+}
+
+.arrange__row > .button[aria-pressed='true'] {
+  border-color: var(--c-primary);
+  box-shadow: inset 0 0 0 1px var(--c-primary);
+}
+
 .arrange__history .button {
   padding-inline: var(--sp-3);
 }
@@ -547,6 +559,11 @@
 }
 
 /* Looked for in the Summoning (spec SU6): it glows where it stands. */
+.book--picked {
+  z-index: 1; /* its light is not covered by the book beside it */
+  box-shadow: 0 0 0 3px var(--room-focus), 0 0 18px 6px var(--room-glow);
+}
+
 .book--called {
   box-shadow: 0 0 0 3px var(--room-focus), 0 0 22px 9px var(--room-glow);
 }

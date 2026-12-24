@@ -1,14 +1,14 @@
 // A whole series out of the unpacking box at once (spec U9 and U10, decision 196): what waits in the box as stacks, one
 // for each series, and a stack put on a shelf, all its volumes side by side in order. The rules of the shelves are
-// place.ts and aim.ts; one thing alone goes exactly as it does without stacks (unpacking.ts).
+// place.ts and aim.ts, standing side by side is row.ts; one thing alone goes exactly as it does without stacks (unpacking.ts).
 import { normalize } from '../domain/search';
 import { dropRefusal, saved, type Outcome, type RoomState } from './actions';
 import { aimAt, crateOf, type Aim } from './aim';
-import type { Board } from './bookcase';
 import type { LibraryThing } from './library';
-import { outwards, Placer, STANDING } from './place';
-import { gapsOn, rootOf, settle, type Layout } from './support';
-import { sizeOf, type Box, type Spots } from './things';
+import { Placer, STANDING } from './place';
+import { aimRow, rowOnBoard, type Row, type Unit } from './row';
+import { settle, type Layout } from './support';
+import type { Box, Spots } from './things';
 import { dropFromBox, inBox, putOn, SHELF_GONE } from './unpacking';
 
 export interface Stack {
@@ -58,91 +58,23 @@ export function volumesOf({ things }: Stack): string {
   return runs.map(([a, b]) => (a === b ? `${a}` : b === a + 1 ? `${a}, ${b}` : `${a} to ${b}`)).join(', ');
 }
 
-/** Where a stack is to go: along which board, starting how far from its left end. */
-interface Along {
-  ids: readonly string[];
-  on: string;
-  x: number;
-}
-
-type Size = readonly [w: number, h: number];
-
-/** Whether these stand side by side from x under what is above the board: a coffin's sides slant, a row above may be cut back. */
-function clearAbove(B: Board, sizes: readonly Size[], x: number): boolean {
-  let left = B.x + x;
-  return sizes.every(([w, h]) => {
-    const fits = h <= B.cap!(left, left + w) + 0.01;
-    left += w;
-    return fits;
-  });
-}
-
-/** The start nearest to x from which all of these stand in one gap; null when there is none (B-047). */
-function roomForAll(gaps: ReadonlyArray<[number, number]>, { B, sizes, x }: { B: Board; sizes: readonly Size[]; x: number }): number | null {
-  const total = sizes.reduce((sum, [w]) => sum + w, 0);
-  const starts = gaps.flatMap(([a, e]) => {
-    const last = e - total;
-    if (last < a) return [];
-    const near = Math.max(a, Math.min(last, x));
-    if (!B.odd || !B.cap) return [near];
-    for (const at of outwards(near, { step: 1, most: last - a })) if (at >= a && at <= last && clearAbove(B, sizes, at)) return [at];
-    return [];
-  });
-  return starts.sort((p, q) => Math.abs(p - x) - Math.abs(q - x))[0] ?? null;
-}
-
-/** Where the first volume goes: in the nearest gap with room for all, else at the start of the nearest that has room for it. */
-function startOf(placer: Placer, spots: Spots, { ids, B, x }: { ids: readonly string[]; B: Board; x: number }): number {
-  const sizes = ids.map((id) => sizeOf(placer.L.thing(id), STANDING));
-  const all = gapsOn(placer.L, spots, B);
-  const start = roomForAll(all, { B, sizes: sizes.filter(([, h]) => h <= B.c + 0.01), x }); // one too tall for the shelf is left out
-  if (start !== null) return start;
-  const away = ([a, e]: [number, number]) => Math.max(a - x, x - e, 0);
-  const gaps = all.filter(([a, e]) => e - a >= sizes[0]![0] - 0.01);
-  return gaps.sort((p, q) => away(p) - away(q))[0]?.[0] ?? x;
-}
-
-/**
- * The volumes side by side from there, in order and only ever further right, so the series reads as it should. The
- * first that finds no room ends it (one too tall for that shelf is only left out).
- */
-function sideBySide(placer: Placer, spots: Spots, { ids, on, x }: Along): { spots: Spots; done: string[] } {
-  let N = spots;
-  let px = startOf(placer, spots, { ids, B: placer.L.board(on)!, x });
-  const done: string[] = [];
-  for (const id of ids) {
-    placer.why = '';
-    const T = placer.put(N, { id, how: STANDING, on, x: px });
-    if (!T && placer.why === 'tall') continue;
-    if (!T || (done.length && T[id]!.x < px - 0.5)) break;
-    N = T;
-    done.push(id);
-    px = N[id]!.x + sizeOf(placer.L.thing(id), STANDING)[0];
-  }
-  return { spots: N, done };
-}
+/** The volumes as they will stand on a shelf: upright. */
+const upright = (ids: readonly string[]): Unit[] => ids.map((id) => ({ id, how: STANDING, up: {} }));
 
 /** Where a carried stack would land with its first volume's top left corner at x, y (room units); `rest` is what stands there now. */
 export function aimStack(L: Layout, { ids, rest }: { ids: readonly string[]; rest: Spots }, at: { x: number; y: number; crate: Box }): Aim {
-  const aim = aimAt(L, { id: ids[0]!, how: STANDING, rest, up: {} }, at);
-  if (aim.kind !== 'land' || ids.length === 1) return aim;
-  const [on] = rootOf(L, rest, aim.on); // let go over something that carries: beside it, on its shelf
-  const x = at.x - L.board(on)!.x;
-  const placer = new Placer(L);
-  const row = sideBySide(placer, rest, { ids, on, x });
-  return row.done.length ? { kind: 'land', on, x, spots: settle(L, row.spots)[0] } : { kind: 'none', why: placer.why };
+  if (ids.length === 1) return aimAt(L, { id: ids[0]!, how: STANDING, rest, up: {} }, at);
+  const aim = aimRow(L, { units: upright(ids), held: ids[0]!, rest }, at);
+  return aim.kind === 'land' ? { kind: 'land', on: aim.on, x: at.x - L.board(aim.on)!.x, spots: settle(L, aim.spots)[0] } : aim;
 }
 
-/** The stack out of the box, onto that board; what does not fit stays in the box. */
-function placed(L: Layout, state: RoomState, { ids, on, x, name }: Along & { name: string }): Outcome {
-  const placer = new Placer(L);
-  const { spots, done } = sideBySide(placer, state.spots, { ids, on, x });
-  if (!done.length) return { state, say: dropRefusal(placer.why), changed: false };
-  const out = new Set(done);
-  const left = ids.length - done.length;
+/** The stack out of the box, where it landed; what does not fit stays in the box. */
+function placed(L: Layout, state: RoomState, { ids, on, name, row }: Which & { on: string; row: Row }): Outcome {
+  const out = new Set(row.done.map((u) => u.id));
+  const left = ids.length - out.size;
   const where = `are on: ${L.board(on)!.name}.`;
-  const say = left ? `${done.length} of ${name} ${where} ${left} did not fit and ${left === 1 ? 'is' : 'are'} still in the box.` : `All ${ids.length} of ${name} ${where}`;
-  return saved(L, { ...state, spots, box: state.box.filter((k) => !out.has(k)) }, say);
+  const say = left ? `${out.size} of ${name} ${where} ${left} did not fit and ${left === 1 ? 'is' : 'are'} still in the box.` : `All ${ids.length} of ${name} ${where}`;
+  return saved(L, { ...state, spots: row.spots, box: state.box.filter((k) => !out.has(k)) }, say);
 }
 
 interface Which {
@@ -155,10 +87,10 @@ export const dropStack = ({ ids, name, x, y }: Which & { x: number; y: number })
   ids.length === 1
     ? dropFromBox({ id: ids[0]!, x, y })
     : inBox(ids, (L, state, home) => {
-        const aim = aimStack(L, { ids, rest: state.spots }, { x, y, crate: crateOf(home.here.wall) });
+        const aim = aimRow(L, { units: upright(ids), held: ids[0]!, rest: state.spots }, { x, y, crate: crateOf(home.here.wall) });
         if (aim.kind === 'box') return { state, say: '', changed: false }; // it is there already
         if (aim.kind === 'none') return { state, say: dropRefusal(aim.why), changed: false };
-        return placed(L, state, { ids, name, on: aim.on, x: aim.x });
+        return placed(L, state, { ids, name, on: aim.on, row: aim });
       });
 
 /** A stack onto a shelf chosen from the list, after what stands there. */
@@ -167,5 +99,8 @@ export const putStackOn = ({ ids, name, board }: Which & { board: string }) =>
     ? putOn({ ids, board })
     : inBox(ids, (L, state) => {
         const b = L.board(board);
-        return b ? placed(L, state, { ids, name, on: board, x: new Placer(L).end(state.spots, b) }) : { state, say: SHELF_GONE, changed: false };
+        if (!b) return { state, say: SHELF_GONE, changed: false };
+        const placer = new Placer(L);
+        const row = rowOnBoard(placer, state.spots, { units: upright(ids), on: board, x: placer.end(state.spots, b) });
+        return row.done.length ? placed(L, state, { ids, name, on: board, row }) : { state, say: dropRefusal(placer.why), changed: false };
       });

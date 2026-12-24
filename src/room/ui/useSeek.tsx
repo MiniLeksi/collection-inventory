@@ -9,6 +9,8 @@ export interface Walk {
   room: Place;
   /** What a thing carried through the door is told on arriving. */
   arrival: string;
+  /** Those carried through the door together: still chosen there (spec MT8). */
+  chosen?: readonly string[];
   /** The name called in the Summoning; empty when nothing is looked for. */
   seek: string;
   /** The thing to go to on arriving. */
@@ -21,7 +23,7 @@ export function useWalk(items: readonly Item[]) {
   const [walk, setWalk] = useState<Walk>({ room: 'lib', arrival: '', seek: '' });
   const go = useCallback((room: Place) => setWalk((w) => ({ room, arrival: '', seek: room === 'hall' ? '' : w.seek })), []);
   const goTo = useCallback((room: Place, target: string) => setWalk((w) => ({ room, arrival: '', seek: w.seek, target })), []);
-  const through = useCallback((arrival = '') => setWalk((w) => ({ room: w.room === 'lib' ? 'crypt' : 'lib', arrival, seek: w.seek })), []);
+  const through = useCallback((arrival = '', chosen?: readonly string[]) => setWalk((w) => ({ room: w.room === 'lib' ? 'crypt' : 'lib', arrival, chosen, seek: w.seek })), []);
   const setSeek = useCallback((seek: string) => setWalk((w) => ({ ...w, seek })), []);
   const called = useMemo(() => (walk.seek && walk.room !== 'hall' ? calledIds(items, walk.seek) : NONE), [items, walk.seek, walk.room]);
   return { walk, go, goTo, through, setSeek, called };

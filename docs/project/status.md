@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-24, request 123: several things are chosen and moved together (**Select several**, or `Ctrl` or `Shift` and a press; spec MT1 to MT9).
+
 2026-12-24, requests 121 and 122: glass and stone bookcases have their own look, with candlelight and doors that open (spec W15, W16), and several books can stand on one lying book (B-048); a pile stays up whichever of its books is taken (B-049).
 
 2026-12-24, B-046 and B-047 (request 120): a bookcase made as a coffin is now drawn as one, narrow at the top and the foot, so it shows where books have room; a whole series dropped near its slanted side lands complete.

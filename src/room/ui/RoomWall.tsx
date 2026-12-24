@@ -48,6 +48,8 @@ export interface RoomProps {
   held: ReadonlySet<string>;
   /** Those called in the Summoning: they glow (spec SU6). */
   called: ReadonlySet<string>;
+  /** Those chosen to move together (spec MT1). */
+  picked: ReadonlySet<string>;
   drag: DragStore;
   /** The thing the keys and buttons act on, and so the glass cabinet to open (spec W16). */
   chosen?: string;
@@ -60,10 +62,10 @@ export interface RoomProps {
   smoke: boolean;
 }
 
-type WoodProps = Pick<RoomProps, 'library' | 'selectedId' | 'held' | 'called' | 'wood' | 'onOpen'> & { viewTop: number };
+type WoodProps = Pick<RoomProps, 'library' | 'selectedId' | 'held' | 'called' | 'picked' | 'wood' | 'onOpen'> & { viewTop: number };
 
 /** The bookcases near the window, then what Tab goes through in reading order: plates, shelves and the books. */
-function Wood({ library, viewTop, selectedId, held, called, wood, onOpen: open }: WoodProps) {
+function Wood({ library, viewTop, selectedId, held, called, picked, wood, onOpen: open }: WoodProps) {
   const stops = useMemo(() => inReadingOrder({ things: library.things, bookcases: library.wall.bookcases, shelves: library.wall.shelves }), [library]);
   const inCase = bookcaseChosen(wood);
   const shelf = wood?.kind === 'shelf' ? wood.id : undefined;
@@ -76,13 +78,13 @@ function Wood({ library, viewTop, selectedId, held, called, wood, onOpen: open }
         if (stop.kind === 'bookcase') return <Plate key={`plate:${stop.bookcase.id}`} bookcase={stop.bookcase} viewTop={viewTop} chosen={stop.bookcase.id === inCase} />;
         if (stop.kind === 'shelf') return <ShelfButton key={`shelf:${stop.shelf.id}`} shelf={stop.shelf} viewTop={viewTop} chosen={stop.shelf.id === shelf} />;
         const t = stop.thing;
-        return <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} held={held.has(t.id)} called={called.has(t.id)} onOpen={open} />;
+        return <BookButton key={t.id} thing={t} viewTop={viewTop} selected={t.id === selectedId} held={held.has(t.id)} called={called.has(t.id)} picked={picked.has(t.id)} onOpen={open} />;
       })}
     </>
   );
 }
 
-export function RoomWall({ library, selectedId, onOpen, onDoor, held, called, drag, chosen, wood, chest, hanging, smoke }: RoomProps) {
+export function RoomWall({ library, selectedId, onOpen, onDoor, held, called, picked, drag, chosen, wood, chest, hanging, smoke }: RoomProps) {
   const viewTop = topOf(library);
   const end = library.width;
   const open = useSteady(onOpen);
@@ -96,7 +98,7 @@ export function RoomWall({ library, selectedId, onOpen, onDoor, held, called, dr
       <DecoDefs />
       <Glass room={library.wall.room} bay={library.wall.built.bay} top={-viewTop} />
       <Hangings drawn={library.hangings} stuck={false} viewTop={viewTop} {...hanging} />
-      <Wood library={library} viewTop={viewTop} {...{ selectedId, held, called, wood }} onOpen={open} />
+      <Wood library={library} viewTop={viewTop} {...{ selectedId, held, called, picked, wood }} onOpen={open} />
       <Decorations decorations={library.decorations} viewTop={viewTop} chosen={hanging.moves.chosen} smoke={smoke} onChoose={hanging.moves.onChoose} />
       <GlassDoors library={library} viewTop={viewTop} chosen={[chosen, hanging.moves.chosen]} wood={wood} boxOpen={chest.open} drag={drag} />
       <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />

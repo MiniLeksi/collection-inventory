@@ -2,7 +2,7 @@
 // Move left and Move right for a mouse or a finger, as the arrows do (held down they keep going, as the prototype's
 // `press`: after 340 ms, a step every 60 ms), In the unpacking box (asks first), Undo and Redo; from package P7a also
 // Make a gap after it, and the button that opens the Carpentry panel; from P8 also Change its look (BookLook.tsx).
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 
 /** How long a Move button is held before it keeps going, and how often it steps then (the prototype's numbers). */
 export const REPEAT_AFTER_MS = 340;
@@ -51,7 +51,7 @@ export function useHeldStep(step: (held: boolean) => Promise<unknown>) {
   };
 }
 
-const WORDS = { left: 'Move left', right: 'Move right', box: 'In the unpacking box', gap: 'Make a gap after it', look: 'Change its look', carry: 'Take to the Library' };
+const WORDS = { several: 'Select several', left: 'Move left', right: 'Move right', box: 'In the unpacking box', gap: 'Make a gap after it', look: 'Change its look', carry: 'Take to the Library' };
 
 /**
  * The room the buttons take, unseen: the same buttons beside a name as wide as a name can be. The words are drawn by
@@ -77,17 +77,34 @@ interface Props {
   look?: { open: boolean; onLook: () => void };
   /** Takes it through the door to the other room, by way of the unpacking box (spec CR5). */
   carry: { to: 'Crypt' | 'Library'; onCarry: () => void };
+  /** Choosing several to move together (spec MT1 and MT2): the way to start or end it, and while it is on, what can be done with all of them. */
+  several?: { toggle: () => void; bar: ReactNode };
   /** The room these buttons are for. */
   room: 'Library' | 'Crypt';
 }
 
-export function ArrangeBar({ chosen, onStep, onBox, onGap, look, carry, room }: Props) {
+const SelectSeveral = ({ toggle, bar }: NonNullable<Props['several']>) => (
+  <button type="button" className="button button--secondary" aria-pressed={!!bar} data-several="" onClick={toggle}>
+    {WORDS.several}
+  </button>
+);
+
+const ChangeLook = ({ open, onLook }: NonNullable<Props['look']>) => (
+  <button type="button" className="button button--secondary" aria-expanded={open} data-look="" onClick={onLook}>
+    {WORDS.look}
+  </button>
+);
+
+export function ArrangeBar({ chosen, onStep, onBox, onGap, look, carry, several, room }: Props) {
   const left = useHeldStep((held) => onStep(-1, held));
   const right = useHeldStep((held) => onStep(1, held));
   return (
     <div className="arrange" role="group" aria-label={`Arrange the ${room}`}>
       <div className="arrange__row">
-        {chosen ? (
+        {several && <SelectSeveral {...several} />}
+        {several?.bar ? (
+          several.bar
+        ) : chosen ? (
           <>
             <span className="arrange__name">{chosen}:</span>
             <button type="button" className="button button--secondary arrange__move" {...left}>
@@ -105,11 +122,7 @@ export function ArrangeBar({ chosen, onStep, onBox, onGap, look, carry, room }: 
             <button type="button" className="button button--secondary" onClick={carry.onCarry}>
               {`Take to the ${carry.to}`}
             </button>
-            {look && (
-              <button type="button" className="button button--secondary" aria-expanded={look.open} data-look="" onClick={look.onLook}>
-                {WORDS.look}
-              </button>
-            )}
+            {look && <ChangeLook {...look} />}
           </>
         ) : (
           <span className="muted">{`Choose ${room === 'Crypt' ? 'a figure or a Pop' : 'a book'} to move it: press it, or Tab to it.`}</span>
@@ -136,7 +149,7 @@ interface HistoryProps {
 }
 
 /**
- * Unpack, Carpentry, Undo and Redo: always there, on the line above the chosen book's buttons, so choosing a book never moves
+ * Unpack, Carpentry, Decorate, Undo and Redo: always there, on the line above the chosen book's buttons, so choosing a book never moves
  * the room (a press that moved the room under the pointer would lose its click).
  */
 export function HistoryBar({ unpack, canUndo, canRedo, onUndo, onRedo, carpentry, onCarpentry, decorate, onDecorate }: HistoryProps) {

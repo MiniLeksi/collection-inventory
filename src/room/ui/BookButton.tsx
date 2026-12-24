@@ -84,6 +84,8 @@ interface Props {
   held: boolean;
   /** Looked for in the Summoning (spec SU6). */
   called?: boolean;
+  /** Chosen to move together with others (spec MT1). */
+  picked?: boolean;
   onOpen: (item: Item) => void;
 }
 
@@ -123,7 +125,7 @@ const sameProps = (a: Props, b: Props) => {
  * Drawn again only when what it shows changes, not each time the room is read again. Near the window its spine or cover
  * is drawn; otherwise only the button is there, for Tab and screen readers.
  */
-export const BookButton = memo(function BookButton({ thing, viewTop, selected, held, called, onOpen }: Props) {
+export const BookButton = memo(function BookButton({ thing, viewTop, selected, held, called, picked, onOpen }: Props) {
   const { box, board, owned, item } = thing;
   const drawn = useNear(box.x, box.w);
   // The name starts with what is written on the spine, so that saying it aloud finds the book (WCAG 2.5.3).
@@ -131,12 +133,13 @@ export const BookButton = memo(function BookButton({ thing, viewTop, selected, h
   return (
     <button
       type="button"
-      className={`book ${owned ? '' : 'book--wished'} ${held ? 'book--held' : ''} ${called ? 'book--called' : ''}`}
+      className={`book ${owned ? '' : 'book--wished'} ${held ? 'book--held' : ''} ${called ? 'book--called' : ''} ${picked ? 'book--picked' : ''}`}
       data-book={thing.id}
       data-called={called || undefined}
       aria-label={label}
       title={label}
       aria-current={selected ? 'true' : undefined}
+      aria-pressed={picked || undefined}
       style={{ left: box.x, top: box.y - viewTop, width: box.w, height: box.h }}
       onClick={() => onOpen(item)}
       onFocus={wholeInView}

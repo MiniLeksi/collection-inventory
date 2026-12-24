@@ -2,6 +2,7 @@
 // along the shelves in small mouse steps, with 200, 1,000 and 2,000 books in a saved room, while every drawn frame is
 // timed in the page; then how long letting go takes until the book is drawn in its new place. Numbers go to the log.
 import { expect, test, type Page } from '@playwright/test';
+import { frameClock } from './helpers/frames';
 import { openWithManyBooks } from './helpers/manyBooks';
 import { addStopwatch, inWords, judged } from './helpers/stopwatch';
 
@@ -14,26 +15,6 @@ const LONGEST_FRAME_MS = 50;
 const LANDED_MS = 300;
 
 const region = (page: Page) => page.getByRole('region', { name: 'The Library' });
-
-/** Starts timing every frame in the page; the returned function stops and gives the times between frames. */
-async function frameClock(page: Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as { frames_: number[]; framesOn: boolean };
-    w.frames_ = [];
-    w.framesOn = true;
-    const tick = (now: number) => {
-      w.frames_.push(now);
-      if (w.framesOn) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-  return () =>
-    page.evaluate(() => {
-      const w = window as unknown as { frames_: number[]; framesOn: boolean };
-      w.framesOn = false;
-      return w.frames_.slice(1).map((t, i) => t - w.frames_[i]!);
-    });
-}
 
 /** The last book of the wall (the shelves before it are full; it has room on its right), at the far end in view. */
 async function lastBook(page: Page) {

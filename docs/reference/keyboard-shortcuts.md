@@ -31,6 +31,8 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 | `Ctrl` `Z` | Undo: takes back the last change. The last 100 are kept, also after you close the app. Works anywhere on the page, except while you type in a field. It never takes back a change made on your other laptop |
 | `Ctrl` `Y` or `Ctrl` `Shift` `Z` | Redo: brings back what you took back, until you change something new |
 
+**Several together** (spec MT1 to MT8): `Ctrl` and a press on a book, on a shelf or in the box, chooses it or lets it go again; `Shift` and a press chooses all from the last one to it. While **Select several** is on, `Enter` on a book does the same without the mouse. With some chosen, `Delete` or `Backspace` puts all of them in the unpacking box, asking once (it never deletes them from the collection); `←` `→` move none; `Esc` ends choosing.
+
 **On a thing in the unpacking box** (P9, spec U3 to U6): `Tab` goes through the things; `Enter` or `Space` shows its card; `←` `→` move it one place along the box, saved; `Delete` or `Backspace` asks to delete it **from your collection**, with the focus on **Keep it** (held down it asks once). `Ctrl` `Z` brings it back.
 
 **On a whole series in the box** (spec U9 and U10): `Enter` or `Space` shows its card, where **Put them on** needs no mouse. The arrows and `Delete` do nothing there: the order and deleting are under **One by one**.

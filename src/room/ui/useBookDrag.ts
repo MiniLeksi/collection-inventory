@@ -22,7 +22,7 @@ class Driver {
   /** The click the browser sends after a drag ends opens nothing. */
   clickAfterDrop = false;
 
-  constructor(private readonly carrier: Carrier) {}
+  constructor(readonly carrier: Carrier) {}
 
   send(input: Input): void {
     const was = this.gesture.kind;
@@ -68,7 +68,7 @@ function pressing(d: Driver) {
   return { down, move, up };
 }
 
-/** Esc, a lost pointer, the click after a drop, touch scrolling and the long-press menu while carrying. */
+/** Esc, a lost pointer, the click after a drop or for choosing several (spec MT1), touch scrolling and the long-press menu while carrying. */
 function guarding(d: Driver) {
   const escape = (e: KeyboardEvent) => {
     if (e.key !== 'Escape' || !d.carrying) return;
@@ -80,7 +80,8 @@ function guarding(d: Driver) {
     if (d.gesture.kind === 'carrying' && d.gesture.pointer === e.pointerId) d.stop();
   };
   const click = (e: MouseEvent) => {
-    if (!d.clickAfterDrop) return;
+    const id = d.clickAfterDrop ? null : bookOf(e);
+    if (!d.clickAfterDrop && !(id && d.carrier.pressed(id, { add: e.ctrlKey || e.metaKey, upTo: e.shiftKey }))) return;
     d.clickAfterDrop = false;
     e.stopPropagation();
     e.preventDefault();

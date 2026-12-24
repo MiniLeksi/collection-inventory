@@ -47,7 +47,7 @@ describe('M14 the buttons for the chosen book', () => {
     show();
     const b3 = await book(3);
     const x = left(b3);
-    for (const _ of ['The Library', 'The Crypt', 'The Choir', 'The Summoning', 'Unpack', 'Carpentry', 'Decorate', 'the plate', 'Berserk 1', 'Berserk 2', 'Berserk 3']) await user.tab();
+    for (const _ of ['The Library', 'The Crypt', 'The Choir', 'The Summoning', 'Unpack', 'Carpentry', 'Decorate', 'Select several', 'the plate', 'Berserk 1', 'Berserk 2', 'Berserk 3']) await user.tab();
     expect(b3).toHaveFocus();
     expect(bar()).toHaveTextContent('Berserk 3:');
     await user.click(button('Move right'));
