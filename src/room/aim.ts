@@ -2,7 +2,7 @@
 // prototype's `begin`, `spots` and `track` in logic.js. Pure: given the room and where the carried thing's top left
 // corner is, it says where it would land (falling onto the surface under it, as `drop` puts it), that it would go into
 // the unpacking box, or why it cannot land. The numbers are the prototype's, so a drag lands where the owner approved.
-import { Placer, type How } from './place';
+import { freeOnTop, Placer, type How } from './place';
 import { onTop, postsUnder, rectOf, rootOf, settle, surfaceOf, type Layout } from './support';
 import { carries, posed, sizeOf, type Box, type Spot, type Spots } from './things';
 import { CRATE, type Wall } from './wall';
@@ -43,30 +43,40 @@ const FAR = 130;
 /** The foot must be this far into the unpacking box to go into it. */
 const INTO_BOX = 20;
 
-type Target = Box & { id: string; sx?: number };
+/** `shared`: something stands on it already, with room left beside it (B-048). */
+type Target = Box & { id: string; sx?: number; shared?: boolean };
 
 /**
  * What a carried thing could land on (the prototype's `spots`): every board it is low enough for, the tops of things
- * that carry with nothing on them yet, and, for anything but a standing book, the tops of the standing books under x.
+ * that carry and have room left (the prototype: with nothing on them yet), and, for anything but a standing book, the tops of the standing books under x.
  */
 function targets(L: Layout, c: Carried, x: number): Target[] {
   const [w, h] = sizeOf(L.thing(c.id), c.how);
   const all: Target[] = L.boards.filter((b) => h <= b.c).map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: 0 }));
-  all.push(...pileTops(L, c, h));
+  all.push(...pileTops(L, c, [w, h]));
   if (c.how.pose !== 'flat' && L.thing(c.id).shape === 'book') return all;
   return [...all, ...bookTops(L, c, { x, w, h })];
 }
 
-/** The tops of things that carry with nothing on them yet, when the carried thing fits under the shelf above. */
-function pileTops(L: Layout, c: Carried, h: number): Target[] {
+/** The tops of things that carry and have room left, when the carried thing fits under the shelf above. */
+function pileTops(L: Layout, c: Carried, [w, h]: readonly [number, number]): Target[] {
   const out: Target[] = [];
   for (const k of Object.keys(c.rest)) {
-    if (!carries(L.thing(k), c.rest[k]!) || onTop(c.rest, k).length) continue;
+    if (!carries(L.thing(k), c.rest[k]!)) continue;
+    const shared = onTop(c.rest, k).length > 0;
+    if (shared && !roomBeside(L, c, { on: k, w })) continue;
     const [root, used] = rootOf(L, c.rest, k);
     const b = L.board(root);
-    if (b && used + h <= b.c) out.push(surfaceOf(L, c.rest, k) as Target);
+    if (b && used + h <= b.c) out.push({ ...(surfaceOf(L, c.rest, k) as Target), shared });
   }
   return out;
+}
+
+/** Room for a thing `w` wide beside what stands on this one; lying flat it may stick out a little (place.ts has the last word). */
+function roomBeside(L: Layout, c: Carried, { on, w }: { on: string; w: number }): boolean {
+  const over = c.how.pose === 'flat' ? w * 0.22 : 0;
+  const wide = sizeOf(L.thing(on), c.rest[on]!)[0];
+  return freeOnTop(L, c.rest, { on, lo: -over, hi: wide + over }).some(([a, z]) => z - a >= w - 0.01);
 }
 
 /** Across the tops of the standing books under x, on every board but one at y 0 (as the prototype skips it). */
@@ -95,10 +105,9 @@ export function aimAt(L: Layout, c: Carried, { x, y, crate }: { x: number; y: nu
     .filter((b) => mid > b.x - SIDE && mid < b.x + b.w + SIDE && foot < b.y + BELOW)
     .map((b) => ({ b, k: Math.abs(b.y - foot) + (b.y < foot ? ABOVE : 0) }))
     .sort((p, q) => p.k - q.k);
-  const close = near.filter((t) => t.k < CLOSE).slice(0, TRIED);
   const placer = new Placer(L);
   placer.why = near.length ? '' : 'air';
-  for (const { b } of close.length ? close : near.slice(0, 1)) {
+  for (const { b } of tried(near)) {
     const at = x - (b.sx ?? b.x);
     const r = placer.putAll(c.rest, { ids: [c.id], how: () => c.how, on: b.id, x: at, up: c.up });
     if (!r.done.length) continue;
@@ -110,6 +119,14 @@ export function aimAt(L: Layout, c: Carried, { x, y, crate }: { x: number; y: nu
     return { kind: 'land', on: b.id, x: at, spots: settle(L, r.spots)[0] };
   }
   return { kind: 'none', why: placer.why };
+}
+
+/** Those tried, nearest first: the three closest as the prototype does, and any with something on it already besides. */
+function tried(near: ReadonlyArray<{ b: Target; k: number }>): ReadonlyArray<{ b: Target; k: number }> {
+  const empty = near.filter((t) => !t.b.shared);
+  const close = empty.filter((t) => t.k < CLOSE).slice(0, TRIED);
+  const chosen = new Set(close.length ? close : empty.slice(0, 1));
+  return near.filter((t) => chosen.has(t) || (t.b.shared && t.k < CLOSE));
 }
 
 /** The boxes the outline shows: these carried things, where they would land. */

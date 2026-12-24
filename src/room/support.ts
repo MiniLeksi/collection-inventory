@@ -84,25 +84,30 @@ export function rootOf(L: Layout, spots: Spots, on: string): [string, number] {
 /** The board under a thing, however high its pile. */
 export const boardUnder = (L: Layout, spots: Spots, id: string) => L.board(rootOf(L, spots, spots[id]!.on)[0])!;
 
-/** How far a thing and the pile on it reach, left and right of its own left side, and how high it is. */
-export function pileExtent(L: Layout, spots: Spots, { id, how }: { id: string; how: Spot }): { l: number; r: number; h: number } {
-  const [w, h0] = sizeOf(L.thing(id), how);
-  let h = h0;
-  let l = 0;
-  let r = w;
-  let o = 0;
-  if (!carries(L.thing(id), how)) return { l, r, h };
-  for (let n = 0, c = id; n < MAX_PILE; n++) {
-    const k = onTop(spots, c)[0];
-    if (!k) break;
-    const z = sizeIn(L, spots, k);
-    o += spots[k]!.x;
-    l = Math.min(l, o);
-    r = Math.max(r, o + z[0]);
-    h += z[1];
-    c = k;
+/** How far a thing and everything on it reach, left and right of its own left side, and how high it is. */
+export function pileExtent(L: Layout, spots: Spots, { id, how }: { id: string; how: Spot }): Extent {
+  const [w, h] = sizeOf(L.thing(id), how);
+  return carries(L.thing(id), how) ? withTop(L, spots, { id, own: { l: 0, r: w, h }, deep: 0 }) : { l: 0, r: w, h };
+}
+
+interface Extent {
+  l: number;
+  r: number;
+  h: number;
+}
+
+/** A thing's own extent, widened by all that stands on it: several may stand side by side on one lying book (B-048). */
+function withTop(L: Layout, spots: Spots, { id, own, deep }: { id: string; own: Extent; deep: number }): Extent {
+  const out = { ...own };
+  if (deep > MAX_PILE) return out;
+  for (const k of onTop(spots, id)) {
+    const [w, h] = sizeIn(L, spots, k);
+    const e = withTop(L, spots, { id: k, own: { l: 0, r: w, h }, deep: deep + 1 });
+    out.l = Math.min(out.l, spots[k]!.x + e.l);
+    out.r = Math.max(out.r, spots[k]!.x + e.r);
+    out.h = Math.max(out.h, own.h + e.h);
   }
-  return { l, r, h };
+  return out;
 }
 
 /** What stands on a board, as stretches from the left end, in order. */
@@ -137,21 +142,9 @@ export function isBridge(L: Layout, spots: Spots, id: string): boolean {
   return !!under && !carries(L.thing(spots[id]!.on), under);
 }
 
-/** A thing and what lies on it, up to the first thing lying across books. */
-export function towerOf(L: Layout, spots: Spots, id: string): string[] {
-  const out = [id];
-  for (let k = id; out.length < MAX_PILE; ) {
-    const next = onTop(spots, k)[0];
-    if (!next || isBridge(L, spots, next)) break;
-    out.push(next);
-    k = next;
-  }
-  return out;
-}
-
 /**
- * A thing and everything that goes with it when it is taken away: all that stands on it, and on those (B-034: two may
- * stand side by side on one flat book; `towerOf` follows the first only). Things lying across books are left out.
+ * A thing and everything that stands or lies on it, and on those: several may stand side by side on one lying book
+ * (B-034, B-048; the prototype follows the first only). Things lying across books are left out.
  */
 export function loadOf(L: Layout, spots: Spots, id: string): string[] {
   const out = [id];
@@ -197,25 +190,48 @@ export function legsOf(L: Layout, spots: Spots, id: string): Post[] {
 /** What lies across the tops of books and stands on this one. */
 export const restingOn = (L: Layout, spots: Spots, id: string) => bridges(L, spots).filter((k) => legsOf(L, spots, k).some((q) => q.k === id));
 
-/** True when a thing stays where it is: each piece of its pile balances on the one under it. */
+/** True when a thing stays where it is: each piece of its pile, with all on it, balances on the one under it. */
 export function isStable(L: Layout, spots: Spots, id: string): boolean {
   let b = id;
   while (spots[spots[b]!.on] && !isBridge(L, spots, b)) b = spots[b]!.on;
-  const t = weighed(L, spots, b);
   if (isBridge(L, spots, b) && !bridgeBalances(L, spots, b)) return false;
-  for (let i = 1; i < t.length; i++) {
-    const lo = Math.max(t[i]!.x, t[i - 1]!.x);
-    const hi = Math.min(t[i]!.x + t[i]!.w, t[i - 1]!.x + t[i - 1]!.w);
-    if (hi <= lo || !centreBetween(t.slice(i), lo, hi)) return false;
-  }
-  return true;
+  return loadOf(L, spots, b).slice(1).every((k) => balances(L, spots, k));
+}
+
+/** True when a thing on another, with all on it, has its weight over what holds it up. */
+function balances(L: Layout, spots: Spots, k: string): boolean {
+  const [r, under] = [rectOf(L, spots, k), rectOf(L, spots, spots[k]!.on)];
+  const lo = Math.max(r.x, under.x);
+  const hi = Math.min(r.x + r.w, under.x + under.w);
+  return hi > lo && steady(L, spots, { id: k, lo, hi });
 }
 
 type Weighed = Box & { m: number };
 
 /** A thing and what lies on it, with how much each weighs: a decoration less than a book. */
 const weighed = (L: Layout, spots: Spots, id: string): Weighed[] =>
-  towerOf(L, spots, id).map((k) => ({ ...rectOf(L, spots, k), m: L.thing(k).shape === 'decoration' ? 0.4 : 1 }));
+  loadOf(L, spots, id).map((k) => ({ ...rectOf(L, spots, k), m: L.thing(k).shape === 'decoration' ? 0.4 : 1 }));
+
+/**
+ * True when a thing with all on it has its weight well between lo and hi, and keeps it there when things are taken off
+ * it: a pile from the top down (B-049), and any of those side by side (B-048).
+ */
+function steady(L: Layout, spots: Spots, { id, lo, hi }: { id: string; lo: number; hi: number }): boolean {
+  const pieces = weighed(L, spots, id);
+  const sideBySide = loadOf(L, spots, id).some((k) => onTop(spots, k).length > 1);
+  if (sideBySide) return centreBetween(pieces, lo, hi) && steadyWithoutAny(pieces, lo, hi);
+  return pieces.every((_, i) => centreBetween(pieces.slice(0, i + 1), lo, hi));
+}
+
+/**
+ * With things side by side on it: steady also when any of them is taken away, so that two never only hold each other in
+ * balance (B-048). The worst that can be left are the pieces that pull to one side, without those that pull back.
+ */
+function steadyWithoutAny([own, ...rest]: readonly Weighed[], lo: number, hi: number): boolean {
+  const e = Math.min(10, (hi - lo) * 0.15);
+  const pull = (q: Weighed, side: 1 | -1) => side * q.w * q.h * q.m * (q.x + q.w / 2 - (side > 0 ? hi - e : lo + e));
+  return ([1, -1] as const).every((side) => rest.reduce((sum, q) => sum + Math.max(0, pull(q, side)), pull(own!, side)) <= 0);
+}
 
 /** True when the weighted middle of the pieces lies well between lo and hi. */
 function centreBetween(pieces: readonly Weighed[], lo: number, hi: number): boolean {
@@ -233,13 +249,13 @@ function centreBetween(pieces: readonly Weighed[], lo: number, hi: number): bool
 
 /** Something lying across books balances when it rests on enough of their tops and its middle is over them. */
 function bridgeBalances(L: Layout, spots: Spots, b: string): boolean {
-  const t = weighed(L, spots, b);
+  const r = rectOf(L, spots, b);
   const legs = legsOf(L, spots, b);
   const boardX = L.board(spots[spots[b]!.on]!.on)!.x;
   if (!legs.length || L.thing(spots[b]!.on).h < legs[0]!.h - 1.01) return false;
-  const lo = Math.max(t[0]!.x, boardX + Math.min(...legs.map((q) => q.x)));
-  const hi = Math.min(t[0]!.x + t[0]!.w, boardX + Math.max(...legs.map((q) => q.x + q.w)));
-  return hi - lo >= t[0]!.w * 0.45 && centreBetween(t, lo, hi);
+  const lo = Math.max(r.x, boardX + Math.min(...legs.map((q) => q.x)));
+  const hi = Math.min(r.x + r.w, boardX + Math.max(...legs.map((q) => q.x + q.w)));
+  return hi - lo >= r.w * 0.45 && steady(L, spots, { id: b, lo, hi });
 }
 
 /** A leaning book needs something close enough, and tall enough, on the side it leans to. */

@@ -46,11 +46,4 @@ describe('B-046 a coffin bookcase', () => {
     expect(outline[1]![0] - outline[0]![0]).toBeLessThan(0); // from the top it goes outward to the shoulder
     expect(outline.at(-1)![0] - outline[0]![0]).toBeLessThan(widest * 0.75); // narrow at the top
   });
-
-  it('the other looks are drawn as before', () => {
-    const plain = { id: 'c', x: 0, name: 'C' };
-    const paths = (look: 'wood' | 'glass' | 'stone') => woodDrawing(shapeOf({ ...plain, shape: look }), look).map((p) => p.d);
-    expect(paths('glass')).toEqual(paths('wood'));
-    expect(paths('stone')).toEqual(paths('wood'));
-  });
 });

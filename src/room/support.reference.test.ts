@@ -3,7 +3,7 @@
 // start, on bookcases with stepped rows, dividers and the coffin, and on every room the prototype's own moves lead to.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadPrototype, ours, type Prototype } from './reference/prototype';
-import { boardUnder, gapsOn, isBridge, isStable, leansOn, legsOf, rectOf, restingOn, rootOf, roomFor, settle, towerOf, type Layout } from './support';
+import { boardUnder, gapsOn, isBridge, isStable, leansOn, legsOf, rectOf, restingOn, rootOf, roomFor, settle, loadOf, type Layout } from './support';
 import type { Board } from './bookcase';
 import type { Spots } from './things';
 
@@ -75,6 +75,20 @@ function boardDifferences({ c, P, L, spots, mine }: Pair, b: Any): string[] {
 const sameRect = (a: Any, z: Any) => close(a.x, z.x) && close(a.y, z.y) && close(a.w, z.w) && close(a.h, z.h);
 const legsList = (l: Any[]) => json(l.map((q) => [q.k, q.x, q.w, q.h]));
 
+/**
+ * The prototype's answer for a pile, and for what is left of it when its top is taken off, down to the lowest: the app
+ * asks for both (B-049), as the prototype let a pile stand that fell over when its top was taken.
+ */
+function stableAtEveryHeight(c: Any, P: Any, k: string): boolean {
+  let base = k;
+  while (P[P[base].s] && !c.br(P, base)) base = P[base].s;
+  const pile: string[] = c.tower(P, base);
+  return pile.every((_, i) => {
+    const gone = new Set(pile.slice(i + 1));
+    return c.stable(Object.fromEntries(Object.entries(P).filter(([q]) => !gone.has(q))), base);
+  });
+}
+
 function thingDifferences({ c, P, L, spots, mine }: Pair, k: string): string[] {
   const [root, high] = c.root(P, P[k].s);
   const [root2, high2] = rootOf(L, spots, spots[k]!.on);
@@ -83,9 +97,9 @@ function thingDifferences({ c, P, L, spots, mine }: Pair, k: string): string[] {
     ['rect', sameRect(c.rect(P, k), rectOf(L, spots, k))],
     ['root', mine(root) === root2 && close(high, high2)],
     ['board', c.state.P !== P || mine(c.board(k).id) === boardUnder(L, spots, k).id],
-    ['tower', json(c.tower(P, k)) === json(towerOf(L, spots, k))],
+    ['tower', json(c.tower(P, k)) === json(loadOf(L, spots, k))],
     ['bridge', c.br(P, k) === isBridge(L, spots, k)],
-    ['stable', c.stable(P, k) === isStable(L, spots, k)],
+    ['stable', stableAtEveryHeight(c, P, k) === isStable(L, spots, k)],
     ['leans', !leaning || !!c.leans(P, k) === leansOn(L, spots, k)],
     ['legs', !c.br(P, k) || legsList(c.legs(P, k)) === legsList(legsOf(L, spots, k))],
     ['resting on it', json(c.over1(P, k)) === json(restingOn(L, spots, k))],

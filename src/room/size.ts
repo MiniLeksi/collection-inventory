@@ -5,7 +5,7 @@
 import { saved, type Outcome, type RoomState } from './actions';
 import { Placer } from './place';
 import { carries, looked, posed, sizeOf, SIZE_LIMITS, type Look, type Spot, type Spots, type Thing } from './things';
-import { isStable, restingOn, towerOf, withThing, type Layout } from './support';
+import { isStable, loadOf, onTop, restingOn, withThing, type Layout } from './support';
 
 /** What can be resized: a book's width (`w`) or height (`h`), or the scale of anything else (`k`, in %). */
 export type SizeKey = 'w' | 'h' | 'k';
@@ -25,8 +25,8 @@ export function sized(L: Layout, spots: Spots, { id, thing }: { id: string; thin
   if (!R) return { spots: null, why: 'load' };
   const now = sizeOf(thing, c)[0];
   const up: Record<string, Spot> = { ...placer.up };
-  const top = Object.keys(up).find((k) => up[k]!.on === id);
-  if (top) up[top] = { ...up[top]!, x: up[top]!.x + (now - was) / 2 }; // what lies on it stays in the middle
+  const top = Object.keys(up).filter((k) => up[k]!.on === id);
+  for (const k of top) up[k] = { ...up[k]!, x: up[k]!.x + (now - was) / 2 }; // what lies on it stays in the middle
   const N = placer.put(R, { id, how: posed(c), on: c.on, x: c.x + (was - now) / 2, up });
   if (!N) return { spots: null, why: placer.why };
   if (Math.abs(N[id]!.x + now / 2 - c.x - was / 2) > Math.abs(now - was) / 2 + 10) return { spots: null, why: '' }; // it would move away
@@ -44,7 +44,13 @@ function tips(L: Layout, N: Spots, id: string): boolean {
     const under = N[o.on];
     return !carries(L.thing(k), o) && !!under && sizeOf(L.thing(k), o)[0] > sizeOf(L.thing(o.on), under)[0];
   };
-  return towerOf(L, N, id).some(wider) || !isStable(L, N, id);
+  // Side by side on it, each still has to be on it with its whole foot (B-048).
+  const past = (k: string) => {
+    const o = N[k]!;
+    if (o.on !== id || carries(L.thing(k), o) || onTop(N, id).length < 2) return false;
+    return o.x < -0.5 || o.x + sizeOf(L.thing(k), o)[0] > sizeOf(L.thing(id), N[id]!)[0] + 0.5;
+  };
+  return loadOf(L, N, id).some((k) => wider(k) || past(k)) || !isStable(L, N, id);
 }
 
 /** What stopped it growing (`up`) or shrinking, in the prototype's words. */

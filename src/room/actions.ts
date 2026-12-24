@@ -2,7 +2,7 @@
 // `slip`, `nudge`, `settleIn` and `save`). Each action takes the room and gives the room after it, with the sentence
 // the prototype shows. A refused action gives the room unchanged, with the reason. Never changes anything in place.
 import { Placer, STANDING, type How } from './place';
-import { bridges, gapsOn, leansOn, onTop, pileExtent, rectOf, restingOn, rowOn, settle, surfaceOf, towerOf, type Layout } from './support';
+import { bridges, gapsOn, leansOn, loadOf, onTop, pileExtent, rectOf, restingOn, rowOn, settle, surfaceOf, type Layout } from './support';
 import type { Board } from './bookcase';
 import { posed, sizeOf, type Box, type Look, type Spots } from './things';
 
@@ -133,7 +133,7 @@ function posedOnBoard(placer: Placer, { R, b, id }: { R: Spots; b: Board; id: st
   if (!g || g[1] - g[0] < sizeOf(i, r.n)[0] - 0.01) return null;
   const N = leanedOrStraight(placer.L, { R, on: b.id, id, g }, r);
   if (typeof N === 'string') return N;
-  if ((b.odd || i.views || bridges(placer.L, N).length) && (!placer.fits(N, [id]) || !placer.firm(N, b.id))) return onBoardRefusal(placer.why, !!i.views);
+  if ((b.odd || i.views || bridges(placer.L, N).length) && (!placer.fits(N, [id]) || !placer.firm(R, N, b.id))) return onBoardRefusal(placer.why, !!i.views);
   return N;
 }
 
@@ -203,7 +203,7 @@ function slipOnBoard(placer: Placer, P: Spots, { id, x, b }: { id: string; x: nu
   const N = placer.keep(P, { ...P, [id]: { ...P[id]!, x } });
   if (!N) return { spots: null, hit: 'lid' };
   const free = !!b.bookcase && !b.odd && !bridges(L, N).length;
-  return { spots: free || placer.fits(N, towerOf(L, N, id)) ? N : null, hit: '' };
+  return { spots: free || placer.fits(N, loadOf(L, N, id)) ? N : null, hit: '' };
 }
 
 /** How far one press of Move left or Move right goes. */

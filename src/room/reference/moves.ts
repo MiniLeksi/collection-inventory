@@ -8,7 +8,7 @@ import { actedHere, carry, walk, type Home } from '../home';
 import type { How } from '../place';
 import { withLooks } from '../saving';
 import { plain, resize, type SizeKey } from '../size';
-import { towerOf, type Layout } from '../support';
+import { loadOf, type Layout } from '../support';
 import type { Thing } from '../things';
 
 /** One move: what kind, and the numbers that say what it is done to and how far. */
@@ -65,7 +65,7 @@ function dropMove(home: Home, n: readonly number[], kit: Kit): Done | null {
   if (!id) return null;
   const L = layoutFor(home.here);
   const spots = home.here.state.spots;
-  const mine = spots[id] ? towerOf(L, spots, id) : [];
+  const mine = spots[id] ? loadOf(L, spots, id) : [];
   const on = pick([...L.boards.map((b) => b.id), ...placed(home).filter((k) => !mine.includes(k))], n[1]!)!;
   const how = DROP_HOW[n[2]! % DROP_HOW.length] ?? (spots[id] ? { pose: spots[id]!.pose, ...(spots[id]!.angle ? { angle: spots[id]!.angle } : {}) } : { pose: 'stand' as const });
   const x = spots[on] ? span(n[3]!, [-40, 50]) : span(n[3]!, [-60, 2000]);

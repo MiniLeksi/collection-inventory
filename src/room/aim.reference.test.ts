@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { aimAt, crateOf, pickUp, type Aim } from './aim';
 import { apart, lockstep } from './reference/compare';
 import { loadPrototype, ours, wallFrom, type Prototype } from './reference/prototype';
+import { thingFaults } from './reference/promises';
+import { furnishedFrom } from './reference/carpentry';
 import { numbers } from './reference/steps';
+import { onTop } from './support';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the prototype is untyped JavaScript */
 type Any = any;
@@ -43,10 +46,25 @@ function myAim(p: Prototype, { id, x, y }: At): Aim | { say: string } {
   return 'say' in carried ? carried : aimAt(L, carried, { x, y, crate: crateOf(wallFrom(p.c.state)) });
 }
 
+/**
+ * True when it lands beside something on one lying book, which the prototype's drag never offers (B-048, decision 197).
+ * Then the room it gives is checked by the promises instead.
+ */
+function landsBeside(p: Prototype, { id }: At, mine: Aim | { say: string }): boolean {
+  if (!('kind' in mine) || mine.kind !== 'land') return false;
+  const { spots } = ours(p);
+  if (!spots[mine.on] || !onTop(spots, mine.on).some((k) => k !== id)) return false;
+  const room = furnishedFrom(p);
+  const was = new Set(thingFaults(room));
+  expect(thingFaults({ ...room, state: { ...room.state, spots: mine.spots } }).filter((f) => !was.has(f))).toEqual([]);
+  return true;
+}
+
 /** The answers side by side, with only the things that differ. */
 function compareAt(p: Prototype, at: At) {
   const theirs = theirAim(p, at);
   const mine = myAim(p, at);
+  if (landsBeside(p, at, mine)) return 'beside';
   const shown = (a: Aim | { say: string }, b: Aim | { say: string }) =>
     'kind' in a && a.kind === 'land' ? { kind: 'land', ...apart(a.spots, 'kind' in b && b.kind === 'land' ? b.spots : null) } : a;
   expect({ ...at, ...shown(mine, theirs) }).toEqual({ ...at, ...shown(theirs, mine) });
@@ -79,7 +97,8 @@ describe('where a dragged thing lands, as the prototype', { timeout: 300_000 }, 
   it('M9, M10: in the approved Library, at 3,000 pointer places', async () => {
     const seen = sweep(await loadPrototype('lib'), { seed: 7, count: 3000 });
     // Every kind of answer happened, so each was really compared.
-    expect(Object.keys(seen)).toEqual(expect.arrayContaining(['land', 'box', 'none air', 'none far']));
+    expect(Object.keys(seen)).toEqual(expect.arrayContaining(['land', 'box', 'none air', 'none far', 'beside']));
+    expect(seen.beside).toBeLessThan(150); // the rest was compared
   });
 
   it('M9, M10: in Libraries shaken by random actions (piles, lying and leaning books, things across books)', async () => {

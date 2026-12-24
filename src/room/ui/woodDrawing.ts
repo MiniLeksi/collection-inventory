@@ -1,7 +1,10 @@
-// The drawing of one bookcase, carried over from the prototype's `artOf`: wood here, a coffin's own shape in
-// coffinDrawing.ts. Glass and stone are still drawn as wood in their own colours (their shape is the same). Local coordinates: x from the bookcase's left edge, y the room's own y.
+// The drawing of one bookcase, carried over from the prototype's `artOf`: a wooden one here, the other kinds in a file of
+// their own (glassDrawing, stoneDrawing, coffinDrawing). Local coordinates: x from the bookcase's left edge, y the room's own y.
 import { SIDE, type Shape } from '../bookcase';
 import { coffinFeet, coffinFrame, coffinShelf } from './coffinDrawing';
+import { glassFrame, glassShelves } from './glassDrawing';
+import { n, rect } from './paths';
+import { stoneFeet, stoneFrame } from './stoneDrawing';
 
 export interface Piece {
   d: string;
@@ -14,15 +17,11 @@ export interface Piece {
 // The approved colours of each kind of bookcase, in the order of the drawing's layers.
 const COLOURS = {
   wood: ['#2c2022', '#473335', '#191213', '#0d0b0d', '#1f1a1d', '#1c1416', '#473335', '#4a3638', '#1c1416', '#3a292b', '#4a3638', '#1c1416', '#634a4c'],
-  glass: ['#17161b', '#34323a', '#8a7758', '#0e1216', '#1a2127', '#1d232a', '#34323a', '#6f8088', '#232d33', '#232127', '#3a454b', '#59666c', '#8fa0a8'],
+  glass: ['#17161b', '#34323a', '#8a7758', '#0e1216', '#1a2127', '#1d232a', '#34323a', 'rgb(196 214 220 / .62)', 'rgb(150 176 186 / .2)', '#232127', 'rgb(170 192 200 / .22)', 'rgb(196 214 220 / .3)', 'rgb(210 226 232 / .5)'],
   stone: ['#37323a', '#4b464e', '#25212a', '#100e12', '#2a262d', '#1b181d', '#49444c', '#57515a', '#17141a', '#423d45', '#4b464e', '#1f1b22', '#6a636c'],
   coffin: ['#1e1517', '#3f2b2c', '#140d0e', '#2c0f13', '#5f2027', '#17080a', '#39282a', '#4a3638', '#120709', '#2a1c1d', '#4a3638', '#1c1416', '#634a4c'],
 } as const;
 export type BookcaseLook = keyof typeof COLOURS;
-
-export const n = (v: number) => +v.toFixed(1);
-/** A rectangle from its left and right edges, and its top and bottom. */
-export const rect = ([a, b]: readonly [number, number], [y, z]: readonly [number, number]) => `M${n(a)} ${n(y)}H${n(b)}V${n(z)}H${n(a)}Z`;
 
 /** The gothic arches behind the top row. */
 function arches(shape: Shape, W: number): string {
@@ -54,16 +53,29 @@ function frame(shape: Shape): string[] {
   ];
 }
 
-/** The boards of the rows, their edges, and the plinth. */
-function boards(shape: Shape): string[] {
-  const { W, rows } = shape;
-  const ends = rows.map((r) => (shape.coffin ? coffinShelf(shape, r.y) : ([r.left ? SIDE + r.left : 50, r.right ? W - SIDE - r.right : W - 50] as const)));
+/** The boards of a wooden kind: their fronts, and the shadow under each but the lowest. */
+function woodShelves({ rows }: Shape, ends: ReadonlyArray<readonly [number, number]>): [string, string] {
   const last = rows.length - 1;
   return [
     rows.map((r, j) => rect(ends[j]!, [r.y, r.y + r.thickness - (j === last ? 0 : 2)])).join(''),
     rows.slice(0, -1).map((r, j) => rect(ends[j]!, [r.y + r.thickness - 2, r.y + r.thickness + 4])).join(''),
-    shape.coffin ? coffinFeet(shape) : `M16 812H${W - 16}V826H16Z`,
   ];
+}
+
+const plinth = ({ W }: Shape) => `M16 812H${W - 16}V826H16Z`;
+
+/** What each kind draws its own way: its frame (seven layers), its shelves (two) and its foot. */
+const KINDS = {
+  wood: { frame, shelves: woodShelves, foot: plinth },
+  glass: { frame: glassFrame, shelves: glassShelves, foot: plinth },
+  stone: { frame: stoneFrame, shelves: woodShelves, foot: stoneFeet },
+  coffin: { frame: coffinFrame, shelves: woodShelves, foot: coffinFeet },
+} as const;
+
+/** From where to where each row's shelf is drawn. */
+function endsOf(shape: Shape): Array<readonly [number, number]> {
+  const { W, rows } = shape;
+  return rows.map((r) => (shape.coffin ? coffinShelf(shape, r.y) : [r.left ? SIDE + r.left : 50, r.right ? W - SIDE - r.right : W - 50]));
 }
 
 function dividers(shape: Shape): string[] {
@@ -78,13 +90,15 @@ function dividers(shape: Shape): string[] {
   ];
 }
 
-/** The pieces of a bookcase, back to front. */
+/** The pieces of a bookcase, back to front. A kind this version does not know is drawn as wood. */
 export function woodDrawing(shape: Shape, look: BookcaseLook = 'wood'): Piece[] {
-  const colours = COLOURS[look] ?? COLOURS.wood;
-  return [...(shape.coffin ? coffinFrame(shape) : frame(shape)), ...boards(shape), ...dividers(shape)].flatMap((d, i): Piece[] => {
+  const known = look in KINDS ? look : 'wood';
+  const colours = COLOURS[known];
+  const kind = KINDS[known];
+  return [...kind.frame(shape), ...kind.shelves(shape, endsOf(shape)), kind.foot(shape), ...dividers(shape)].flatMap((d, i): Piece[] => {
     if (!d) return [];
     const colour = colours[i]!;
-    // Two layers are lines, not areas: the carving on the crown and the arches (a coffin's joints and lining).
+    // Two layers are lines, not areas: the carving on the crown and the lines on the back.
     if (i === 2) return [{ d, fill: 'none', stroke: colour, strokeWidth: 4 }];
     if (i === 4) return [{ d, fill: 'none', stroke: colour, strokeWidth: 3, strokeLinecap: 'round' }];
     return [{ d, fill: colour }];

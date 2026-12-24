@@ -4,6 +4,7 @@ import { expect } from 'vitest';
 import type { RoomState } from '../actions';
 import { Placer, STANDING } from '../place';
 import { posed, type Spots } from '../things';
+import { isBridge, onTop, type Layout } from '../support';
 import { ours, type Prototype } from './prototype';
 import { DROP_POSES, everyAction, json1, numbers, posedP, randomStep, type Drop, type Step } from './steps';
 
@@ -52,8 +53,25 @@ export function compareDropAt(proto: Prototype, drop: Drop) {
   const theirs = c.put(t.theirs, id, t.theirsHow, on, x, t.theirsUp, reach);
   const mine = t.placer.put(t.mine!, { id, how: t.how, on: ours(proto).ids.get(on) ?? on, x, up: t.placer.up, reach });
   const other = theirs && ours(proto, theirs).spots;
+  if (newlyShared(t.placer.L, t.mine!, [mine, other])) return;
   const what = { id, on, x, reach, how: t.how };
   expect({ ...what, ...apart(mine, other), why: t.placer.why }).toEqual({ ...what, ...apart(other, mine), why: c.why });
+}
+
+/** Each thing with two or more side by side on it, with who they are. */
+const shared = (L: Layout, spots: Spots) =>
+  Object.keys(spots).flatMap((k) => {
+    const on = onTop(spots, k).filter((q) => !isBridge(L, spots, q));
+    return on.length > 1 ? [`${k}: ${on.toSorted().join(' ')}`] : [];
+  });
+
+/**
+ * True when either side has put things side by side on one that did not hold them so before. There the app does more
+ * than the prototype, at the owner's wish (B-048, decision 197): sideBySide.test.ts and the promises check it instead.
+ */
+export function newlyShared(L: Layout, before: Spots, after: ReadonlyArray<Spots | null>): boolean {
+  const was = new Set(shared(L, before));
+  return after.some((spots) => spots && shared(L, spots).some((k) => !was.has(k)));
 }
 
 /** The things where `a` differs from `b`, and the order of all of them: enough to see a difference at a glance. */
@@ -64,12 +82,17 @@ export function apart(a: Spots | null, b: Spots | null) {
 }
 
 /** Does one step on both sides and compares the rooms, the box and the sentence. Returns our room after it. */
-export function compareStep(proto: Prototype, state: RoomState, { step, t }: { step: Step; t: number }): { state: RoomState; said: boolean } {
+export function compareStep(proto: Prototype, state: RoomState, { step, t }: { step: Step; t: number }): { state: RoomState; said: boolean; beside?: boolean } {
   const c = proto.c;
   const { L } = ours(proto);
   const before = c.state.say;
+  const was = c.state;
   step.theirs();
   const got = step.mine(L, state);
+  if (newlyShared(L, state.spots, [got.state.spots, ours(proto).spots])) {
+    c.state = was; // not taken, on either side
+    return { state, said: false, beside: true };
+  }
   const theirs = { spots: Object.entries(ours(proto).spots), box: c.state.box, looks: c.state.look, say: c.state.say };
   const mine = { spots: Object.entries(got.state.spots), box: got.state.box, looks: got.state.looks, say: got.say || before };
   // Compared as text first, as that is fast; the slower deep comparison shows the difference.
@@ -92,7 +115,7 @@ export function lockstep(proto: Prototype, { steps, seed }: { steps: number; see
   const R = numbers(seed);
   const c = proto.c;
   let state: RoomState = { spots: ours(proto).spots, box: [...c.state.box], looks: { ...c.state.look } };
-  let said = 0;
+  let [said, beside] = [0, 0];
   let again: Step | null = null;
   for (let t = 0; t < steps; t++) {
     const v = c.view();
@@ -104,8 +127,10 @@ export function lockstep(proto: Prototype, { steps, seed }: { steps: number; see
     const r = compareStep(proto, state, { step, t });
     state = r.state;
     if (r.said) said++;
+    if (r.beside) beside++;
     compareMeasures(proto);
   }
+  expect(beside).toBeLessThan(steps * 0.05); // nearly every step was really compared
   return said;
 }
 

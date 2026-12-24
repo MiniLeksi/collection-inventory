@@ -83,6 +83,53 @@
   height: 848px;
 }
 
+/* A glass cabinet (spec W16): candlelight from the top of every row, behind the things, and two doors before them. */
+.room__light {
+  position: absolute;
+  box-sizing: border-box;
+  border-top: 2px solid rgb(var(--room-candle) / 0.85);
+  background: linear-gradient(rgb(var(--room-candle) / 0.34), rgb(var(--room-candle) / 0.12) 45%, rgb(var(--room-candle) / 0.05));
+}
+
+.doors,
+.doors__pane {
+  position: absolute;
+  pointer-events: none;
+}
+
+.doors__pane {
+  --lean: 116deg;
+  --knob: 94%;
+  --open: -104deg;
+
+  box-sizing: border-box;
+  border: 1px solid var(--room-pane-edge);
+  background:
+    linear-gradient(var(--lean), rgb(var(--room-pane) / 0.13) 0 7%, transparent 7.5% 26%, rgb(var(--room-pane) / 0.07) 26.5% 37%, transparent 37.5%),
+    radial-gradient(circle at var(--knob) 52%, var(--room-knob) 0 4px, transparent 5px);
+  transform-origin: 0 50%;
+  transform: perspective(1500px) rotateY(0deg);
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.doors__pane + .doors__pane {
+  --lean: 112deg;
+  --knob: 6%;
+  --open: 104deg;
+
+  transform-origin: 100% 50%;
+}
+
+.doors--open .doors__pane {
+  transform: perspective(1500px) rotateY(var(--open));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doors__pane {
+    transition: none;
+  }
+}
+
 .room__plate {
   width: 200px;
   height: 34px;

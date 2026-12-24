@@ -1,10 +1,9 @@
 // The shape of a coffin bookcase, carried over from the prototype's `DRAW.coffin` (furniture.js): narrow at the top and
 // the foot, widest at the shoulders, as the rules of its shelves are (coffinHalf). Local coordinates as in woodDrawing.ts.
 import { BOOKCASE_FLOOR, coffinHalf, coffinShoulder, type Shape } from '../bookcase';
-import { n, rect } from './woodDrawing';
+import { n, polygon, rect } from './paths';
 
 type Point = readonly [number, number];
-const polygon = (points: readonly Point[]) => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}Z`;
 
 /** Three heights of the coffin, each with its half width: the top, the shoulders and the foot. */
 type Half = ReadonlyArray<readonly [y: number, half: number]>;

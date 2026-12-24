@@ -3,7 +3,7 @@
 // try was refused (`why`), which thing lying across books stopped it (`lid`), and what was carried along when one
 // thing was taken with its pile (`up`). Spots are never changed in place: every success is a new Spots.
 import type { Board } from './bookcase';
-import { bridges, gapsOn, isBridge, isStable, loadOf, leansOn, onTop, pileExtent, postsUnder, rectOf, rootOf, rowOn, surfaceOf, towerOf, type Layout } from './support';
+import { bridges, gapsOn, isBridge, isStable, loadOf, leansOn, onTop, pileExtent, postsUnder, rectOf, rootOf, rowOn, surfaceOf, type Layout } from './support';
 import { carries, overlaps, posed, sizeOf, type Box, type Spot, type Spots } from './things';
 
 /** How a thing should stand when it is placed. */
@@ -81,9 +81,14 @@ export class Placer {
     return withWall ? [...things, ...this.L.obstacles] : things;
   }
 
-  /** True when every thing lying across books on this board balances. */
-  firm(spots: Spots, board: string): boolean {
-    return bridges(this.L, spots).every((k) => spots[spots[k]!.on]!.on !== board || isStable(this.L, spots, k));
+  /** True when every thing lying across books on this board balances, but for those that did not before either. */
+  firm(before: Spots, after: Spots, board: string): boolean {
+    return bridges(this.L, after).every((k) => after[after[k]!.on]!.on !== board || this.stays(before, after, k));
+  }
+
+  /** It balances, or it was saved out of balance before the rule was this strict (B-049): then it is let be. */
+  private stays(before: Spots, after: Spots, k: string): boolean {
+    return isStable(this.L, after, k) || (!!before[k] && isBridge(this.L, before, k) && !isStable(this.L, before, k));
   }
 
   /**
@@ -96,14 +101,14 @@ export class Placer {
       if (!M[k]) continue;
       const o = before[k]!;
       const m = before[o.on]!;
-      if (M[o.on] === m && isStable(this.L, M, k)) continue;
+      if (M[o.on] === m && this.stays(before, M, k)) continue;
       const X = m.x + o.x;
       const q = postsUnder(this.L, M, { on: m.on, x: X, w: sizeOf(this.L.thing(k), o)[0] })[0];
       this.lid = k;
       if (!q) return null;
       const y = rectOf(this.L, before, k).y;
       M = { ...M, [k]: { ...o, on: q.k, x: X - M[q.k]!.x } };
-      if (!isStable(this.L, M, k) || (Math.abs(rectOf(this.L, M, k).y - y) > 0.01 && !this.fits(M, towerOf(this.L, M, k)))) return null;
+      if (!isStable(this.L, M, k) || (Math.abs(rectOf(this.L, M, k).y - y) > 0.01 && !this.fits(M, loadOf(this.L, M, k)))) return null;
     }
     return M;
   }
@@ -189,7 +194,7 @@ export class Placer {
     if (t.B.bookcase && rs.some((r) => !this.inside(t.B, r))) return false;
     const hit = t.solids.find((o) => rs.some((r) => overlaps(r, o)));
     if (hit) this.why = hit.name;
-    return !hit && this.firm(N, t.B.id);
+    return !hit && this.firm(t.spots, N, t.B.id);
   }
 
   /** The first of these spots that may stand. Each is made only when tried: a copy of a big room costs (decision 143). */
@@ -221,8 +226,17 @@ export class Placer {
     const range = this.rangeOn(t, b);
     if (!range) return this.refused('wide');
     const { lo, hi, X } = range;
-    const tries = [...outwards(X, { step: 4, most: Math.min(t.reach, hi - lo + 4) })].filter((q) => q >= lo - 0.01 && q <= hi + 0.01);
+    const beside = this.besideOthers(t, range).sort((p, q) => Math.abs(p - X) - Math.abs(q - X));
+    const tries = [...beside, ...outwards(X, { step: 4, most: Math.min(t.reach, hi - lo + 4) })].filter((q) => q >= lo - 0.01 && q <= hi + 0.01);
     return this.first(t, lazily(tries, (q) => this.at(t, q)));
+  }
+
+  /** With others there already: the nearest place to X in each free stretch, touching the neighbour when close to it (B-048). */
+  private besideOthers(t: Try, { lo, hi, X }: { lo: number; hi: number; X: number }): number[] {
+    const w = sizeOf(this.L.thing(t.id), t.how)[0];
+    return freeOnTop(this.L, t.spots, { on: t.on, lo, hi: hi + w })
+      .filter(([a, z]) => z - a >= w - 0.01)
+      .map(([a, z]) => snapped(Math.max(a, Math.min(z - w, X)), [a, z - w]));
   }
 
   /** Where on top of a thing it may go, and where to start: on a Pop's box it settles in the middle when close. */
@@ -301,6 +315,20 @@ export class Placer {
     }
     return best;
   }
+}
+
+/** The free stretches between lo and hi on top of a thing that has something on it; none when nothing is. */
+export function freeOnTop(L: Layout, spots: Spots, { on, lo, hi }: { on: string; lo: number; hi: number }): Array<[number, number]> {
+  const taken = onTop(spots, on).map((k) => ({ x: spots[k]!.x, ...pileExtent(L, spots, { id: k, how: spots[k]! }) }));
+  if (!taken.length) return [];
+  const free: Array<[number, number]> = [];
+  let end = lo;
+  for (const q of taken.sort((a, b) => a.x + a.l - b.x - b.l)) {
+    if (q.x + q.l > end) free.push([end, q.x + q.l]);
+    end = Math.max(end, q.x + q.r);
+  }
+  if (hi > end) free.push([end, hi]);
+  return free;
 }
 
 /** Within `most` of x, nearest first: x, x - step, x + step, x - 2 steps... */

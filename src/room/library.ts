@@ -58,6 +58,8 @@ export interface LibraryDecoration extends SavedDecoration {
   box: Box;
   flipped: boolean;
   board: string;
+  /** The bookcase it stands in, when it is in one. */
+  bookcase?: string;
 }
 
 export interface Library {
@@ -256,7 +258,7 @@ function standing({ decorations, room }: Opened): LibraryDecoration[] {
     if (!saved) return [];
     const box = rectOf(room.layout, room.spots, id);
     const { board, key } = readingKey(room, id, box);
-    return [{ drawn: { ...saved, id, name: room.layout.thing(id).name, box, flipped: !!spot.flipped, board: board.name }, key }];
+    return [{ drawn: { ...saved, id, name: room.layout.thing(id).name, box, flipped: !!spot.flipped, board: board.name, ...(board.bookcase ? { bookcase: board.bookcase } : {}) }, key }];
   });
   return found.sort((a, b) => byKey(a.key, b.key)).map((f) => f.drawn);
 }

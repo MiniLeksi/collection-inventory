@@ -2,6 +2,7 @@
 // Only bookcases near the window are drawn (spec L12); each knows itself when it comes near (useNear, B-033).
 import { memo } from 'react';
 import { shapeOf, type Bookcase } from '../bookcase';
+import { lightsOf } from './glassDrawing';
 import { useNear } from './useNear';
 import { woodDrawing } from './woodDrawing';
 
@@ -16,6 +17,7 @@ export const BookcaseArt = memo(function BookcaseArt({ bookcase, viewTop }: { bo
           <path key={i} {...piece} />
         ))}
       </svg>
+      {bookcase.shape === 'glass' && lightsOf(shape).map((light) => <div key={light.top} className="room__light" style={light} />)}
     </div>
   );
 });

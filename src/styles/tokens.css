@@ -36,6 +36,10 @@
   --room-wished: #cfc8ba;
   --room-wished-text: #2a2620;
   --room-focus: #f0d9a0;
+  --room-candle: 226 180 110;
+  --room-pane: 214 228 236;
+  --room-pane-edge: rgb(190 210 220 / 0.34);
+  --room-knob: #b3986a;
   --room-glow: rgb(240 217 160 / 0.45);
   --room-font: 'Grenze', Georgia, serif;
   /* The Carpentry panel, as the approved prototype draws it (package P7b). Text pairs: room/ui/roomColours.test.ts. */

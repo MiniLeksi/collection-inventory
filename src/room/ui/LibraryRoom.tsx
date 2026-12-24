@@ -260,7 +260,7 @@ function RoomScreen({ room, arrival, target, called, onDoor, rooms, items: read,
       {open?.failed && <Failed text={open.say} />}
       <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carry={() => void (thing && keys.carry(thing.id).then((went) => went && onDoor(CARRIED)))} room={room} carpentry={carpentry} look={look} />
       <div className="library__body">
-        <RoomWall library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => onDoor()} held={drag.held} called={called} drag={drag.store} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} hanging={{ moves: decor.onWall, scale: decor.scale }} smoke={decor.haunting.on.smoke} />
+        <RoomWall library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => onDoor()} held={drag.held} called={called} drag={drag.store} chosen={thing?.id} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} hanging={{ moves: decor.onWall, scale: decor.scale }} smoke={decor.haunting.on.smoke} />
         <Beside box={box} decor={decor} library={library} drag={drag}>
           <SidePanel root={ref} library={library} look={look} carpentry={carpentry} say={say} said={open?.say ?? ''} />
         </Beside>

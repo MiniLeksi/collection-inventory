@@ -43,11 +43,9 @@ const thingOf = (s: Seen, k: string): Thing => s.room.thing(k);
 const across = (s: Seen, k: string) => !!s.spots[s.spots[k]!.on] && !holdsUp(thingOf(s, s.spots[k]!.on), s.spots[s.spots[k]!.on]!);
 const onTopOf = (s: Seen, k: string) => (s.kids.get(k) ?? []).filter((q) => !across(s, q));
 
-/** A thing and the pile on it, up to the first thing lying across books. */
-function towerOf(s: Seen, k: string): string[] {
-  const t = [k];
-  for (let q = onTopOf(s, k)[0]; q && t.length < DEEPEST; q = onTopOf(s, q)[0]) t.push(q);
-  return t;
+/** A thing and everything on it, also what stands side by side (B-048), up to what lies across books. */
+function pileOf(s: Seen, k: string, depth = 0): string[] {
+  return depth > DEEPEST ? [k] : [k, ...onTopOf(s, k).flatMap((q) => pileOf(s, q, depth + 1))];
 }
 
 /** True when the weighed middle of these pieces is well inside lo to hi (a decoration weighs less than a book). */
@@ -64,14 +62,14 @@ function centred(s: Seen, pieces: readonly string[], [lo, hi]: readonly [number,
 }
 
 /** What a thing lying across books stands on: the straight books under it as tall as the tallest, give or take 4. */
-function legsOf(s: Seen, k: string): { lo: number; hi: number; on: boolean } | null {
+function legsOf(s: Seen, k: string, least: number): { lo: number; hi: number; on: boolean } | null {
   const u = s.spots[k]!.on;
   const r = rectOf(s, k)!;
   const posts = Object.keys(s.spots).filter((q) => {
     const p = s.spots[q]!;
     if (p.on !== s.spots[u]!.on || p.pose !== 'stand' || p.angle || thingOf(s, q).shape !== 'book') return false;
     const b = rectOf(s, q)!;
-    return Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x) > 2;
+    return Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x) > least;
   });
   if (!posts.length) return null;
   const tall = Math.max(...posts.map((q) => thingOf(s, q).h));
@@ -79,20 +77,28 @@ function legsOf(s: Seen, k: string): { lo: number; hi: number; on: boolean } | n
   return { lo: Math.min(...legs.map((b) => b.x)), hi: Math.max(...legs.map((b) => b.x + b.w)), on: thingOf(s, u).h >= tall - 1.01 };
 }
 
+/** Why a thing lying across books would fall off them, or ''. A book counts when more than `least` of it is under. */
+function offItsLegs(s: Seen, base: string, least: number): string {
+  const r = rectOf(s, base)!;
+  const legs = legsOf(s, base, least);
+  if (!legs || !legs.on) return `${base} lies across books but not on the tallest`;
+  const span: [number, number] = [Math.max(r.x, legs.lo), Math.min(r.x + r.w, legs.hi)];
+  return span[1] - span[0] < r.w * 0.45 || !centred(s, pileOf(s, base), span) ? `${base} would fall off the books it lies across` : '';
+}
+
 /** Why a pile from this thing up would fall, or ''. */
 function tipping(s: Seen, base: string): string {
-  const t = towerOf(s, base);
-  const r0 = rectOf(s, base)!;
+  const t = pileOf(s, base);
   if (across(s, base)) {
-    const legs = legsOf(s, base);
-    if (!legs || !legs.on) return `${base} lies across books but not on the tallest`;
-    const span: [number, number] = [Math.max(r0.x, legs.lo), Math.min(r0.x + r0.w, legs.hi)];
-    if (span[1] - span[0] < r0.w * 0.45 || !centred(s, t, span)) return `${base} would fall off the books it lies across`;
+    // Exactly 2 under it, give or take rounding, may be read either way.
+    const [strict, loose] = [offItsLegs(s, base, 2 + 1e-6), offItsLegs(s, base, 2 - 1e-6)];
+    if (strict && loose) return strict;
   }
-  for (let i = 1; i < t.length; i++) {
-    const [a, b] = [rectOf(s, t[i - 1]!)!, rectOf(s, t[i]!)!];
+  for (const k of t.slice(1)) {
+    const under = s.spots[k]!.on;
+    const [a, b] = [rectOf(s, under)!, rectOf(s, k)!];
     const span: [number, number] = [Math.max(a.x, b.x), Math.min(a.x + a.w, b.x + b.w)];
-    if (span[1] <= span[0] || !centred(s, t.slice(i), span)) return `${t[i]} would tip off ${t[i - 1]}`;
+    if (span[1] <= span[0] || !centred(s, pileOf(s, k), span)) return `${k} would tip off ${under}`;
   }
   return '';
 }
@@ -106,7 +112,7 @@ function standUnder(s: Seen, k: string): Stand | undefined {
 
 /** On a board: the thing and the pile on it within the board's ends. */
 function onBoard(s: Seen, k: string, stand: Stand): void {
-  const l = towerOf(s, k).map((q) => rectOf(s, q)!);
+  const l = pileOf(s, k).map((q) => rectOf(s, q)!);
   if (Math.min(...l.map((r) => r.x)) < stand.x - 0.5 || Math.max(...l.map((r) => r.x + r.w)) > stand.x + stand.w + 0.5) s.out.push(`${k} is past the end of ${stand.id}`);
 }
 
@@ -147,7 +153,7 @@ function leaning(s: Seen, k: string): void {
   if (!spot.angle || spot.pose === 'flat') return;
   const stand = s.stands.get(spot.on);
   const own = rectOf(s, k)!;
-  const pile = outline(towerOf(s, k).map((t) => rectOf(s, t)!)); // a pile leans as one: its widest piece meets the neighbour
+  const pile = outline(pileOf(s, k).map((t) => rectOf(s, t)!)); // a pile leans as one: its widest piece meets the neighbour
   const r = { ...own, x: pile.x, w: pile.w };
   const right = spot.angle > 0;
   const gap = (o: Rect) => (right ? o.x - (r.x + r.w) : r.x - (o.x + o.w));
@@ -157,7 +163,7 @@ function leaning(s: Seen, k: string): void {
   // A neighbour's pile is tall enough as a whole, and held against by any piece of it: its top may reach over the leaning
   // one (nothing overlaps up there) while the piece beside it is what it leans on (B-032).
   const piles = neighbours.map((q) => {
-    const pieces = towerOf(s, q).map((t) => rectOf(s, t)!);
+    const pieces = pileOf(s, q).map((t) => rectOf(s, t)!);
     return { tall: tall(outline(pieces)), pieces };
   });
   const wood = stand?.bookcase ? woodOf(stand.bookcase).filter((_o, i) => i !== 0 && i !== 3 + rowsOf(stand.bookcase!).rows.findIndex((q) => `${stand.bookcase!.id}:${q.id}` === spot.on)) : [];

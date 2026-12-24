@@ -22,10 +22,10 @@ const places = (page: Page) => books(page).evaluateAll((all) => all.map((b) => `
 /** The sample collection with the Library saved, three Jujutsu Kaisen volumes left out of it: they wait in the box. */
 const WAITING = ['jjk8', 'jjk9', 'jjk10'];
 
-async function open(page: Page, change = (p: RoomPart): RoomPart => p) {
+async function open(page: Page, change = (p: RoomPart): RoomPart => p, arrange = (all: RoomPart[]) => all) {
   const all = sampleCollection();
   await seedCollection(page, all);
-  const parts = savedRoom(all.filter((i) => !WAITING.includes(i.id))).map(change);
+  const parts = arrange(savedRoom(all.filter((i) => !WAITING.includes(i.id))).map(change));
   await page.evaluate(async (parts) => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const r = indexedDB.open('collection-inventory');
@@ -384,6 +384,52 @@ test('B-046, B-047: a series held over either end of a coffin’s narrow top she
     await page.keyboard.press('Escape');
     await page.mouse.up();
   }
+});
+
+/** Only one book on the first bookcase's top shelf, lying flat on a shelf high enough to stand others on it; the rest of that shelf's books in the box. */
+const lyingAlone = (parts: RoomPart[]): RoomPart[] => {
+  const first = parts.find((p) => p.kind === 'bookcase')!.id;
+  const on = (p: RoomPart) => (p.kind === 'place' ? (p.at as { on: string }).on : '');
+  const top = on(parts.find((p) => on(p).startsWith(`${first}:`))!);
+  const [keep, ...rest] = parts.filter((p) => on(p) === top);
+  const rows = [190, 152, 152].map((height, i) => ({ id: `s${i + 1}`, height, thickness: 14 })); // room for a book standing on one lying
+  return parts
+    .filter((p) => !rest.includes(p))
+    .map((p) => (p === keep ? { ...p, at: { ...(p.at as object), x: 60, pose: 'flat' } as RoomPart['at'] } : p.id === first ? { ...p, rows } : p));
+};
+
+test('B-048: a second and a third book stand beside the first on one lying book, as the outline shows', async ({ page, isMobile }, info) => {
+  test.skip(isMobile, 'The phone has its own pages; arranging is for the laptop');
+  await open(page, undefined, lyingAlone);
+  const lying = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.room [data-book]')].find((b) => b.offsetWidth > b.offsetHeight)!.dataset.book!);
+  await openBox(page);
+  const boxes: Array<{ x: number; y: number; width: number; height: number }> = [];
+  const three = (await order(page)).slice(0, 3);
+  const place = async () => (await page.locator(`.room [data-book="${lying}"]`).boundingBox())!;
+  for (const id of three) {
+    await page.locator(`[data-box="${id}"]`).hover(); // waits until it stands still: the box's books slide along after one is taken
+    await dragTo(page, `[data-box="${id}"]`, { x: 480, y: 420 });
+    let under = await place();
+    // Aimed again until the wall stands still: it walks while a thing is carried near the room's edge (M13).
+    await expect(async () => {
+      const was = under.x;
+      await page.mouse.move(under.x + 8 + boxes.length * 14, under.y - 40, { steps: 3 });
+      await page.waitForTimeout(150);
+      under = await place();
+      expect(under.x).toBe(was);
+    }).toPass();
+    await expect(page.locator('.drag__outline')).toHaveCount(1);
+    await page.screenshot({ path: info.outputPath(`beside-${boxes.length + 1}.png`) });
+    await page.mouse.up();
+    await expect(page.locator(`.room [data-book="${id}"]`)).toBeVisible();
+    boxes.push((await page.locator(`.room [data-book="${id}"]`).boundingBox())!);
+    expect(Math.abs(boxes.at(-1)!.y + boxes.at(-1)!.height - under.y)).toBeLessThan(1.5); // its foot on the lying book
+  }
+  const [a, b, d] = boxes.toSorted((p, q) => p.x - q.x) as [(typeof boxes)[0], (typeof boxes)[0], (typeof boxes)[0]];
+  for (const gap of [b.x - a.x - a.width, d.x - b.x - b.width]) expect(Math.abs(gap)).toBeLessThan(1); // touching, not over each other
+  await page.reload();
+  await openLibrary(page);
+  for (const id of three) await expect(page.locator(`.room [data-book="${id}"]`)).toBeVisible(); // still there after closing the app
 });
 
 test.describe('by touch, on a laptop with a touch screen', () => {

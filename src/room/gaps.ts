@@ -3,7 +3,7 @@
 import type { Board } from './bookcase';
 import { placed, refused, layoutFor, type Built, type Furnished } from './carpentry';
 import { Placer } from './place';
-import { bridges, isStable, rowOn, surfaceOf, towerOf, type Layout } from './support';
+import { bridges, isStable, loadOf, rowOn, surfaceOf, type Layout } from './support';
 import type { Spot, Spots } from './things';
 
 /** How far a gap opens: a finger's width, to take a book out. */
@@ -15,7 +15,7 @@ const lined = (L: Layout, spots: Spots, b: Board) => rowOn(L, spots, b).map((q) 
 /** True when something lying across tops would fall, or something no longer fits its bookcase. */
 function shaken(L: Layout, N: Spots, { b, row, also }: { b: Board; row: ReadonlyArray<{ k: string }>; also?: boolean }): boolean {
   const placer = new Placer(L);
-  const fits = (k: string) => placer.fits(N, towerOf(L, N, k));
+  const fits = (k: string) => placer.fits(N, loadOf(L, N, k));
   return bridges(L, N).some((k) => !isStable(L, N, k) || (also && !fits(k))) || (!!b.odd && row.some((q) => !fits(q.k)));
 }
 

@@ -12,6 +12,7 @@ import { BookcaseArt } from './BookcaseArt';
 import { DecoDefs, Decorations } from './Decorations';
 import { DragLayer } from './DragLayer';
 import type { DragStore } from './dragShow';
+import { GlassDoors } from './GlassDoors';
 import { HangDefs } from './HangArt';
 import { Hangings, type HangingMoves } from './Hangings';
 import { Bats, Dust, Glass } from './Haunt';
@@ -48,6 +49,8 @@ export interface RoomProps {
   /** Those called in the Summoning: they glow (spec SU6). */
   called: ReadonlySet<string>;
   drag: DragStore;
+  /** The thing the keys and buttons act on, and so the glass cabinet to open (spec W16). */
+  chosen?: string;
   /** The wood chosen for the Carpentry panel: its plate or shelf is shown as chosen. */
   wood: WoodRef | null;
   /** The unpacking box: whether it is open, and what pressing the chest does. */
@@ -79,7 +82,7 @@ function Wood({ library, viewTop, selectedId, held, called, wood, onOpen: open }
   );
 }
 
-export function RoomWall({ library, selectedId, onOpen, onDoor, held, called, drag, wood, chest, hanging, smoke }: RoomProps) {
+export function RoomWall({ library, selectedId, onOpen, onDoor, held, called, drag, chosen, wood, chest, hanging, smoke }: RoomProps) {
   const viewTop = topOf(library);
   const end = library.width;
   const open = useSteady(onOpen);
@@ -95,6 +98,7 @@ export function RoomWall({ library, selectedId, onOpen, onDoor, held, called, dr
       <Hangings drawn={library.hangings} stuck={false} viewTop={viewTop} {...hanging} />
       <Wood library={library} viewTop={viewTop} {...{ selectedId, held, called, wood }} onOpen={open} />
       <Decorations decorations={library.decorations} viewTop={viewTop} chosen={hanging.moves.chosen} smoke={smoke} onChoose={hanging.moves.onChoose} />
+      <GlassDoors library={library} viewTop={viewTop} chosen={[chosen, hanging.moves.chosen]} wood={wood} boxOpen={chest.open} drag={drag} />
       <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />
       <Hangings drawn={library.hangings} stuck viewTop={viewTop} {...hanging} />
       <Door to={library.wall.room === 'lib' ? 'Crypt' : 'Library'} end={end} viewTop={viewTop} onOpen={door} />

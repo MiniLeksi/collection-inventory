@@ -27,7 +27,12 @@ describe('placing at every edge', { timeout: 300_000 }, () => {
     const p = await loadPrototype('lib');
     const c = p.c;
     const shelves = ['c0s2', 'w1'];
-    const start = without(p, shelves);
+    const all = without(p, shelves);
+    // What lay on the two books where they stood stays behind with nothing under it, so it goes too: the app lets be what
+    // was out of balance already (B-049), where the prototype refuses.
+    const hung = Object.keys(all).filter((k) => ['ber14', 'n19'].includes(all[k].s));
+    expect(hung.length).toBeGreaterThan(0);
+    const start = Object.fromEntries(Object.entries(all).filter(([k]) => !hung.includes(k)));
     const x0 = 200; // where ber14 stands, the book n19 (48 wide) leans towards
     const cases = shelves.flatMap((s) => Array.from({ length: 47 }, (_, j) => j * 3).flatMap((gap) => ([-1, 1] as const).map((side) => ({ s, gap, side }))));
     let n = 0;
