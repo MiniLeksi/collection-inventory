@@ -41,7 +41,7 @@ test.afterAll(() => {
 
 test('a newly published version takes over the open window by itself', async ({ page }) => {
   await page.goto(base);
-  await expect(page.getByText('Your shelf is empty.').or(page.getByText(/^Type a title, author/))).toBeVisible(); // the laptop's or the phone's first screen
+  await expect(page.getByText('Your shelf is empty.').or(page.getByText('Nothing is on this phone yet.'))).toBeVisible(); // the laptop's or the phone's first screen
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 15_000 });
   await page.evaluate(() => ((window as unknown as { oldScreen: boolean }).oldScreen = true));
 
@@ -53,6 +53,6 @@ test('a newly published version takes over the open window by itself', async ({ 
 
   // The screen was reloaded onto the new version, and nothing is left waiting for windows to close.
   expect(await page.evaluate(() => (window as unknown as { oldScreen?: boolean }).oldScreen)).toBeUndefined();
-  await expect(page.getByText('Your shelf is empty.').or(page.getByText(/^Type a title, author/))).toBeVisible(); // the laptop's or the phone's first screen
+  await expect(page.getByText('Your shelf is empty.').or(page.getByText('Nothing is on this phone yet.'))).toBeVisible(); // the laptop's or the phone's first screen
   expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.waiting)).toBeNull();
 });
