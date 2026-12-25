@@ -403,30 +403,30 @@ test('B-048: a second and a third book stand beside the first on one lying book,
   await open(page, undefined, lyingAlone);
   const lying = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.room [data-book]')].find((b) => b.offsetWidth > b.offsetHeight)!.dataset.book!);
   await openBox(page);
-  const boxes: Array<{ x: number; y: number; width: number; height: number }> = [];
   const three = (await order(page)).slice(0, 3);
   const place = async () => (await page.locator(`.room [data-book="${lying}"]`).boundingBox())!;
-  for (const id of three) {
+  for (const [i, id] of three.entries()) {
     await page.locator(`[data-box="${id}"]`).hover(); // waits until it stands still: the box's books slide along after one is taken
     await dragTo(page, `[data-box="${id}"]`, { x: 480, y: 420 });
     let under = await place();
     // Aimed again until the wall stands still: it walks while a thing is carried near the room's edge (M13).
     await expect(async () => {
       const was = under.x;
-      await page.mouse.move(under.x + 8 + boxes.length * 14, under.y - 40, { steps: 3 });
+      await page.mouse.move(under.x + 8 + i * 14, under.y - 40, { steps: 3 });
       await page.waitForTimeout(150);
       under = await place();
       expect(under.x).toBe(was);
     }).toPass();
     await expect(page.locator('.drag__outline')).toHaveCount(1);
-    await page.screenshot({ path: info.outputPath(`beside-${boxes.length + 1}.png`) });
+    await page.screenshot({ path: info.outputPath(`beside-${i + 1}.png`) });
     await page.mouse.up();
     await expect(page.locator(`.room [data-book="${id}"]`)).toBeVisible();
-    boxes.push((await page.locator(`.room [data-book="${id}"]`).boundingBox())!);
-    expect(Math.abs(boxes.at(-1)!.y + boxes.at(-1)!.height - under.y)).toBeLessThan(1.5); // its foot on the lying book
   }
-  const [a, b, d] = boxes.toSorted((p, q) => p.x - q.x) as [(typeof boxes)[0], (typeof boxes)[0], (typeof boxes)[0]];
-  for (const gap of [b.x - a.x - a.width, d.x - b.x - b.width]) expect(Math.abs(gap)).toBeLessThan(1); // touching, not over each other
+  // All at the same moment: the wall may have walked a little between one drop and the next (M13).
+  const [under, ...boxes] = await page.evaluate((ids) => ids.map((id) => document.querySelector(`.room [data-book="${id}"]`)!.getBoundingClientRect().toJSON() as DOMRect), [lying, ...three]);
+  for (const b of boxes) expect(Math.abs(b.bottom - under!.top)).toBeLessThan(1.5); // its foot on the lying book
+  const [a, b, d] = boxes.toSorted((p, q) => p.x - q.x);
+  for (const gap of [b!.left - a!.right, d!.left - b!.right]) expect(Math.abs(gap)).toBeLessThan(1); // touching, not over each other
   await page.reload();
   await openLibrary(page);
   for (const id of three) await expect(page.locator(`.room [data-book="${id}"]`)).toBeVisible(); // still there after closing the app
