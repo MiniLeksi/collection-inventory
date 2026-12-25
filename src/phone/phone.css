@@ -132,6 +132,9 @@
   padding: 20px 16px;
   color: var(--ph-soft);
 }
+.ph-hint > p {
+  margin: 0 0 10px;
+}
 
 .ph-group {
   position: sticky;

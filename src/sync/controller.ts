@@ -188,9 +188,10 @@ export class SyncController {
     try {
       const remote = (this.deps.makeRemote ?? ((t) => new DropboxRemote(t, this.fetcher)))(this.tokenSource);
       const changes = await syncOnce(this.deps.db, remote);
+      if (changes.pulled > 0) this.deps.onReceived?.(); // now, not after the photos: they can take minutes (B-051)
       const wanted = { chosenTemplate: this.deps.chosenTemplate?.(), roomPictures: this.deps.showsRooms?.() };
       const photos = await syncPhotos(this.deps.db, remote, wanted);
-      if (changes.pulled > 0 || photos.downloaded > 0) this.deps.onReceived?.();
+      if (photos.downloaded > 0) this.deps.onReceived?.();
       if ((this.status.kind as SyncStatus['kind']) !== 'off') this.set({ kind: 'idle', lastSyncedAt: new Date(this.now()).toISOString() });
     } catch (e) {
       if ((this.status.kind as SyncStatus['kind']) === 'off') {

@@ -197,6 +197,7 @@ These name the owner's stored data. Renaming any of them makes the app lose or f
 | `shelf-looks`, `shelf-phone-look`, `shelf-phone-pages`, `shelf-dropbox-pending`, and every other `shelf-…` key | saved settings in the browser |
 | `roomUndo` (in the `meta` table) | this device's undo steps of the rooms (P6, decision 135); renaming it forgets them |
 | `roomMark` (in the `meta` table) | changes at every write of the rooms' table (decision 162); renaming it would let a window keep showing old rooms |
+| `passOn` (in the `meta` table) | the imported changes still to be sent (B-050); without it a device looks through everything it holds once more |
 | `entity: "template"` and the `templates` table | how own templates are marked in the change log and stored (ADR 0008, database version 4) |
 | `shelf-backup` | the backup format inside the ZIP (old backups must keep importing) |
 | `shelf-backup-YYYY-MM-DD.zip` | backup file names; the weekly clean-up keeps the newest by name |

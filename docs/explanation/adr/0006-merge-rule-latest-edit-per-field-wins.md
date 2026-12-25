@@ -29,3 +29,4 @@ Each device writes only its own append-only change files (`changes/<device>/<n>.
 - Online layout: `changes/<deviceId>/<firstSeq>-<lastSeq>.json`. A device writes only to its own folder, so two devices never write the same file. The numbers in the file name let a device skip files it has already read without opening them.
 - Delete is a `_deleted` field like any other. A newer `_deleted: false` brings the item back, which is how the 10-second Undo (F1) will work. An edit on another device does not undo a delete.
 - Not built yet: the periodic snapshot that compacts old change files. It is not needed below about 1000 items.
+- Since 2026-12-25 (B-050, decision 200) a change file can also hold changes made elsewhere that came in from a backup file: they travel at the end of the importing device's own file and keep their own names and numbers (`src/sync/passOn.ts`).

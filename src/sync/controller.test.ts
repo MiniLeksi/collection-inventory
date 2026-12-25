@@ -113,6 +113,51 @@ describe('SyncController (F16)', () => {
   });
 });
 
+describe('B-051: things show as soon as they are here, not only once every photo is', () => {
+  /** The laptop has one thing with a photo in the pretend Dropbox; the phone has nothing yet. */
+  async function oneWithPhoto() {
+    await connected(laptop);
+    await connected(phone);
+    const cover = await savePhoto(laptop, { type: 'image/jpeg', data: new Uint8Array([5, 5]).buffer });
+    await addItem(laptop, { ...createManga({ name: 'Berserk', author: 'Kentaro Miura', volume: '1' }, new Date(), 'b1'), photos: [cover] });
+    await make(laptop).c.start();
+    return cover;
+  }
+
+  it('tells the screen before the first photo is fetched, and again when photos came', async () => {
+    const cover = await oneWithPhoto();
+    const told: number[] = [];
+    const p = make(phone, remote, vi.fn(() => void phone.photos.count().then((n) => told.push(n))));
+    const read = remote.readBytes.bind(remote);
+    remote.readBytes = async (path) => {
+      expect(p.onReceived).toHaveBeenCalledTimes(1);
+      return read(path);
+    };
+    await p.c.start();
+    expect(p.c.getStatus()).toMatchObject({ kind: 'idle' });
+    expect(p.onReceived).toHaveBeenCalledTimes(2);
+    expect(await phone.photos.get(cover)).toBeDefined();
+  });
+
+  it('tells the screen even when the photos then fail', async () => {
+    await oneWithPhoto();
+    remote.readBytes = async () => Promise.reject(new RemoteError('No internet connection.', 0, true));
+    const p = make(phone);
+    await p.c.start();
+    expect(p.c.getStatus()).toMatchObject({ kind: 'offline' });
+    expect(p.onReceived).toHaveBeenCalled();
+  });
+
+  it('says nothing to the screen when nothing came', async () => {
+    await oneWithPhoto();
+    const p = make(phone);
+    await p.c.start();
+    p.onReceived.mockClear();
+    await p.c.syncNow();
+    expect(p.onReceived).not.toHaveBeenCalled();
+  });
+});
+
 describe('SyncController and template pictures (T5)', () => {
   it('fetches the background picture of the template this device has chosen, and only that one', async () => {
     await connected(laptop);

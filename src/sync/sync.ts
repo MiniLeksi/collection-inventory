@@ -5,19 +5,21 @@
 //  - file names carry the change numbers, so a device knows which files it has already read without opening them.
 // Safe to stop at any point: if sending fails, nothing is marked as sent and the next round sends it again;
 // receiving the same change twice does no harm (changes have unique ids and merging ignores repeats).
+// What came from a backup file is sent too, in this device's own folder (passOn.ts, B-050).
 import Dexie, { type Transaction } from 'dexie';
 import { getDevice, markRoomParts, type CollectionDb, type MetaRow, type SyncState } from '../data/db';
 import { isRoomKind, type RoomKind } from '../room/parts';
 import { isChange, isItemChange, TEMPLATE_ENTITY, type Change } from './change';
 import { parseStamp, receive } from './clock';
 import { materialize, materializeRoomPart, materializeTemplate } from './merge';
+import { passedOn, toPassOn, type ChangeFile } from './passOn';
 import type { RemoteStore } from './remote';
 
 const ROOT = 'changes/';
 const pad = (n: number) => String(n).padStart(10, '0');
 
 export interface SyncResult {
-  /** Own changes sent. */
+  /** Changes sent: own ones, and those that came from a backup file. */
   pushed: number;
   /** Changes received from other devices. */
   pulled: number;
@@ -34,28 +36,52 @@ async function readState(db: CollectionDb): Promise<SyncState> {
   return (row?.value as SyncState | undefined) ?? { pushedSeq: 0, pulled: {} };
 }
 
-async function push(db: CollectionDb, remote: RemoteStore): Promise<number> {
-  const device = await db.transaction('r', db.meta, (tx) => getDevice(tx));
-  const state = await readState(db);
-  const unsent = await db.changes
-    .where('[deviceId+seq]')
-    .between([device.deviceId, state.pushedSeq + 1], [device.deviceId, Dexie.maxKey])
-    .toArray();
-  const first = unsent[0];
-  const last = unsent[unsent.length - 1];
-  if (!first || !last) return 0;
+interface Parcel extends ChangeFile {
+  changes: Change[];
+}
 
-  await remote.write(`${ROOT}${device.deviceId}/${pad(first.seq)}-${pad(last.seq)}.json`, JSON.stringify(unsent));
+/**
+ * The next change file of this device: its own unsent changes and the imported ones, together. The imported ones take
+ * one number of this device's own at the end. They must not go in a file of their own: another device reads a file only
+ * if its last number is higher than what it has read, so own changes sent after it with lower numbers would be missed.
+ */
+async function nextParcel(db: CollectionDb, imported: Change[]): Promise<Parcel | null> {
+  return db.transaction('rw', db.changes, db.meta, async (tx) => {
+    const device = await getDevice(tx);
+    const { deviceId } = device;
+    const first = (await readState(db)).pushedSeq + 1;
+    const own = await db.changes.where('[deviceId+seq]').between([deviceId, first], [deviceId, Dexie.maxKey]).toArray();
+    const changes = [...own, ...imported];
+    if (changes.length === 0) return null;
+    if (imported.length === 0) return { deviceId, first: own[0]!.seq, last: own[own.length - 1]!.seq, changes };
+    const last = device.seq + 1;
+    await db.meta.put({ key: 'device', value: { ...device, seq: last } } satisfies MetaRow);
+    return { deviceId, first: own[0]?.seq ?? last, last, changes };
+  });
+}
+
+async function push(db: CollectionDb, remote: RemoteStore): Promise<number> {
+  const imported = await toPassOn(db, async () => (await changeFiles(remote)).map((f) => f.info));
+  const parcel = await nextParcel(db, imported);
+  if (!parcel) return 0;
+
+  await remote.write(`${ROOT}${parcel.deviceId}/${pad(parcel.first)}-${pad(parcel.last)}.json`, JSON.stringify(parcel.changes));
   // Only after the upload succeeded: re-read, so a pull that ran meanwhile isn't overwritten.
   await db.transaction('rw', db.meta, async () => {
     const latest = await readState(db);
-    await db.meta.put({ key: 'sync', value: { ...latest, pushedSeq: last.seq } } satisfies MetaRow);
+    await db.meta.put({ key: 'sync', value: { ...latest, pushedSeq: parcel.last } } satisfies MetaRow);
   });
-  return unsent.length;
+  await passedOn(db, imported.map((c) => c.id));
+  return parcel.changes.length;
+}
+
+/** Every change file online, with what its name says. */
+async function changeFiles(remote: RemoteStore): Promise<{ path: string; info: ChangeFile }[]> {
+  return (await remote.list(ROOT)).map((path) => ({ path, info: parsePath(path) })).filter((f): f is { path: string; info: ChangeFile } => f.info !== null);
 }
 
 /** Parses "changes/<device>/<first>-<last>.json"; null for anything else in the folder. */
-function parsePath(path: string): { deviceId: string; first: number; last: number } | null {
+function parsePath(path: string): ChangeFile | null {
   const match = /^changes\/([^/]+)\/(\d{10})-(\d{10})\.json$/.exec(path);
   if (!match) return null;
   return { deviceId: match[1]!, first: Number(match[2]), last: Number(match[3]) };
@@ -65,9 +91,7 @@ async function pull(db: CollectionDb, remote: RemoteStore): Promise<number> {
   const device = await db.transaction('r', db.meta, (tx) => getDevice(tx));
   const state = await readState(db);
 
-  const todo = (await remote.list(ROOT))
-    .map((path) => ({ path, info: parsePath(path) }))
-    .filter((f): f is { path: string; info: NonNullable<ReturnType<typeof parsePath>> } => f.info !== null)
+  const todo = (await changeFiles(remote))
     .filter((f) => f.info.deviceId !== device.deviceId && f.info.last > (state.pulled[f.info.deviceId] ?? 0))
     .sort((a, b) => a.info.first - b.info.first);
 

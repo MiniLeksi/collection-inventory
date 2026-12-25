@@ -43,6 +43,8 @@ export const SearchHead = forwardRef<HTMLInputElement, HeadProps>(function Searc
 
 interface BodyProps {
   result: SearchResult;
+  /** What to say before anything is typed (phoneStart.ts). */
+  start: readonly string[];
   pictures: boolean;
   onOpen: (id: string) => void;
   onSwitchOn: (cats: Category[]) => void;
@@ -51,8 +53,14 @@ interface BodyProps {
 const nameOf = (c: Category) => CATEGORIES.find(([k]) => k === c)![1];
 
 /** The answer, the volumes, and every match. */
-export function SearchBody({ result, pictures, onOpen, onSwitchOn }: BodyProps) {
-  if (!result.asked) return <p className="ph-hint">Type a title, author, artist, character or anime. Typos are fine.</p>;
+export function SearchBody({ result, start, pictures, onOpen, onSwitchOn }: BodyProps) {
+  if (!result.asked) {
+    return (
+      <div className="ph-hint">
+        {start.map((words) => <p key={words}>{words}</p>)}
+      </div>
+    );
+  }
   return (
     <>
       <div className={`ph-big ph-big--${result.verdict || 'maybe'}`} role="status">

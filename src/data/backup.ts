@@ -9,6 +9,7 @@ import type { Item } from '../domain/item';
 import type { Template } from '../domain/template';
 import { picturesOf, type RoomPart } from '../room/parts';
 import { isChange, type Change } from '../sync/change';
+import { newHere, passOnLater } from '../sync/passOn';
 import { mergeChanges } from '../sync/sync';
 import type { CollectionDb } from './db';
 import { hashBytes } from './photos';
@@ -163,6 +164,10 @@ export async function importBackup(db: CollectionDb, backup: Backup): Promise<Im
     if (!(await db.photos.get(photo.hash))) await db.photos.put({ hash: photo.hash, type: photo.type, data });
     photos += 1;
   }
-  await db.transaction('rw', db.items, db.templates, db.roomParts, db.changes, db.meta, (tx) => mergeChanges(db, tx, backup.changes));
+  await db.transaction('rw', db.items, db.templates, db.roomParts, db.changes, db.meta, async (tx) => {
+    const fresh = await newHere(tx, backup.changes);
+    await mergeChanges(db, tx, backup.changes);
+    await passOnLater(tx, fresh); // so the other devices get them too (B-050)
+  });
   return { items: backup.items.length, photos };
 }

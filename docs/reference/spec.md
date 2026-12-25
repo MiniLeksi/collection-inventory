@@ -46,8 +46,8 @@ Each feature has one check, written as *Given / when / then*.
 | F13 | Wishlist | Given a wishlist item with max price 12, when I search for it, then it shows **"On wishlist · max 12 €"**; when I press **Mark as bought**, then it becomes Owned, keeping its photos and names |
 | F14 | Duplicate warning | Given I own "Jujutsu Kaisen" vol. 7, when I add "Jujutsu Kaizen" vol. 7 with the same edition, then I see "You may already own this" with the match, and I can still save |
 | F15 | Missing volumes | Given I own vols 1–6 and 8, when I open the series page, then it shows "Missing: 7" |
-| F16 | Offline + sync | Given the phone is offline, when I add an item, then it is saved and searchable at once; when the phone is back online, then the laptop shows it within 1 minute of opening. Edits to different fields on both devices both survive (ADR 0006) |
-| F17 | Backup + export | Given any collection, when I press Export, then I get one file with all data and photos that the app can import again. ASSUMPTION: the laptop also writes an automatic weekly backup file to a chosen folder. The file is a ZIP: `data.json` (readable) plus the photos as normal pictures (decision 44). Import merges like sync, never wipes (decision 45) |
+| F16 | Offline + sync | Given the phone is offline, when I add an item, then it is saved and searchable at once; when the phone is back online, then the laptop shows it within 1 minute of opening. Edits to different fields on both devices both survive (ADR 0006). Things show as soon as they are here, before their photos; each picture appears by itself when it comes (B-051) |
+| F17 | Backup + export | Given any collection, when I press Export, then I get one file with all data and photos that the app can import again. ASSUMPTION: the laptop also writes an automatic weekly backup file to a chosen folder. The file is a ZIP: `data.json` (readable) plus the photos as normal pictures (decision 44). Import merges like sync, never wipes (decision 45). What was imported reaches the other devices with the next sync, also when it was imported before the devices were connected (B-050) |
 
 The app always shows empty, loading, error, offline and syncing states. It is fully usable by keyboard, and touch targets are at least 44 px.
 
@@ -57,7 +57,7 @@ The iPhone is for looking, mainly in a shop. It shows what is on the laptop, thr
 
 | # | Page | Check |
 |---|---|---|
-| P1 | Search (opens first) | Given the phone opens, then the search field is ready. When I type "jujutsu", then I see "You have 10 of 12", the volumes with the missing ones marked, and the figures and Pops of it, while I type |
+| P1 | Search (opens first) | Given the phone opens, then the search field is ready, and the page says how many things are on this phone, or why there are none (decision 200). When I type "jujutsu", then I see "You have 10 of 12", the volumes with the missing ones marked, and the figures and Pops of it, while I type |
 | P2 | Books | Given the Books page, then I see books and manga with picture, name, author and volume, and Have or Missing. Show: Missing lists only what I lack. Group by Series keeps the volumes in order |
 | P3 | CDs | Given the CDs page, then I see every CD with its cover, album and artist. Group by Artist puts one artist's CDs together |
 | P4 | Figures | Given the Figures page, then I see figures and Funko Pops with picture, character, anime, line or Pop number. Group by Anime puts a series' figures and Pops together |

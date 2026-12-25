@@ -128,3 +128,4 @@ Every question or wish the owner raises is logged here so nothing gets lost. Sta
 | 121 | 2026-12-24 | From the owner, asked whether glass and stone bookcases should be drawn in their own style too: "Yes, draw them" | done | Spec W15 and W16, decision 198 |
 | 122 | 2026-12-24 | From the owner, with a picture of a second book over a lying one: "cant place more than one ot top which is not good" | done | Bugs B-048 and B-049, spec R2 and R3, decision 197 |
 | 123 | 2026-12-24 | From the owner: "also make it so i can select more books to move them together not one by one" | done | Spec MT1 to MT9, decision 199 |
+| 124 | 2026-12-25 | From the owner: "Dropbox is connected and synced but i dont see anything on my phone" | done | Bugs B-050 and B-051, spec F16, F17 and P1, decision 200 |

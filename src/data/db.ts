@@ -54,9 +54,10 @@ export interface MetaRow {
   /**
    * `roomUndo`: this device's undo steps of the rooms (package P6, decision 76); checked when read, never synced.
    * `roomMark`: a new random text at every write of the `roomParts` table (decision 162); never synced.
+   * `passOn`: the ids of imported changes that still have to be sent (sync/passOn.ts, B-050); never synced.
    */
-  key: 'device' | 'sync' | 'backup' | 'background' | 'dropbox' | 'roomUndo' | 'roomMark';
-  value: DeviceState | SyncState | BackupState | BackgroundState | import('../sync/dropboxAuth').DropboxToken | import('../room/undoSteps').Steps | string;
+  key: 'device' | 'sync' | 'backup' | 'background' | 'dropbox' | 'roomUndo' | 'roomMark' | 'passOn';
+  value: DeviceState | SyncState | BackupState | BackgroundState | import('../sync/dropboxAuth').DropboxToken | import('../room/undoSteps').Steps | string | string[];
 }
 
 export class CollectionDb extends Dexie {

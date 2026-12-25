@@ -534,6 +534,7 @@ export default function App({ db = getDefaultDb(), confirm = (m) => window.confi
                   tryRooms={tryRooms}
                   onTryRooms={changeTryRooms}
                   onChanged={async () => {
+                    sync.requestSoon(); // an import has to reach the other devices too (B-050)
                     await refresh();
                     await loadBackup();
                   }}

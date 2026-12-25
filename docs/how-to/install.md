@@ -68,7 +68,7 @@ Do this once on each device. You don't need Dropbox's own app; Nevermore talks t
 - **Laptop (Brave or Edge):** open Nevermore → **Settings** → **Connect Dropbox**. Dropbox's page opens: sign in, press **Allow**, and you come straight back to Nevermore, which says "Dropbox is connected".
 - **iPhone (the Nevermore icon on your Home Screen):** **Settings** → **Connect Dropbox**. Dropbox's page opens on top: sign in and press **Allow**. Dropbox shows a code: copy it, press **Done** (top left) to go back to Nevermore, paste the code into **Code from Dropbox**, and press **Connect**.
 
-After that, the line under "Nevermore" (laptop) and the top of Settings show how sync is going. Add something on the phone, open Nevermore on the laptop: it appears within a minute. Your data is in your Dropbox under **Apps › Nevermore** (or the name you gave the app).
+After that, the line under "Nevermore" (laptop) and the top of Settings show how sync is going. The phone's first page says how many things are on it; press **Books**, **CDs** or **Figures** at the bottom to look through them. If it says nothing is there yet, it also says why. Add something on the laptop, open Nevermore on the phone: it appears within a minute. Your data is in your Dropbox under **Apps › Nevermore** (or the name you gave the app).
 
 **Please report back:** did the iPhone sign-in work, did an item and its photo arrive on the other device, and did Dropbox say anything about too many devices?
 
