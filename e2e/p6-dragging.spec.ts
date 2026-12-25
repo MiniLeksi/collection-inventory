@@ -143,7 +143,8 @@ test.describe('dragging with the mouse', () => {
     await page.mouse.up();
     await expect(status(page)).toHaveText('It is in the unpacking box.');
     await expect(books(page)).toHaveCount(23);
-    await expect(page.getByText('23 books on the shelves · 1 waiting in the unpacking box', { exact: false })).toBeVisible();
+    await expect(page.getByText('23 books on the shelves', { exact: false })).toBeVisible();
+    await expect(page.locator('[data-unpack]')).toHaveText('Unpack 1');
   });
 
   test('M9: after a drag, Tab and the names still follow the shelves, and the moved book keeps the focus', async ({ page }) => {

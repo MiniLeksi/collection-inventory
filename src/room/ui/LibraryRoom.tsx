@@ -6,7 +6,7 @@
 // and how one book looks in its own panel (package P8, BookLook.tsx). What waits in the unpacking box is shown in its
 // panel (package P9, BoxPanel.tsx and useBox.ts).
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
 import { gapAfter } from '../carpenter';
 import { libraryOf, type Library, type LibraryThing } from '../library';
@@ -15,7 +15,7 @@ import type { RoomSession, RoomView } from '../session';
 import { type RoomName } from '../wall';
 import { DecorPanel } from './DecorPanel';
 import { useDecor } from './useDecor';
-import { ArrangeBar, HistoryBar } from './ArrangeBar';
+import { ArrangeBar, CALLED, PanelButtons, UndoRedo } from './ArrangeBar';
 import { BoxPanel } from './BoxPanel';
 import { writtenOn } from './BookButton';
 import { SidePanel, useBookLook } from './BookLook';
@@ -29,7 +29,7 @@ import { useQuestion } from './RoomQuestion';
 import { useBookDrag } from './useBookDrag';
 import { useBox, type BoxDeps } from './useBox';
 import { useRoomKeys } from './useRoomKeys';
-import { TogetherBar } from './TogetherBar';
+import { choosingWords, TogetherList } from './TogetherBar';
 import { useTogether } from './useTogether';
 import { useRoomSession } from './useRoomSession';
 import { RoomWall, summary, topOf } from './RoomWall';
@@ -118,9 +118,10 @@ function Arrange({ session, thing, intoTheBox, carry, room, together, library, o
     <ArrangeBar
       room={room === 'lib' ? 'Library' : 'Crypt'}
       carry={{ to, onCarry: carry }}
-      look={look.button}
-      several={{ toggle: () => together.toggle(thing?.id), bar: together.on && <TogetherBar together={together} boards={boardsOfWall(library.wall)} to={to} onCarry={onCarry} /> }}
+      onLook={look.onLook}
+      several={{ toggle: () => together.toggle(thing?.id), on: together.on, count: together.ids.size, list: <TogetherList together={together} boards={boardsOfWall(library.wall)} to={to} onCarry={onCarry} /> }}
       chosen={thing && writtenOn(thing)}
+      what={thing ? CALLED[thing.item.type] : room === 'lib' ? 'book' : 'figure'}
       onStep={(d, held) => (thing ? session.act(stepAlong({ id: thing.id, d, held })) : Promise.resolve())}
       onBox={() => thing && intoTheBox(thing.id)}
       onGap={() => thing && void carpentry.run(() => gapAfter({ id: thing.id }))}
@@ -128,24 +129,31 @@ function Arrange({ session, thing, intoTheBox, carry, room, together, library, o
   );
 }
 
-/** The line above the room: how many books, what the last change said, and Unpack, Carpentry, Undo and Redo (spec M5, W1, U2). */
-function TopLine({ session, open, carpentry, unpack, decor, rooms, children }: Pick<ArrangeProps, 'session' | 'open' | 'carpentry'> & { unpack: ComponentProps<typeof HistoryBar>['unpack']; decor: { open: boolean; toggle: () => void }; rooms: ReactNode; children: ReactNode }) {
+type TopProps = ArrangingProps & { open: ArrangeProps['open']; box: ReturnType<typeof useBox>; decor: ReturnType<typeof useDecor>; rooms: ReactNode; text: string };
+
+/** The line above the room: how many books, or what to do while choosing several; what was said last; and the buttons (spec AB1). */
+function TopLine({ open, box, decor, rooms, text, ...arranging }: TopProps) {
+  const { session, carpentry, library, together, room } = arranging;
   return (
     <div className="library__top">
       {rooms}
       {/* What the door or a change says stands beside the count, so the room does not move and nothing drops below the fold. */}
-      <p className="muted">{children}</p>
-      <HistoryBar
-        unpack={unpack}
-        canUndo={!!open?.canUndo}
-        canRedo={!!open?.canRedo}
-        onUndo={() => void session.undo()}
-        onRedo={() => void session.redo()}
-        carpentry={!!carpentry.wood}
-        onCarpentry={carpentry.toggle}
-        decorate={decor.open}
-        onDecorate={decor.toggle}
-      />
+      <p className="muted">
+        {together.on ? <span aria-live="polite">{choosingWords(together.ids.size, room)}</span> : summary(library)}
+        {text && ' · '}
+        <span role="status">{text}</span>
+      </p>
+      <div className="tools">
+        <Arrange {...arranging} />
+        <PanelButtons
+          unpack={{ waiting: library.boxed, open: box.open, toggle: () => box.toggle('bar') }}
+          carpentry={!!carpentry.wood}
+          onCarpentry={carpentry.toggle}
+          decorate={decor.open}
+          onDecorate={decor.toggle}
+        />
+        <UndoRedo canUndo={!!open?.canUndo} canRedo={!!open?.canRedo} onUndo={() => void session.undo()} onRedo={() => void session.redo()} />
+      </div>
     </div>
   );
 }
@@ -263,13 +271,13 @@ function RoomScreen({ room, arrival, start, target, called, onDoor, rooms, items
       onPointerDown={pick}
       onKeyDown={(e) => (e.key === 'Escape' && selectedId ? onClose() : together.onKey(e) || box.onKey(e) || look.onKey(e) || carpentry.onKey(e) || keys.onKey(e))}
     >
-      <TopLine session={session} open={open} carpentry={carpentry} decor={decor} rooms={rooms} unpack={{ waiting: library.boxed, open: box.open, toggle: () => box.toggle('bar') }}>
-        {summary(library)}
-        {said(view, note) && ' · '}
-        <span role="status">{said(view, note)}</span>
-      </TopLine>
+      <TopLine
+        {...{ session, open, box, decor, rooms, thing, room, together, library, onDoor, carpentry, look }}
+        text={said(view, note)}
+        intoTheBox={keys.intoTheBox}
+        carry={() => void (thing && keys.carry(thing.id).then((went) => went && onDoor(CARRIED)))}
+      />
       {open?.failed && <Failed text={open.say} />}
-      <Arrange session={session} thing={thing} intoTheBox={keys.intoTheBox} carry={() => void (thing && keys.carry(thing.id).then((went) => went && onDoor(CARRIED)))} room={room} together={together} library={library} onDoor={onDoor} carpentry={carpentry} look={look} />
       <div className="library__body">
         <RoomWall library={library} selectedId={selectedId} onOpen={look.opening(onOpen)} onDoor={() => onDoor()} held={drag.held} called={called} picked={together.ids} drag={drag.store} chosen={thing?.id} wood={carpentry.wood} chest={{ open: box.open, onPress: () => box.toggle('crate') }} hanging={{ moves: decor.onWall, scale: decor.scale }} smoke={decor.haunting.on.smoke} />
         <Beside box={box} decor={decor} library={library} drag={drag} picked={together.ids}>

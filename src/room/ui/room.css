@@ -1,9 +1,9 @@
 /* The gothic Library (spec L1 to L10). The room keeps its own look whatever the app's theme; its colours are the
    --room-* tokens in styles/tokens.css. Sizes are the room's own units; RoomStage scales them to the window. */
 .library {
-  /* The window less the header, the count and the two lines the buttons for the chosen thing may need: with
-     Take to the Crypt they no longer fit one line of a 1280 px laptop (P10a, B-025). */
-  --room-height: clamp(340px, calc(100vh / var(--zoom) - 332px), 900px);
+  /* The window less the header, the line of buttons, and the line the words need where they do not fit beside them
+     (spec AB5, B-025). */
+  --room-height: clamp(340px, calc(100vh / var(--zoom) - 256px), 900px);
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
@@ -400,84 +400,171 @@
   box-shadow: 0 0 0 4px var(--room-focus), 0 0 24px 10px var(--room-glow);
 }
 
-/* The buttons for the chosen book (M14). Its two layers lie on each other: what is shown, and an unseen copy of the
-   buttons with the longest name. The bar is as high as the higher one, so choosing a book never moves the room, also
-   where the buttons need two lines (spec W14). */
-.arrange {
-  display: grid;
-}
-
-.arrange__row {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: flex-start;
-  gap: var(--sp-2);
-  min-height: 44px;
-}
-
-.arrange__room {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.arrange__room > .arrange__name {
-  width: 14ch;
-}
-
-/* Tighter than other buttons, so the bar stays one line on a 1280 px laptop and the page fits the window (B-025). */
-.arrange__row > .button {
-  padding: 0 var(--sp-4);
-}
-
-.arrange__room > .button::before {
-  content: attr(data-words);
-}
-
-/* The count and what the last change said, with Carpentry, Undo and Redo on the right (P7a). */
+/* What is on the shelves and what the last change said, with the buttons on the right (spec AB1). Where there is no
+   room for both, the words have a line of their own: decided by the width asked for here, never by how long they are,
+   so that choosing or saying something does not move the room (spec W14 and AB5). */
 .library__top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
+  gap: var(--sp-2) var(--sp-4);
 }
 
 .library__top > p {
+  flex: 1 1 30rem; /* the longest thing the room says is two lines there, as high as the buttons */
+  min-width: 0;
   margin: 0;
 }
 
-.arrange__name {
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+/* Buttons that belong together, in one frame, with a line between them. */
+.tools__group {
+  display: inline-flex;
+  --round: min(var(--radius-pill), 22px);
+  border: 1.5px solid var(--c-border-strong);
+  border-radius: calc(var(--round) + 1.5px);
+  background: var(--c-surface);
+}
+
+.tools__group .button--secondary {
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* What is pressed or under the mouse stays inside the frame's round ends. */
+.tools__group > .button:first-child,
+.tools__group > .this:first-child > .button {
+  border-radius: var(--round) 0 0 var(--round);
+}
+
+.tools__group > .button:last-child {
+  border-radius: 0 var(--round) var(--round) 0;
+}
+
+.tools__group > .this + .button,
+.tools__group > .button + .button {
+  border-left: 1.5px solid var(--c-border);
+}
+
+.tools__group .button:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--c-bg);
+}
+
+.tools__group .button:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Lit while its panel or its list is open, or while several are being chosen. */
+.tools__group > .button[aria-expanded='true'],
+.tools__group .button[aria-pressed='true'],
+.this > .button[aria-expanded='true'] {
+  box-shadow: inset 0 -3px 0 var(--c-primary);
+}
+
+.tools__undo {
+  min-width: 44px;
+}
+
+.tools__group .tools__undo:disabled {
+  cursor: default;
+  background: none;
+  opacity: 0.4;
+}
+
+.tools__arrow {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tools__undo--redo .tools__arrow {
+  transform: scaleX(-1);
+}
+
+/* This book, and the list under it (spec AB2). Over the room, under its question. */
+.this {
+  position: relative;
+}
+
+.this__arrow {
+  width: 12px;
+  height: 8px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.this__list {
+  position: absolute;
+  z-index: 25;
+  top: calc(100% + 6px);
+  left: 0;
+  box-sizing: border-box;
+  width: 264px;
+  padding: var(--sp-2);
+  border: 1.5px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+.this__name,
+.this__hint {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.this__name {
   font-weight: 700;
-  max-width: 14ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.this__list .this__item {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--c-text);
+  text-align: left;
   white-space: nowrap;
 }
 
-/* The shelves for all that are chosen (MT2), as low and wide as the buttons beside it. */
-select.arrange__shelf {
-  width: 200px;
+.this__list .this__item:hover:not(:disabled) {
+  background: var(--c-bg);
+}
+
+.this__list .this__item:disabled {
+  cursor: default;
+}
+
+.this__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* The shelves for all that are chosen (MT2). */
+select.this__shelf {
+  width: 100%;
   height: 44px;
   font: inherit;
-}
-
-.arrange__row > .button[aria-pressed='true'] {
-  border-color: var(--c-primary);
-  box-shadow: inset 0 0 0 1px var(--c-primary);
-}
-
-.arrange__history .button {
-  padding-inline: var(--sp-3);
-}
-
-.arrange__history {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-  margin-left: auto;
 }
 
 /* The room's own question (M15), over the Library. */
@@ -553,9 +640,8 @@ select.arrange__shelf {
   white-space: nowrap;
 }
 
-.library__top > .rooms__seek + p {
-  flex: 1;
-  min-width: 0;
+.library__top > .rooms__seek {
+  flex: 0 1 auto;
 }
 
 /* Looked for in the Summoning (spec SU6): it glows where it stands. */

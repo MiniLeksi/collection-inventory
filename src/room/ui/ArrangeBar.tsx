@@ -1,8 +1,10 @@
-// The buttons for the chosen book (package P6 stage 2, spec M14; the prototype's side panel and its Undo and Redo):
-// Move left and Move right for a mouse or a finger, as the arrows do (held down they keep going, as the prototype's
-// `press`: after 340 ms, a step every 60 ms), In the unpacking box (asks first), Undo and Redo; from package P7a also
-// Make a gap after it, and the button that opens the Carpentry panel; from P8 also Change its look (BookLook.tsx).
+// The buttons above the room (spec AB1 to AB5): always the same seven, in three groups. What is about the chosen book
+// is in the list under "This book" (ThisMenu.tsx; package P6 stage 2, spec M14, W6, K1 and CR5): Move left and Move
+// right for a mouse or a finger, as the arrows do (held down they keep going, as the prototype's `press`: after 340 ms,
+// a step every 60 ms), Change its look, a gap, the unpacking box and the door.
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
+import type { ItemType } from '../../domain/item';
+import { ThisMenu } from './ThisMenu';
 
 /** How long a Move button is held before it keeps going, and how often it steps then (the prototype's numbers). */
 export const REPEAT_AFTER_MS = 340;
@@ -51,95 +53,107 @@ export function useHeldStep(step: (held: boolean) => Promise<unknown>) {
   };
 }
 
-const WORDS = { several: 'Select several', left: 'Move left', right: 'Move right', box: 'In the unpacking box', gap: 'Make a gap after it', look: 'Change its look', carry: 'Take to the Library' };
-
-/**
- * The room the buttons take, unseen: the same buttons beside a name as wide as a name can be. The words are drawn by
- * the style sheet, so there is nothing here to press, read out or find twice.
- */
-const RoomForButtons = () => (
-  <div className="arrange__row arrange__room" aria-hidden="true">
-    <span className="arrange__name" />
-    {Object.values(WORDS).map((words) => (
-      <span key={words} className="button button--secondary" data-words={words} />
-    ))}
-  </div>
-);
+/** What the button calls the chosen thing (spec AB2). */
+export const CALLED: Record<ItemType, string> = { Manga: 'book', Book: 'book', CD: 'CD', Figure: 'figure', 'Funko Pop': 'Pop' };
 
 interface Props {
   /** The chosen book's name as written on it, or null when none is chosen. */
   chosen: string | null;
+  /** What it is called: "book" for This book. */
+  what: string;
   onStep: (d: 1 | -1, held: boolean) => Promise<unknown>;
   onBox: () => void;
   /** Opens a gap a finger wide after the chosen book (package P7a, spec W6). */
   onGap: () => void;
-  /** The chosen book's panel: whether it is open, and the way to open it (spec K1). None for a figure or a Pop. */
-  look?: { open: boolean; onLook: () => void };
+  /** Opens the chosen book's panel (spec K1). None for a figure or a Pop. */
+  onLook?: () => void;
   /** Takes it through the door to the other room, by way of the unpacking box (spec CR5). */
   carry: { to: 'Crypt' | 'Library'; onCarry: () => void };
-  /** Choosing several to move together (spec MT1 and MT2): the way to start or end it, and while it is on, what can be done with all of them. */
-  several?: { toggle: () => void; bar: ReactNode };
+  /** Choosing several to move together (spec MT1 and MT2): the way to start or end it, and while it is on, how many and what can be done with all of them. */
+  several?: { toggle: () => void; on: boolean; count: number; list: ReactNode };
   /** The room these buttons are for. */
   room: 'Library' | 'Crypt';
 }
 
-const SelectSeveral = ({ toggle, bar }: NonNullable<Props['several']>) => (
-  <button type="button" className="button button--secondary" aria-pressed={!!bar} data-several="" onClick={toggle}>
-    {WORDS.several}
+const Item = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
+  <button type="button" className="button this__item" onClick={onClick}>
+    {children}
   </button>
 );
 
-const ChangeLook = ({ open, onLook }: NonNullable<Props['look']>) => (
-  <button type="button" className="button button--secondary" aria-expanded={open} data-look="" onClick={onLook}>
-    {WORDS.look}
-  </button>
-);
-
-export function ArrangeBar({ chosen, onStep, onBox, onGap, look, carry, several, room }: Props) {
+function ForOne({ onStep, onBox, onGap, onLook, carry }: Props) {
   const left = useHeldStep((held) => onStep(-1, held));
   const right = useHeldStep((held) => onStep(1, held));
   return (
-    <div className="arrange" role="group" aria-label={`Arrange the ${room}`}>
-      <div className="arrange__row">
-        {several && <SelectSeveral {...several} />}
-        {several?.bar ? (
-          several.bar
-        ) : chosen ? (
-          <>
-            <span className="arrange__name">{chosen}:</span>
-            <button type="button" className="button button--secondary arrange__move" {...left}>
-              {WORDS.left}
-            </button>
-            <button type="button" className="button button--secondary arrange__move" {...right}>
-              {WORDS.right}
-            </button>
-            <button type="button" className="button button--secondary" onClick={onBox}>
-              {WORDS.box}
-            </button>
-            <button type="button" className="button button--secondary" onClick={onGap}>
-              {WORDS.gap}
-            </button>
-            <button type="button" className="button button--secondary" onClick={carry.onCarry}>
-              {`Take to the ${carry.to}`}
-            </button>
-            {look && <ChangeLook {...look} />}
-          </>
-        ) : (
-          <span className="muted">{`Choose ${room === 'Crypt' ? 'a figure or a Pop' : 'a book'} to move it: press it, or Tab to it.`}</span>
-        )}
+    <>
+      {onLook && <Item onClick={onLook}>Change its look</Item>}
+      <div className="this__pair">
+        <button type="button" className="button this__item arrange__move" data-stay="" {...left}>
+          Move left
+        </button>
+        <button type="button" className="button this__item arrange__move" data-stay="" {...right}>
+          Move right
+        </button>
       </div>
-      <RoomForButtons />
+      <Item onClick={onGap}>Make a gap after it</Item>
+      <Item onClick={onBox}>In the unpacking box</Item>
+      <Item onClick={carry.onCarry}>{`Take to the ${carry.to}`}</Item>
+    </>
+  );
+}
+
+/** This book, with its list, and Select several. */
+export function ArrangeBar(props: Props) {
+  const { chosen, what, several, room } = props;
+  const count = several?.on ? several.count : null;
+  return (
+    <div className="arrange tools__group" role="group" aria-label={`Arrange the ${room}`}>
+      {count === null ? (
+        <ThisMenu words={`This ${what}`} name={chosen}>
+          {chosen ? <ForOne {...props} /> : <p className="this__hint">{`Choose ${room === 'Crypt' ? 'a figure or a Pop' : 'a book'} first: press it, or Tab to it.`}</p>}
+        </ThisMenu>
+      ) : (
+        <ThisMenu words={`${count} chosen`} name={count ? `${count} chosen` : null}>
+          {several?.list}
+        </ThisMenu>
+      )}
+      {several && (
+        <button type="button" className="button button--secondary" aria-pressed={several.on} data-several="" onClick={several.toggle}>
+          Select several
+        </button>
+      )}
     </div>
   );
 }
 
-interface HistoryProps {
-  /** How many wait in the unpacking box, whether it is open, and the way to open or close it (spec U2). */
-  unpack: { waiting: number; open: boolean; toggle: () => void };
+interface UndoProps {
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
+}
+
+const Arrow = () => (
+  <svg className="tools__arrow" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3" />
+  </svg>
+);
+
+/** Undo and Redo as two arrows, in every room (spec AB1). */
+export const UndoRedo = ({ canUndo, canRedo, onUndo, onRedo }: UndoProps) => (
+  <span className="tools__group">
+    <button type="button" className="button button--secondary tools__undo" aria-label="Undo" title="Undo (Ctrl Z)" disabled={!canUndo} onClick={onUndo}>
+      <Arrow />
+    </button>
+    <button type="button" className="button button--secondary tools__undo tools__undo--redo" aria-label="Redo" title="Redo (Ctrl Y)" disabled={!canRedo} onClick={onRedo}>
+      <Arrow />
+    </button>
+  </span>
+);
+
+interface PanelsProps {
+  /** How many wait in the unpacking box, whether it is open, and the way to open or close it (spec U2). */
+  unpack: { waiting: number; open: boolean; toggle: () => void };
   /** Whether the Carpentry panel is open, and the way to open or close it (spec W1). */
   carpentry: boolean;
   onCarpentry: () => void;
@@ -148,28 +162,17 @@ interface HistoryProps {
   onDecorate: () => void;
 }
 
-/**
- * Unpack, Carpentry, Decorate, Undo and Redo: always there, on the line above the chosen book's buttons, so choosing a book never moves
- * the room (a press that moved the room under the pointer would lose its click).
- */
-export function HistoryBar({ unpack, canUndo, canRedo, onUndo, onRedo, carpentry, onCarpentry, decorate, onDecorate }: HistoryProps) {
-  return (
-    <span className="arrange__history">
-      <button type="button" className="button button--secondary" aria-expanded={unpack.open} data-unpack="" onClick={unpack.toggle}>
-        {`Unpack ${unpack.waiting}`}
-      </button>
-      <button type="button" className="button button--secondary" aria-expanded={carpentry} data-carpentry="" onClick={onCarpentry}>
-        Carpentry
-      </button>
-      <button type="button" className="button button--secondary" aria-expanded={decorate} data-decorate="" onClick={onDecorate}>
-        Decorate
-      </button>
-      <button type="button" className="button button--secondary" disabled={!canUndo} onClick={onUndo}>
-        Undo
-      </button>
-      <button type="button" className="button button--secondary" disabled={!canRedo} onClick={onRedo}>
-        Redo
-      </button>
-    </span>
-  );
-}
+/** Unpack, Carpentry and Decorate: each opens or closes its panel beside the room. */
+export const PanelButtons = ({ unpack, carpentry, onCarpentry, decorate, onDecorate }: PanelsProps) => (
+  <span className="tools__group">
+    <button type="button" className="button button--secondary" aria-expanded={unpack.open} data-unpack="" onClick={unpack.toggle}>
+      {`Unpack ${unpack.waiting}`}
+    </button>
+    <button type="button" className="button button--secondary" aria-expanded={carpentry} data-carpentry="" onClick={onCarpentry}>
+      Carpentry
+    </button>
+    <button type="button" className="button button--secondary" aria-expanded={decorate} data-decorate="" onClick={onDecorate}>
+      Decorate
+    </button>
+  </span>
+);

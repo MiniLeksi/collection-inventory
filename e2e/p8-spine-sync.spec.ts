@@ -34,6 +34,7 @@ test('RD8: a spine photo set on one laptop is shown on another that has the room
   await expect(one.getByText('Added “Chainsaw Man, vol. 7”.')).toBeVisible();
   await one.getByRole('button', { name: 'Library', exact: true }).click();
   await one.getByRole('button', { name: /Chainsaw Man/ }).focus();
+  await one.getByRole('button', { name: 'This book', exact: true }).click();
   await one.getByRole('button', { name: 'Change its look' }).click();
   const png = await one.evaluate(() => {
     const c = Object.assign(document.createElement('canvas'), { width: 160, height: 900 });

@@ -25,7 +25,7 @@ interface Deps {
 /** Where the panel was opened from, so the focus can go back there. */
 type From = 'bar' | 'book';
 
-/** Whether the panel is open and for which book, its button on the bar, and the keys that open and shut it. */
+/** Whether the panel is open and for which book, the way to open it from the list above the room, and the keys that open and shut it. */
 export function useBookLook(root: RefObject<HTMLDivElement | null>, { thing, selectedId, onClose, carpentry, dragging }: Deps) {
   const [from, setFrom] = useState<From | null>(null);
   const book = thing && hasBookLook(thing) ? thing : null;
@@ -39,7 +39,7 @@ export function useBookLook(root: RefObject<HTMLDivElement | null>, { thing, sel
   };
   const close = () => {
     setFrom(null);
-    root.current?.querySelector<HTMLElement>(from === 'bar' ? '[data-look]' : `[data-book="${CSS.escape(shown?.id ?? '')}"]`)?.focus();
+    root.current?.querySelector<HTMLElement>(from === 'bar' ? '[data-this]' : `[data-book="${CSS.escape(shown?.id ?? '')}"]`)?.focus();
   };
   /** Esc shuts it from anywhere in the Library (the focus stays); L on a book opens it. True when the key was its own. */
   const onKey = (e: KeyboardEvent<HTMLElement>): boolean => {
@@ -56,7 +56,7 @@ export function useBookLook(root: RefObject<HTMLDivElement | null>, { thing, sel
   /** While the panel is open, a press on a book chooses it and opens no details (spec K1). */
   const opening = (details: (item: Item) => void) => (shown ? () => {} : details);
   const shut = () => setFrom(null);
-  return { thing: shown, button: book ? { open: !!shown, onLook: () => open('bar') } : undefined, close, shut, onKey, opening };
+  return { thing: shown, onLook: book ? () => open('bar') : undefined, close, shut, onKey, opening };
 }
 
 interface Props {

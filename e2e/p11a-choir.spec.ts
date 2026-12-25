@@ -122,7 +122,8 @@ test('CH3: In the unpacking box takes it off the wheel; Put it on the wheel brin
   await page.locator('[data-cd="join"]').click();
   await page.getByRole('button', { name: 'In the unpacking box' }).click();
   await expect(status(page)).toHaveText('Join Me is in the unpacking box.');
-  await expect(page.getByText('1 CD on the wheel · 1 waiting in the unpacking box')).toBeVisible();
+  await expect(page.getByText('1 CD on the wheel')).toBeVisible();
+  await expect(page.locator('[data-unpack]')).toHaveText('Unpack 1');
   await expect(page.locator('[data-cd]')).toHaveCount(1);
   await page.reload();
   await openChoir(page);

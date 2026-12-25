@@ -86,7 +86,8 @@ test.describe('on the laptop', () => {
     await asked.getByRole('button', { name: 'Put it in' }).click();
     await expect(books(page)).toHaveCount(23);
     await expect(page.locator(`[data-book="${id}"]`)).toHaveCount(0);
-    await expect(page.getByText('23 books on the shelves · 1 waiting in the unpacking box', { exact: false })).toBeVisible();
+    await expect(page.getByText('23 books on the shelves', { exact: false })).toBeVisible();
+    await expect(page.locator('[data-unpack]')).toHaveText('Unpack 1');
     await page.keyboard.press('Control+z');
     await expect(books(page)).toHaveCount(24);
     await expect(page.locator(`[data-book="${id}"]`)).toHaveCount(1);

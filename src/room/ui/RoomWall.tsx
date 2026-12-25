@@ -30,8 +30,7 @@ const figures = (n: number) => `${n} ${n === 1 ? 'figure or Pop' : 'figures and 
 export function summary({ things, boxed, wall }: Library): string {
   const crypt = wall.room === 'crypt';
   if (!things.length && !boxed) return crypt ? 'Your figures and Funko Pops will stand here.' : 'Your manga and books will stand here.';
-  const count = (crypt ? figures : books)(things.length);
-  return boxed ? `${count} · ${boxed} waiting in the unpacking box` : count;
+  return (crypt ? figures : books)(things.length); // how many wait is on Unpack (spec AB4)
 }
 
 /** The highest point to show: the ceiling side of the tallest bookcase or pile, or what hangs on the wall. */

@@ -209,8 +209,11 @@ test.describe('on a narrow window', () => {
       const top = () => region(page).evaluate((r) => r.getBoundingClientRect().top + window.scrollY);
       const before = await top();
       await region(page).getByRole('button', { name: /^Berserk 1,/ }).focus();
-      await expect(page.getByRole('button', { name: 'Move left', exact: true })).toBeVisible();
       expect(await top(), 'a book').toBe(before);
+      await page.getByRole('button', { name: 'This book', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Move left', exact: true })).toBeVisible();
+      expect(await top(), 'its list').toBe(before);
+      await page.keyboard.press('Escape');
       await region(page).getByRole('button', { name: /^Zyzzyva/ }).focus();
       expect(await top(), 'a long title').toBe(before);
       await plate(page, 'By the window').click();

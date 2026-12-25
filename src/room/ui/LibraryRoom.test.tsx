@@ -58,13 +58,15 @@ describe('the Library on screen', () => {
     }
     expect(rooms.getByRole('button', { name: 'The Library' })).toHaveAttribute('aria-current', 'page');
     await user.tab();
+    expect(screen.getByRole('button', { name: 'This book' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Select several' })).toHaveFocus();
+    await user.tab();
     expect(screen.getByRole('button', { name: /^Unpack / })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Carpentry' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Decorate' })).toHaveFocus();
-    await user.tab();
-    expect(screen.getByRole('button', { name: 'Select several' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'By the window, bookcase. Change it' })).toHaveFocus();
     await user.tab();
@@ -123,7 +125,8 @@ describe('the Library on screen', () => {
     show([...two, item('b3', { volume: 3 })]);
     await bookButton(/Berserk 1, Oak, top shelf/);
     expect(books().map((b) => b.getAttribute('aria-label'))).toEqual(['Berserk 2, Oak, top shelf', 'Berserk 1, Oak, top shelf']);
-    expect(screen.getByText('2 books on the shelves · 1 waiting in the unpacking box')).toBeInTheDocument();
+    expect(screen.getByText('2 books on the shelves')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unpack 1' })).toBeInTheDocument(); // AB4: said there, and only there
     expect(screen.getByRole('button', { name: 'Unpacking box, 1 waiting' })).toBeInTheDocument();
   });
 
@@ -161,6 +164,7 @@ describe('the Library on screen', () => {
     const user = userEvent.setup();
     show([...two, item('f1', { type: 'Figure', names: ['Gojo'] })]);
     await user.click(await bookButton(/Berserk 1,/));
+    await user.click(screen.getByRole('button', { name: 'This book' }));
     await user.click(screen.getByRole('button', { name: 'Take to the Crypt' }));
     await user.click(within(await screen.findByRole('alertdialog', { name: 'Put Berserk 1 in the unpacking box?' })).getByRole('button', { name: 'Put it in' }));
     expect(await screen.findByRole('region', { name: 'The Crypt' })).toBeInTheDocument();
@@ -183,6 +187,7 @@ describe('the Library on screen', () => {
     show([...two, item('f1', { type: 'Figure', names: ['Gojo'] })]);
     await user.click(await screen.findByRole('button', { name: 'Door to the Crypt' }));
     await user.click(await screen.findByRole('button', { name: /Gojo, / }));
+    await user.click(screen.getByRole('button', { name: 'This figure' }));
     await user.click(screen.getByRole('button', { name: 'Take to the Library' }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Put it in' }));
     expect(await screen.findByRole('region', { name: 'The Library' })).toBeInTheDocument();
@@ -194,6 +199,7 @@ describe('the Library on screen', () => {
     const user = userEvent.setup();
     show(two);
     await user.click(await bookButton(/Berserk 1,/));
+    await user.click(screen.getByRole('button', { name: 'This book' }));
     await user.click(screen.getByRole('button', { name: 'Take to the Crypt' }));
     const asked = await screen.findByRole('alertdialog', { name: 'Put Berserk 1 in the unpacking box?' });
     await user.keyboard('{Escape}');
@@ -206,6 +212,7 @@ describe('the Library on screen', () => {
   it('CR5: with nothing chosen there is nothing to take', async () => {
     show(two);
     await screen.findByRole('button', { name: 'Door to the Crypt' });
+    fireEvent.click(screen.getByRole('button', { name: 'This book' }));
     expect(screen.queryByRole('button', { name: 'Take to the Crypt' })).not.toBeInTheDocument();
   });
 
@@ -267,7 +274,7 @@ describe('the Library on screen', () => {
     const drawnCases = () => [...document.querySelectorAll<HTMLElement>('.room__case')].map((c) => c.style.left);
     expect(drawnCases()).not.toContain('6000px');
     expect(screen.getByRole('button', { name: 'Far away, bookcase. Change it' })).toBeInTheDocument(); // W1: its plate is a button all the same
-    for (const _ of ['The Library', 'The Crypt', 'The Choir', 'The Summoning', 'Unpack', 'Carpentry', 'Decorate', 'Select several', 'Oak', 'Berserk 2', 'Berserk 1', 'Far away', 'Berserk 3']) await user.tab();
+    for (const _ of ['The Library', 'The Crypt', 'The Choir', 'The Summoning', 'This book', 'Select several', 'Unpack', 'Carpentry', 'Decorate', 'Oak', 'Berserk 2', 'Berserk 1', 'Far away', 'Berserk 3']) await user.tab();
     expect(far).toHaveFocus();
     const room = screen.getByRole('region', { name: 'The Library' });
     room.scrollLeft = 6000;
@@ -345,7 +352,7 @@ describe('moving books with the keys (P6)', () => {
     await user.keyboard('{Backspace}');
     await user.click(await screen.findByRole('button', { name: 'Put it in' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /Berserk 2,/ })).not.toBeInTheDocument());
-    expect(screen.getByText(/^2 books on the shelves · 1 waiting in the unpacking box ·$/)).toBeInTheDocument();
+    expect(screen.getByText(/^2 books on the shelves ·$/)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('It is in the unpacking box.');
   });
 

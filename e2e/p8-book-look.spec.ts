@@ -17,6 +17,7 @@ const status = (page: Page) => page.locator('.library [role="status"]');
 const panel = (page: Page) => page.locator('.wood');
 const inPanel = (page: Page, name: string | RegExp) => panel(page).getByRole('button', { name, exact: typeof name === 'string' });
 const slider = (page: Page, name: RegExp) => panel(page).getByRole('slider', { name });
+const thisBook = (page: Page) => page.getByRole('button', { name: 'This book', exact: true });
 const lookButton = (page: Page) => page.getByRole('button', { name: 'Change its look' });
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo' });
 const violations = (page: Page) => scanAxe(page, '.wood, .arrange').then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`));
@@ -39,6 +40,7 @@ async function setUp(page: Page, theme?: string): Promise<void> {
 /** Chooses a book by the keyboard's focus and opens its panel from the bar. */
 async function open(page: Page, id: string, title: string): Promise<void> {
   await book(page, id).focus();
+  await thisBook(page).click();
   await lookButton(page).click();
   await expect(panel(page).getByRole('heading', { name: title, exact: true })).toBeFocused();
 }
@@ -137,6 +139,7 @@ test.describe('on the laptop', () => {
   test('K1: the chosen book stays on screen beside the panel', async ({ page }) => {
     await setUp(page);
     await book(page, 'ber14').focus();
+    await thisBook(page).click();
     await lookButton(page).click();
     await expect(panel(page)).toBeVisible();
     await expect(book(page, 'ber14')).toBeInViewport({ ratio: 0.9 });
@@ -227,6 +230,7 @@ test.describe('on the laptop', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await setUp(page);
     await book(page, 'ber3').focus();
+    await thisBook(page).click();
     await expect(lookButton(page)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
   });
@@ -277,8 +281,9 @@ test.describe('on a narrow window', () => {
       const top = () => region(page).evaluate((r) => r.getBoundingClientRect().top + window.scrollY);
       const before = await top();
       await book(page, 'ber3').focus();
-      await expect(lookButton(page)).toBeVisible();
       expect(await top(), 'a book chosen').toBe(before);
+      await thisBook(page).click();
+      expect(await top(), 'its list').toBe(before);
       await lookButton(page).click();
       await expect(panel(page)).toBeVisible();
       await checkPanel(page, `at ${width}`);
@@ -294,9 +299,9 @@ test.describe('by touch', () => {
   test('K10: a finger taps a book, its button, a pose, the tick and Close', async ({ page }) => {
     await setUp(page);
     await book(page, 'ber14').tap();
-    await expect(lookButton(page)).toBeVisible();
     // The press on a book opens its details when no panel is open: shut them as the owner would.
     await page.keyboard.press('Escape');
+    await thisBook(page).tap();
     await lookButton(page).tap();
     await inPanel(page, 'Turn it upside down').tap();
     await expect(inPanel(page, 'Turn it the right way up')).toBeVisible();

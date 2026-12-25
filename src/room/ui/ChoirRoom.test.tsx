@@ -124,7 +124,7 @@ describe('the Choir on screen', () => {
     await user.click(screen.getByRole('button', { name: 'In the unpacking box' }));
     await waitFor(() => expect(status()).toHaveTextContent('Join Me is in the unpacking box.'));
     expect(screen.queryByRole('group', { name: /opened/ })).toBeNull();
-    expect(screen.getByText(/2 CDs on the wheel · 1 waiting in the unpacking box/)).toBeInTheDocument();
+    expect(screen.getByText(/^2 CDs on the wheel ·$/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Unpack 1' }));
     const box = screen.getByRole('complementary', { name: 'The unpacking box' });
     await user.click(within(box).getByRole('button', { name: 'Put it on the wheel: Join Me' }));

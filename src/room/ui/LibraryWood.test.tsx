@@ -147,7 +147,7 @@ describe('W8 asking first, in the room’s own question', () => {
     expect(await db.changes.count()).toBe(0);
     await user.click(inPanel().getByRole('button', { name: 'Take out the top shelf' }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it out' }));
-    await waitFor(() => expect(screen.getByText(/3 waiting in the unpacking box/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Unpack 3' })).toBeInTheDocument());
     expect(status()).toHaveTextContent('That row is gone, so the bookcase is lower.');
   });
 });
@@ -234,6 +234,7 @@ describe('W2, W6, W10 adding wood and a gap', () => {
     const b1 = await screen.findByRole('button', { name: /^Berserk 1,/ });
     const b2x = parseFloat((await screen.findByRole('button', { name: /^Berserk 2,/ })).style.left);
     fireEvent.pointerDown(b1);
+    await user.click(screen.getByRole('button', { name: 'This book' }));
     await user.click(screen.getByRole('button', { name: 'Make a gap after it' }));
     await waitFor(() => expect(parseFloat(screen.getByRole('button', { name: /^Berserk 2,/ }).style.left)).toBe(b2x + 34));
   });

@@ -91,7 +91,7 @@ On the laptop, **Ctrl +** and **Ctrl −** zoom the app, and **Ctrl 0** goes bac
 
 In the Library, many books at once:
 
-- **One colour for a whole series or row:** press a book, then **Change its look**. Pick its colours, then press **All of** (the series) or **This whole row** under **The same colours on**. The colour pickers alone still change only that one book.
+- **One colour for a whole series or row:** press a book, then **This book** above the shelves and **Change its look**. Pick its colours, then press **All of** (the series) or **This whole row** under **The same colours on**. The colour pickers alone still change only that one book.
 - **A whole series out of the box:** press **Unpack**, then **Whole series**, and drag the series onto a shelf. What does not fit stays in the box for the next shelf. **One by one** goes back to single books.
 
 ## Removing it

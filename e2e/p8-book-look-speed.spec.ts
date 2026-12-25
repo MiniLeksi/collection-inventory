@@ -31,6 +31,7 @@ async function open(page: Page): Promise<void> {
   await expect(page.locator('.library [role="status"]')).toHaveText('Moved, with everything on it.');
   await page.keyboard.press('Escape'); // the panel the plate opened
   await region(page).locator(`[data-book="${BOOK}"]`).focus();
+  await page.getByRole('button', { name: 'This book', exact: true }).click();
   await page.getByRole('button', { name: 'Change its look' }).click();
   await expect(page.locator('#wood-title')).toHaveText('Berserk 1 6');
   await addStopwatch(page);

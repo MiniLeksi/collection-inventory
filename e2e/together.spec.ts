@@ -70,7 +70,7 @@ test('MT1 to MT3, MT7: chosen with the button, dragged by one, all land side by 
   await several(page).click();
   const ids = ['ber1', 'ber3', 'ber4'];
   for (const id of ids) await byId(page, id).click();
-  await expect(bar(page)).toContainText('3 chosen:');
+  await expect(bar(page)).toContainText('3 chosen');
   await expect(page.getByRole('complementary', { name: 'Item details' })).toHaveCount(0);
   expect((await scanAxe(page, '.library')).violations.map((v) => v.id)).toEqual([]);
   await picture(page, 'several-chosen');
@@ -109,7 +109,7 @@ test('MT3: with some out of the box, all together onto the shelf', async ({ page
   if (await oneByOne.count()) await oneByOne.click();
   await byId(page, 'ber2').click({ modifiers: ['Control'] });
   for (const id of WAITING) await page.locator(`[data-box="${id}"]`).click({ modifiers: ['Control'] });
-  await expect(bar(page)).toContainText('4 chosen:');
+  await expect(bar(page)).toContainText('4 chosen');
   await expect(page.locator('.boxcard')).toHaveCount(0);
   await dragTo(page, '[data-box="jjk9"]', await emptyShelf(page));
   await expect(page.locator('.drag__outline')).toHaveCount(4);
@@ -152,7 +152,8 @@ test('MT2 and MT8: the bar fits a 1280 by 720 window and does not move the room;
   await picture(page, 'several-1280');
   expect(await top()).toBe(was);
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  await bar(page).getByRole('button', { name: / chosen$/ }).click();
   await bar(page).getByRole('button', { name: 'Take to the Crypt' }).click();
   await page.getByRole('button', { name: 'Put them in' }).click();
-  await expect(page.getByRole('group', { name: 'Arrange the Crypt' })).toContainText('chosen:');
+  await expect(page.getByRole('group', { name: 'Arrange the Crypt' })).toContainText('chosen');
 });

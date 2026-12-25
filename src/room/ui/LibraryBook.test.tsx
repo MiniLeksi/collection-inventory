@@ -34,7 +34,12 @@ const show = (items: Item[] = three, selectedId?: string) => render(room(items, 
 const book = (name: RegExp) => screen.findByRole('button', { name });
 const panel = () => document.querySelector<HTMLElement>('.wood')!;
 const inPanel = () => within(panel());
-const lookButton = () => screen.getByRole('button', { name: 'Change its look' });
+/** The button whose list has Change its look (spec AB2). */
+const thisBook = () => screen.getByRole('button', { name: 'This book' });
+async function changeItsLook(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(thisBook());
+  await user.click(screen.getByRole('button', { name: 'Change its look' }));
+}
 const status = () => screen.getByRole('status');
 const look = async (id: string) => (await db.roomParts.toArray()).find((p) => p.id === lookId(id));
 const heading = (name: string) => inPanel().getByRole('heading', { name, level: 2 });
@@ -45,7 +50,7 @@ const pressed = (name: string) => inPanel().getByRole('button', { name }).getAtt
 async function opened(name: RegExp = /^Berserk 3,/) {
   const user = userEvent.setup();
   fireEvent.pointerDown(await book(name));
-  await user.click(lookButton());
+  await changeItsLook(user);
   return user;
 }
 
@@ -54,11 +59,11 @@ describe('K1 opening the panel', () => {
     show();
     const user = await opened();
     expect(heading('Berserk 3')).toHaveFocus();
-    expect(lookButton()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('button', { name: 'Change its look' })).toBeNull(); // AB3: the list is gone
     expect(inPanel().getByText('By the window, top shelf.')).toBeInTheDocument();
     await user.click(inPanel().getByRole('button', { name: 'Close' }));
     expect(panel()).toBeNull();
-    expect(lookButton()).toHaveFocus();
+    expect(thisBook()).toHaveFocus();
     expect(await db.changes.count()).toBe(0); // looking saves nothing
   });
 
@@ -97,7 +102,7 @@ describe('K1 opening the panel', () => {
     await user.click(screen.getByRole('button', { name: 'Carpentry' }));
     expect(document.querySelectorAll('.wood')).toHaveLength(1);
     expect(heading('Carpentry')).toBeInTheDocument();
-    await user.click(lookButton());
+    await changeItsLook(user);
     expect(document.querySelectorAll('.wood')).toHaveLength(1);
     expect(heading('Berserk 3')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'By the door, bookcase. Change it' }));
@@ -145,6 +150,7 @@ describe('K1 opening the panel', () => {
     await saveRooms(db, [], [{ id: 'c1', kind: 'bookcase', room: 'lib', x: 0, name: 'Oak' }, { id: placeId('f1'), kind: 'place', at: { room: 'lib', on: 'c1:s1', x: 0, pose: 'stand' } }]);
     show([item('f1', { type: 'Figure', names: ['Guts'] })]);
     fireEvent.pointerDown(await book(/^Guts,/));
+    fireEvent.click(screen.getByRole('button', { name: 'This figure' }));
     expect(screen.getByRole('button', { name: 'Move left' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Change its look' })).toBeNull();
   });

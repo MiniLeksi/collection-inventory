@@ -34,6 +34,8 @@ const show = (n = 5) =>
   );
 const book = (n: number) => screen.findByRole('button', { name: new RegExp(`^Berserk ${n},`) });
 const bar = () => screen.getByRole('group', { name: 'Arrange the Library' });
+/** What can be done with all that are chosen: the list under "3 chosen" (spec AB2). */
+const openList = (n: number) => fireEvent.click(within(bar()).getByRole('button', { name: `${n} chosen` }));
 const several = () => screen.getByRole('button', { name: 'Select several' });
 const chosen = () => [...document.querySelectorAll<HTMLElement>('[aria-pressed="true"][data-book], [aria-pressed="true"][data-box]')].map((b) => b.dataset.book ?? b.dataset.box);
 const place = (b: HTMLElement) => ({ x: parseFloat(b.style.left), y: parseFloat(b.style.top), w: parseFloat(b.style.width), h: parseFloat(b.style.height) });
@@ -51,10 +53,11 @@ describe('MT1 choosing', () => {
     await book(1);
     await user.click(several());
     expect(several()).toHaveAttribute('aria-pressed', 'true');
-    expect(bar()).toHaveTextContent('Press the books you want to move together.');
+    expect(screen.getByText('Press the books you want to move together. Esc stops choosing.')).toBeInTheDocument();
     for (const n of [2, 4, 5, 4]) await user.click(await book(n));
     expect(chosen()).toEqual(['b2', 'b5']);
-    expect(bar()).toHaveTextContent('2 chosen:');
+    expect(within(bar()).getByRole('button', { name: '2 chosen' })).toBeInTheDocument();
+    expect(screen.getByText('2 chosen. Drag one and all go along.')).toHaveAttribute('aria-live', 'polite');
     expect(onOpen).not.toHaveBeenCalled();
     await user.click(several());
     expect(chosen()).toEqual([]);
@@ -139,6 +142,7 @@ describe('MT2 and MT3 moving them', () => {
     const user = userEvent.setup();
     show();
     for (const n of [3, 1]) fireEvent.click(await book(n), { ctrlKey: true });
+    openList(2);
     const list = within(bar()).getByRole('combobox', { name: 'Put them on' });
     expect(within(bar()).getByRole('button', { name: 'Put them there' })).toBeDisabled();
     await user.selectOptions(list, within(list).getAllByRole('option', { name: /second shelf/ })[0]!);
@@ -173,6 +177,7 @@ describe('MT6 and MT8 into the box and through the door', () => {
     const user = userEvent.setup();
     show();
     for (const n of [1, 2]) fireEvent.click(await book(n), { ctrlKey: true });
+    openList(2);
     await user.click(within(bar()).getByRole('button', { name: 'In the unpacking box' }));
     await user.click(await screen.findByRole('button', { name: 'Put them in' }));
     await user.click(await screen.findByRole('button', { name: 'Unpack 2' }));
@@ -193,9 +198,10 @@ describe('MT6 and MT8 into the box and through the door', () => {
     const user = userEvent.setup();
     show();
     for (const n of [2, 5]) fireEvent.click(await book(n), { ctrlKey: true });
+    openList(2);
     await user.click(within(bar()).getByRole('button', { name: 'Take to the Crypt' }));
     await user.click(await screen.findByRole('button', { name: 'Put them in' }));
-    expect(await screen.findByRole('group', { name: 'Arrange the Crypt' })).toHaveTextContent('2 chosen:');
+    expect(await screen.findByRole('group', { name: 'Arrange the Crypt' })).toHaveTextContent('2 chosen');
     expect(screen.getByText(/^They are in the unpacking box, still chosen\./)).toBeInTheDocument();
   });
 });

@@ -104,7 +104,7 @@ test.describe('on the laptop', () => {
     await expect(books(page)).toHaveCount(before);
     await panel(page).getByRole('button', { name: 'Take out the top shelf' }).click();
     await asked.getByRole('button', { name: 'Take it out' }).click();
-    await expect(page.getByText(/waiting in the unpacking box/)).toBeVisible();
+    await expect(page.locator('[data-unpack]')).not.toHaveText('Unpack 0');
     await page.keyboard.press('Control+z');
     await expect(books(page)).toHaveCount(before);
   });

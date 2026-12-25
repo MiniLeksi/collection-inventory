@@ -8,6 +8,7 @@ import { choirOf, moveTo, onWheel, turnOnWheel, type Choir } from '../choir';
 import { libraryOf } from '../library';
 import type { RoomSession, RoomView } from '../session';
 import { frontTwo } from '../wheelTurn';
+import { UndoRedo } from './ArrangeBar';
 import { ChoirBox } from './ChoirBox';
 import { ChoirOrder, type OrderProps } from './ChoirOrder';
 import { ChoirStage, type Change, type OpenedCase, type Wheel } from './ChoirStage';
@@ -89,29 +90,25 @@ function ChoirTop({ rooms, next, count, text, open, session, waiting, side, onSi
       {rooms}
       <p className="muted">
         {count}
-        {waiting > 0 && ` · ${waiting} waiting in the unpacking box`}
         {text && ' · '}
         <span role="status">{text}</span>
       </p>
-      <span className="arrange__history">
+      <div className="tools">
         {next && (
           <button type="button" className="button button--secondary" onClick={next}>
             Next one
           </button>
         )}
+        <span className="tools__group">
         <button type="button" className="button button--secondary" aria-expanded={side === 'order'} data-order="" onClick={() => onSide(side === 'order' ? undefined : 'order')}>
           The order
         </button>
         <button type="button" className="button button--secondary" aria-expanded={side === 'box'} data-unpack="" onClick={() => onSide(side === 'box' ? undefined : 'box')}>
           {`Unpack ${waiting}`}
         </button>
-        <button type="button" className="button button--secondary" disabled={!open?.canUndo} onClick={() => void session.undo()}>
-          Undo
-        </button>
-        <button type="button" className="button button--secondary" disabled={!open?.canRedo} onClick={() => void session.redo()}>
-          Redo
-        </button>
-      </span>
+        </span>
+        <UndoRedo canUndo={!!open?.canUndo} canRedo={!!open?.canRedo} onUndo={() => void session.undo()} onRedo={() => void session.redo()} />
+      </div>
     </div>
   );
 }

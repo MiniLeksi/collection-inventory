@@ -23,7 +23,7 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 |---|---|
 | `Tab`, `Shift` `Tab` | To the next or the previous book: bookcase by bookcase, shelf by shelf from the top, left to right. The room follows. Each bookcase's name plate comes just before its books, and a wall shelf where it stands (P7a); reaching one opens the Carpentry panel for it. After the last book comes the door. The book with the focus is the one the keys below move |
 | `Enter` | Opens the book's details (while a book's look panel is open: only shows that book in the panel) |
-| `L` | Opens the panel that changes the book's look and how it stands (P8), like **Change its look** above the room. Manga, books and CDs |
+| `L` | Opens the panel that changes the book's look and how it stands (P8), like **Change its look** in the list under **This book** above the room. Manga, books and CDs |
 | `Esc` | While a book is carried: puts it back, nothing moved. Otherwise, in the unpacking box, closes the card of a thing first; then closes the details, or else the panel beside the room (from inside the panel, the focus goes back to where it was opened from: the button, or the book) |
 | `←` `→` | Moves the book one small step (4 units) that way, and saves it. Stopped by something, it says what; press again to go past it. Hold to keep going (held, it never jumps past) |
 | `Delete` or `Backspace` | On a shelf: puts the book in the unpacking box, after asking. A kept place of a wish is freed without asking |
@@ -45,7 +45,7 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 
 **In a book's panel** (P8): `Tab` goes through its controls; a slider moves with the arrows and saves at each press; words and the number save with `Enter`, on leaving the field, or when the panel moves to another book; `Space` ticks Roman numerals; `Esc` closes the panel.
 
-`↑` and `↓` do nothing to a book. With the mouse, drag a book; with a finger, rest it on a book for a moment, then slide (spec M9 to M13). Every drag has its keys above, and the buttons over the room (Move left, Move right, In the unpacking box, Make a gap after it; Undo and Redo on the line above) do the same for the chosen book. While a book is carried, the keys above move nothing.
+`↑` and `↓` do nothing to a book. With the mouse, drag a book; with a finger, rest it on a book for a moment, then slide (spec M9 to M13). Every drag has its keys above, and the list under **This book** above the room (Move left, Move right, In the unpacking box, Make a gap after it), with the Undo and Redo arrows beside it, does the same for the chosen book. `Esc` closes that list. While a book is carried, the keys above move nothing.
 
 ### The Summoning (with "Try the new rooms" on; P12)
 
