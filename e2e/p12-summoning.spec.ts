@@ -70,4 +70,6 @@ test('SU5: a CD gone to from the Summoning faces me on the wheel with its case o
   await summoned(page).first().click();
   await page.getByRole('button', { name: 'Go to it' }).click();
   await expect(page.getByRole('group', { name: 'Razorblade Romance, opened' })).toBeVisible();
+  await expect(page.getByText('Looking for “razorblade”')).toBeVisible();
+  expect(await scrolls(page)).toBeLessThanOrEqual(0);
 });

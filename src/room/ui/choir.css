@@ -2,11 +2,6 @@
    --d is a case on the wheel, --h its height, --hub how far from the pole it starts, --D an open case, --cy the
    middle of the wheel from the top. Each case is a button turned round the pole (its left edge). */
 
-/* No button bar for a chosen thing here, so the stage gets the room the Library keeps for it (room.css). */
-.library.choir {
-  --room-height: clamp(340px, calc(100vh / var(--zoom) - 250px), 900px);
-}
-
 .choir__stage {
   position: relative;
   flex: 1 1 600px;

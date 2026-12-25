@@ -640,8 +640,18 @@ select.this__shelf {
   white-space: nowrap;
 }
 
+/* On the line of the buttons, not of the words: its own button would make that line higher, and the page too high. */
 .library__top > .rooms__seek {
   flex: 0 1 auto;
+  order: 1;
+}
+
+.library__top > .rooms__seek ~ .tools {
+  order: 1;
+}
+
+.library__top > .rooms__seek ~ p {
+  flex-basis: 100%;
 }
 
 /* Looked for in the Summoning (spec SU6): it glows where it stands. */
