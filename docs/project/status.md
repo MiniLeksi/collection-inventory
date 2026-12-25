@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-25, request 126: with several books chosen, the look panel changes all of them at once: thickness, height, colours and how they stand (spec K13 to K16).
+
 2026-12-25, request 125: the buttons above the Library and the Crypt are one line of seven, always the same; what is about one book is in the list under **This book** (spec AB1 to AB5).
 
 2026-12-24, request 123: several things are chosen and moved together (**Select several**, or `Ctrl` or `Shift` and a press; spec MT1 to MT9).

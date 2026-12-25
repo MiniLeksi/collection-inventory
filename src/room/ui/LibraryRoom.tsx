@@ -119,7 +119,7 @@ function Arrange({ session, thing, intoTheBox, carry, room, together, library, o
       room={room === 'lib' ? 'Library' : 'Crypt'}
       carry={{ to, onCarry: carry }}
       onLook={look.onLook}
-      several={{ toggle: () => together.toggle(thing?.id), on: together.on, count: together.ids.size, list: <TogetherList together={together} boards={boardsOfWall(library.wall)} to={to} onCarry={onCarry} /> }}
+      several={{ toggle: () => together.toggle(thing?.id), on: together.on, count: together.ids.size, list: <TogetherList together={together} boards={boardsOfWall(library.wall)} to={to} onCarry={onCarry} onLook={look.onLook} /> }}
       chosen={thing && writtenOn(thing)}
       what={thing ? CALLED[thing.item.type] : room === 'lib' ? 'book' : 'figure'}
       onStep={(d, held) => (thing ? session.act(stepAlong({ id: thing.id, d, held })) : Promise.resolve())}
@@ -190,8 +190,8 @@ function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, a
   };
   const haunted = { room, bay: library?.wall.built.bay ?? 0, dragging };
   const decor = useDecor(root, { session, ask, shutOthers: () => (shutOthers(), box.open && box.close()), ...haunted });
-  if (decor.open && (carpentry.wood || look.thing)) decor.shut();
-  const box = useBox(root, { session, library, ask, dragging, otherOpen: !!carpentry.wood || !!look.thing || decor.open, shutOthers: () => (shutOthers(), decor.shut()) });
+  if (decor.open && (carpentry.wood || look.shown)) decor.shut();
+  const box = useBox(root, { session, library, ask, dragging, otherOpen: !!carpentry.wood || !!look.shown || decor.open, shutOthers: () => (shutOthers(), decor.shut()) });
   return { look, box, decor };
 }
 
@@ -258,7 +258,7 @@ function RoomScreen({ room, arrival, start, target, called, onDoor, rooms, items
   useArrival(arrival, { view, say });
   useArriveAt(ref, { ready: !!library, target, called });
   const { thing, choose } = useChosen(library);
-  const { look, box, decor } = usePanels(ref, { session, room, library, ask, carpentry, thing, selectedId, onClose, dragging: drag.dragging });
+  const { look, box, decor } = usePanels(ref, { session, room, library, ask, carpentry, thing, chosen: together.books, selectedId, onClose, dragging: drag.dragging });
   if (view.kind === 'broken') return <Broken room={room} onRetry={() => void session.open()} />;
   if (!library) return <Opening room={room} />;
   const open = view.kind === 'open' ? view : null;

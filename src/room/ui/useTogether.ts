@@ -4,6 +4,7 @@
 import { useMemo, useState, type KeyboardEvent, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
 import type { Act, Said } from '../editing';
+import { chosenBooks } from '../groupPanel';
 import { libraryHome, type Library } from '../library';
 import type { RoomSession, RoomView } from '../session';
 import { packTogether, putTogether, togetherQuestion, upTo } from '../together';
@@ -64,6 +65,7 @@ const onThing = (el: HTMLElement) => !!(el.dataset?.book ?? el.dataset?.box);
 export function useTogether(root: RefObject<HTMLElement | null>, deps: Deps) {
   const { on, ids, press, setChosen } = useChoice(deps.library, deps.start);
   const list = [...ids];
+  const books = useMemo(() => (ids.size ? chosenBooks(deps.library, ids) : undefined), [deps.library, ids]);
   /** Choosing ends; a button of the bar that goes away leaves the focus on the one that starts it. */
   const end = () => {
     const el = root.current;
@@ -99,5 +101,5 @@ export function useTogether(root: RefObject<HTMLElement | null>, deps: Deps) {
     return true;
   };
   const toggle = (first?: string) => (on ? end() : setChosen(first ? [first] : []));
-  return { on, ids, press, end, toggle, onKey, carry, pack, put: (board: string) => run(putTogether({ ids: list, board })) };
+  return { on, ids, books, press, end, toggle, onKey, carry, pack, put: (board: string) => run(putTogether({ ids: list, board })) };
 }

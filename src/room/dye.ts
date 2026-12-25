@@ -31,7 +31,7 @@ const undyed = ({ colour: _c, ink: _i, ...rest }: Own): Record<string, unknown> 
 const dyed = (own?: object) => !!own && ('colour' in own || 'ink' in own);
 
 /** The looks with `change` made to those of these books; a look with nothing left in it is left out. */
-function withLooks(looks: RoomState['looks'], ids: readonly string[], change: (look: Look) => Look): Record<string, Look> {
+export function withLooks(looks: RoomState['looks'], ids: readonly string[], change: (look: Look) => Look): Record<string, Look> {
   const all: Record<string, Look> = { ...looks };
   for (const id of ids) {
     const look = change(all[id] ?? {});

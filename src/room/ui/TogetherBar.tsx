@@ -16,6 +16,8 @@ interface Props {
   boards: readonly Board[];
   to: 'Crypt' | 'Library';
   onCarry: () => void;
+  /** Opens the panel for the look of all of them (spec K13); missing when none of them has a look to change. */
+  onLook?: () => void;
 }
 
 function Shelves({ boards, put }: { boards: readonly Board[]; put: (board: string) => Promise<void> }) {
@@ -37,10 +39,15 @@ function Shelves({ boards, put }: { boards: readonly Board[]; put: (board: strin
   );
 }
 
-export function TogetherList({ together, boards, to, onCarry }: Props) {
+export function TogetherList({ together, boards, to, onCarry, onLook }: Props) {
   if (!together.ids.size) return <p className="this__hint">{`Press the ${to === 'Library' ? 'figures and Pops' : 'books'} you want first.`}</p>;
   return (
     <>
+      {onLook && (
+        <button type="button" className="button this__item" onClick={onLook}>
+          {together.ids.size === 1 ? 'Change its look' : 'Change their look'}
+        </button>
+      )}
       <Shelves boards={boards} put={together.put} />
       <button type="button" className="button this__item" onClick={() => void together.pack()}>
         In the unpacking box

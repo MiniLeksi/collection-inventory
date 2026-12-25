@@ -23,7 +23,7 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 |---|---|
 | `Tab`, `Shift` `Tab` | To the next or the previous book: bookcase by bookcase, shelf by shelf from the top, left to right. The room follows. Each bookcase's name plate comes just before its books, and a wall shelf where it stands (P7a); reaching one opens the Carpentry panel for it. After the last book comes the door. The book with the focus is the one the keys below move |
 | `Enter` | Opens the book's details (while a book's look panel is open: only shows that book in the panel) |
-| `L` | Opens the panel that changes the book's look and how it stands (P8), like **Change its look** in the list under **This book** above the room. Manga, books and CDs |
+| `L` | Opens the panel that changes the book's look and how it stands (P8), like **Change its look** in the list under **This book** above the room. With several chosen, for all of them (K13). Manga, books and CDs |
 | `Esc` | While a book is carried: puts it back, nothing moved. Otherwise, in the unpacking box, closes the card of a thing first; then closes the details, or else the panel beside the room (from inside the panel, the focus goes back to where it was opened from: the button, or the book) |
 | `←` `→` | Moves the book one small step (4 units) that way, and saves it. Stopped by something, it says what; press again to go past it. Hold to keep going (held, it never jumps past) |
 | `Delete` or `Backspace` | On a shelf: puts the book in the unpacking box, after asking. A kept place of a wish is freed without asking |
@@ -31,7 +31,7 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 | `Ctrl` `Z` | Undo: takes back the last change. The last 100 are kept, also after you close the app. Works anywhere on the page, except while you type in a field. It never takes back a change made on your other laptop |
 | `Ctrl` `Y` or `Ctrl` `Shift` `Z` | Redo: brings back what you took back, until you change something new |
 
-**Several together** (spec MT1 to MT8): `Ctrl` and a press on a book, on a shelf or in the box, chooses it or lets it go again; `Shift` and a press chooses all from the last one to it. While **Select several** is on, `Enter` on a book does the same without the mouse. With some chosen, `Delete` or `Backspace` puts all of them in the unpacking box, asking once (it never deletes them from the collection); `←` `→` move none; `Esc` ends choosing.
+**Several together** (spec MT1 to MT8): `Ctrl` and a press on a book, on a shelf or in the box, chooses it or lets it go again; `Shift` and a press chooses all from the last one to it. While **Select several** is on, `Enter` on a book does the same without the mouse. With some chosen, `Delete` or `Backspace` puts all of them in the unpacking box, asking once (it never deletes them from the collection); `←` `→` move none; `L` opens the panel for the look of all of them; `Esc` ends choosing.
 
 **On a thing in the unpacking box** (P9, spec U3 to U6): `Tab` goes through the things; `Enter` or `Space` shows its card; `←` `→` move it one place along the box, saved; `Delete` or `Backspace` asks to delete it **from your collection**, with the focus on **Keep it** (held down it asks once). `Ctrl` `Z` brings it back.
 

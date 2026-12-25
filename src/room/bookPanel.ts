@@ -31,7 +31,7 @@ const TILT_STEP = 2;
 
 const tiltWords = (v: number) => (v ? `${Math.abs(v)} degrees ${v < 0 ? 'left' : 'right'}` : 'Straight');
 
-const POSES: ReadonlyArray<readonly [Pose, string]> = [['stand', 'Upright'], ['flat', 'Lay flat'], ['face', 'Cover out']];
+export const POSES: ReadonlyArray<readonly [Pose, string]> = [['stand', 'Upright'], ['flat', 'Lay flat'], ['face', 'Cover out']];
 
 function standing(thing: LibraryThing, kit: BookKit): Group {
   const { id, spot } = thing;
