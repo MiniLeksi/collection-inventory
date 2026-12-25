@@ -108,7 +108,7 @@ test(`U8: with ${BOOKS} books, ${WAITING} waiting, Delete and its undo show quic
     await addStopwatch(page);
     undone.push(
       await page.evaluate(async (all) => {
-        const press = () => [...document.querySelectorAll<HTMLButtonElement>('.library button')].find((b) => b.textContent === 'Undo')!.click();
+        const press = () => document.querySelector<HTMLButtonElement>('.library button[aria-label="Undo"]')!.click();
         return window.stopwatch.time(press, () => document.querySelectorAll('.boxlist [data-box]').length === all);
       }, WAITING),
     );
