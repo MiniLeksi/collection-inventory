@@ -264,11 +264,16 @@ function wideOf({ w, h, pose }: Made, lean: number): number {
   return pose === 'flat' ? h : Math.round(h * 0.68);
 }
 
-/** A room with these things: on the two shelves from the left, on the lying one made before, or in the box. */
-function madeHome(things: readonly Made[], slanted: boolean): Home {
+/**
+ * A room with these things: on the two shelves from the left, on the lying one made before, or in the box. The coffin has
+ * its own width; the straight bookcase is as wide as its fullest shelf needs, and `spare` more. `packed` leaves no gaps, so
+ * that many a shelf is full and sizes do run out of room.
+ */
+function madeHome(things: readonly Made[], { slanted, spare, packed }: { slanted: boolean; spare: number; packed: boolean }): Home {
   const next: Record<string, number> = { 'c1:s1': slanted ? 60 : 0, 'c1:s2': slanted ? 20 : 0 };
   const placed = (made: Made, i: number): RoomPart[] => {
-    const { pose, place, gap } = made;
+    const { pose, place } = made;
+    const gap = packed ? 0 : made.gap;
     const [id, before] = [`b${i + 1}`, things[i - 1]];
     if (place === 'on' && before?.pose === 'flat' && before.place !== 'box') return [at(id, `b${i}`, { x: 0, pose })];
     const on = place === 'low' ? 'c1:s2' : 'c1:s1';
@@ -279,7 +284,8 @@ function madeHome(things: readonly Made[], slanted: boolean): Home {
   };
   const parts = things.flatMap((made, i) => [size(`b${i + 1}`, made.w, made.h), ...(made.place === 'box' ? [] : placed(made, i))]);
   const boxed = names(things.length).filter((_, i) => things[i]!.place === 'box');
-  return homeOf(books(names(things.length)), [slanted ? coffin : { ...oak, width: 360 }, ...parts, order(boxed)]);
+  const width = Math.min(Math.max(240, Math.ceil(Math.max(...Object.values(next))) + spare), 1400);
+  return homeOf(books(names(things.length)), [slanted ? coffin : { ...oak, width }, ...parts, order(boxed)]);
 }
 
 /** The things that were on this shelf, as they stand along it in this room. */
@@ -292,7 +298,7 @@ const along = (now: Home, was: Home, on: string) =>
 function saidRight({ home, say }: { home: Home; say: string }, ids: readonly string[], { key, want }: { key: 'w' | 'h'; want: number }): boolean {
   const L = layoutFor(home.here);
   const all = ids.every((id) => L.thing(id)[key] === want);
-  expect(say).toMatch(all ? /^$|changed\.|^Changed\./ : /as far as they could|cannot go any further/);
+  expect(say).toMatch(all ? /^$|changed\.|^Changed\./ : /as far as (they|it) could|cannot go any further/);
   return all;
 }
 
@@ -303,13 +309,13 @@ describe('K14 and K15 in any room', () => {
     fc.record({ key: fc.constant('h' as const), want: fc.oneof(fc.integer({ min: 90, max: 150 }), fc.constant(150)) }),
     fc.record({ pose: fc.constantFrom('stand' as const, 'face' as const, 'flat' as const) }),
   );
-  const room = fc.record({ things: fc.array(one, { minLength: 2, maxLength: 24, size: 'max' }), chosen: fc.array(fc.nat(23), { minLength: 1, maxLength: 16, size: 'max' }), what, coffin: fc.boolean() });
+  const room = fc.record({ things: fc.array(one, { minLength: 2, maxLength: 24, size: 'max' }), chosen: fc.array(fc.nat(23), { minLength: 1, maxLength: 16, size: 'max' }), what, slanted: fc.boolean(), spare: fc.constantFrom(0, 0, 6, 30, 200), packed: fc.boolean() });
 
   it('nothing floats, covers, falls, is lost or leaves its shelf; the order along each shelf stays; the sizes are as said', async () => {
     let [changed, short] = [0, 0];
     await fc.assert(
-      fc.property(room, ({ things, chosen, what, coffin: slanted }) => {
-        const h = madeHome(things, slanted);
+      fc.property(room, ({ things, chosen, what, ...made }) => {
+        const h = madeHome(things, made);
         fc.pre(brokenPromises(h, everything(h)).length === 0);
         const ids = [...new Set(chosen.map((i) => `b${(i % things.length) + 1}`))];
         const done = run(h, 'key' in what ? resizeAll({ ids, ...what }) : poseAll({ ids, pose: what.pose }));
