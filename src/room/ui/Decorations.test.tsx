@@ -50,7 +50,7 @@ describe('decorations on the shelves', () => {
     expect(within(panel().getByRole('group', { name: 'Put on a shelf' })).getAllByRole('button')).toHaveLength(15);
     await put(user, 'Candle');
     expect(decos()[0]).toHaveAttribute('aria-pressed', 'true');
-    expect(decos()[0]!.getAttribute('aria-label')).toMatch(/^Candle, .+\. Press to change it$/);
+    expect(decos()[0]!.getAttribute('aria-label')).toMatch(/^Candle, .+\. Drag it, or press to change it$/);
     await waitFor(() => expect(said()).toMatch(/^Candle is on: /));
     expect(panel().getByRole('heading', { name: 'Candle' })).toBeInTheDocument();
   });
@@ -67,6 +67,25 @@ describe('decorations on the shelves', () => {
     await waitFor(() => expect(left()).toBeLessThan(after));
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(left()).toBe(after));
+  });
+
+  it('DD8: Move it to puts it on another shelf, one Undo takes it back, and without a choice nothing happens', async () => {
+    const user = await open();
+    await put(user, 'Skull');
+    const was = decos()[0]!.getAttribute('aria-label');
+    const shelves = panel().getByRole<HTMLSelectElement>('combobox', { name: 'Move it to' });
+    const move = panel().getByRole('button', { name: 'Move it' });
+    await user.click(move);
+    expect(decos()[0]!.getAttribute('aria-label')).toBe(was);
+    expect([...shelves.options].map((o) => o.text)).not.toContain(was!.replace(/^Skull, (.+)\. Drag it.*$/, '$1')); // not where it is
+    const other = shelves.options[shelves.options.length - 1]!;
+    await user.selectOptions(shelves, other);
+    await user.click(move);
+    await waitFor(() => expect(decos()[0]!.getAttribute('aria-label')).toContain(`Skull, ${other.text}.`));
+    expect(said()).toContain('It is on:');
+    expect(panel().getByText(`On: ${other.text}`)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(decos()[0]!.getAttribute('aria-label')).toBe(was));
   });
 
   it('DD4: a flame is blown out and lit again; only candles, the candelabra and the lantern have one', async () => {

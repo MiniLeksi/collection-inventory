@@ -98,7 +98,7 @@ export function RoomWall({ library, selectedId, onOpen, onDoor, held, called, pi
       <Glass room={library.wall.room} bay={library.wall.built.bay} top={-viewTop} />
       <Hangings drawn={library.hangings} stuck={false} viewTop={viewTop} {...hanging} />
       <Wood library={library} viewTop={viewTop} {...{ selectedId, held, called, picked, wood }} onOpen={open} />
-      <Decorations decorations={library.decorations} viewTop={viewTop} chosen={hanging.moves.chosen} smoke={smoke} onChoose={hanging.moves.onChoose} />
+      <Decorations decorations={library.decorations} viewTop={viewTop} chosen={hanging.moves.chosen} smoke={smoke} held={held} onChoose={hanging.moves.onChoose} />
       <GlassDoors library={library} viewTop={viewTop} chosen={[chosen, hanging.moves.chosen]} wood={wood} boxOpen={chest.open} drag={drag} />
       <Chest wall={library.wall} viewTop={viewTop} waiting={library.boxed} open={chest.open} onPress={chest.onPress} />
       <Hangings drawn={library.hangings} stuck viewTop={viewTop} {...hanging} />

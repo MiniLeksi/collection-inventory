@@ -69,7 +69,7 @@ test('DD1, DD2: a candle is put on a shelf, the panel stays accessible, and it i
   await openLibrary(page);
   await page.getByRole('button', { name: 'Decorate' }).click();
   await panel(page).getByRole('button', { name: 'Candle', exact: true }).click();
-  const candle = page.getByRole('button', { name: /^Candle, .*Press to change it$/ });
+  const candle = page.getByRole('button', { name: /^Candle, .*Drag it, or press to change it$/ });
   await expect(candle).toHaveAttribute('aria-pressed', 'true');
   const violations = (await scanAxe(page, '.library')).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`);
   expect(violations).toEqual([]);

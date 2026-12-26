@@ -5,7 +5,7 @@
 import type { Board } from './bookcase';
 import { Placer, type How } from './place';
 import { bridges, isBridge, isStable, loadOf, onTop, pileExtent, rootOf, rowOn, sizeIn, type Layout } from './support';
-import { overlaps, posed, type Spot, type Spots, type Thing } from './things';
+import { carries, overlaps, posed, sizeOf, type Spot, type Spots, type Thing } from './things';
 
 /** Why a shelf cannot be laid out so: it is full, its row is too low, something lies across the tops, or a pile would fall. */
 export type Why = 'full' | 'tall' | 'across' | 'tip';
@@ -26,6 +26,8 @@ interface Piece {
   now: number;
   /** Not changed, nor anything on it. */
   same?: boolean;
+  /** Where it would go, when that is not where it was: a figure grows around its middle. */
+  want?: number;
 }
 
 /** Closer than this they touch. */
@@ -40,7 +42,7 @@ export function slide(row: readonly Piece[], lo: number, hi: number): number[] |
     const gap = before ? q.x - before.x - before.was : TOUCH + 1;
     // Something wide on a pile may hang over the lower one beside it. Changed, they may no longer pass under each other.
     const near = q.same && before?.same ? gap : Math.max(gap, 0);
-    const x = gap <= TOUCH ? end + near : Math.max(q.x, end);
+    const x = gap <= TOUCH ? end + near : Math.max(q.want ?? q.x, end);
     xs.push(x);
     end = x + q.now;
   });
@@ -98,7 +100,9 @@ function slideRow(t: Try): Why | null {
   const { L, before, b, placer, N, changed } = t;
   const row = rowOn(L, before, b).map((q) => {
     const e = pileExtent(placer.L, N, { id: q.k, how: N[q.k]! });
-    return { k: q.k, x: q.x, was: q.w, now: e.r - e.l, l: e.l, h: e.h, same: !loadOf(L, before, q.k).some(changed) };
+    const now = e.r - e.l;
+    const middle = L.thing(q.k).shape === 'book' ? {} : { want: q.x + (q.w - now) / 2 };
+    return { k: q.k, x: q.x, was: q.w, now, l: e.l, h: e.h, same: !loadOf(L, before, q.k).some(changed), ...middle };
   });
   for (const [lo, hi] of stretches(b)) {
     const here = row.filter((q) => q.x + q.was / 2 > lo && q.x + q.was / 2 < hi);
@@ -117,12 +121,21 @@ function apart(placer: Placer, N: Spots, piles: ReadonlyArray<readonly string[]>
   return boxes.every((p, i) => boxes.slice(i + 1).every((q) => !p.some((a) => q.some((c) => overlaps(a, c)))));
 }
 
+/** A figure or a loose Pop on something narrower than itself; a book that lies, or a Pop's box, may stick out. */
+function sticksOut(L: Layout, N: Spots, k: string): boolean {
+  const o = N[k]!;
+  const under = N[o.on];
+  if (!under || L.thing(k).shape === 'book' || carries(L.thing(k), o)) return false;
+  return sizeOf(L.thing(k), o)[0] > sizeOf(L.thing(o.on), under)[0] + 0.5;
+}
+
 /** Whether a pile may stand as it does now: under the wood, and no less balanced than before; else why not. */
-function pileWhy({ before, b, placer, N }: Try, load: readonly string[]): Why | null {
+function pileWhy({ L: was, before, b, placer, N }: Try, load: readonly string[]): Why | null {
   const { L } = placer;
   placer.why = '';
   const stands = b.bookcase ? load.every((q) => placer.inside(b, placer.solid(N, q))) : placer.fits(N, load);
   if (!stands) return placer.why === 'tall' ? 'tall' : 'full';
+  if (load.some((q) => sticksOut(L, N, q) && !sticksOut(was, before, q))) return 'tip';
   return load.length === 1 || load.every((q) => isStable(L, N, q) || !isStable(L, before, q)) ? null : 'tip';
 }
 

@@ -1,4 +1,4 @@
-// Dragging a book with the mouse or a finger (package P6 stage 2, spec M9 to M13, decisions 139 to 141): the browser's
+// Dragging a book (or a decoration, spec DD7) with the mouse or a finger (package P6 stage 2, spec M9 to M13, decisions 139 to 141): the browser's
 // pointer events, the hold timer, Esc, a lost focus and touch scrolling, turned into gesture inputs (room/ui/gesture.ts)
 // whose effects the Carrier carries out (room/ui/carrier.ts). The book stays a button in its place on the page, so
 // Tab, the focus and screen readers never lose it; what follows the pointer is a drawing of it (DragLayer).
@@ -14,6 +14,8 @@ const bookOf = (e: Event) => {
   const el = (e.target as Element | null)?.closest?.('[data-book], [data-box], [data-stack]') as HTMLElement | null;
   return el?.dataset.book ?? el?.dataset.box ?? el?.dataset.stack ?? null;
 };
+/** What can be picked up: those, and a decoration, which is never chosen with them (spec DD7). */
+const carriedBy = (e: Event) => bookOf(e) ?? (e.target as Element | null)?.closest?.<HTMLElement>('[data-deco]')?.dataset.deco ?? null;
 
 /** One gesture at a time, fed by the listeners and carried out by the Carrier. */
 class Driver {
@@ -46,7 +48,7 @@ class Driver {
 function pressing(d: Driver) {
   const down = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    const id = e.target instanceof Element && e.target.closest('.room, .boxlist') ? bookOf(e) : null;
+    const id = e.target instanceof Element && e.target.closest('.room, .boxlist') ? carriedBy(e) : null;
     d.clickAfterDrop = false;
     d.send({ type: 'down', pointer: e.pointerId, touch: isTouch(e), id, at: { x: e.clientX, y: e.clientY } });
     clearTimeout(d.timer);
@@ -92,7 +94,7 @@ function guarding(d: Driver) {
   };
   // A long press is not a right click.
   const menu = (e: Event) => {
-    if (d.gesture.kind !== 'idle' && bookOf(e)) e.preventDefault();
+    if (d.gesture.kind !== 'idle' && carriedBy(e)) e.preventDefault();
   };
   return { escape, lost, click, touchMove, menu };
 }

@@ -1,13 +1,16 @@
 // What a drag shows while a book is carried (package P6 stage 2, spec M9 and M10): the book (with what lies on it)
 // under the pointer, and the outline where it would land, or the unpacking box lit up. Kept apart from the room's
 // state, in a small store, so that following the pointer redraws only the drag, never the 2,000 books (decision 140).
-import type { LibraryThing } from '../library';
+import type { LibraryDecoration, LibraryThing } from '../library';
 import type { Box } from '../things';
 import type { OverBox } from './boxDrop';
 
+/** What can be carried: a thing of the collection or a decoration (spec DD7). */
+export type Drawable = LibraryThing | LibraryDecoration;
+
 export interface DragShow {
   /** The carried things as they were drawn when picked up, the first one the book held. */
-  things: readonly LibraryThing[];
+  things: readonly Drawable[];
   /** How many volumes a carried series has (spec U10): more than are drawn. */
   count?: number;
   /** Where the held book's top left corner is now, in room units. */

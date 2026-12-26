@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-26, requests 127 to 131: decorations are dragged after they were put down (spec DD7, DD8); figures and Pops have a look panel, with any size from 50 to 200 percent, and a Pop stands in its box or out of it (spec FP1 to FP7); on the pages figures and Pops are shown whole and CDs square (spec F18, B-053).
+
 2026-12-25, request 126: with several books chosen, the look panel changes all of them at once: thickness, height, colours and how they stand (spec K13 to K16).
 
 2026-12-25, request 125: the buttons above the Library and the Crypt are one line of seven, always the same; what is about one book is in the list under **This book** (spec AB1 to AB5).

@@ -1,7 +1,7 @@
 // What the Library shows, from the collection and the saved rooms (spec L2 to L5, package P5a). Pure: it reads, and
 // changes nothing. A room nobody has arranged yet is shelved on the spot (room/shelving.ts); a saved one is shown as
 // saved (room/saving.ts), except what can no longer stand there (room/drawable.ts).
-import { faceWidth } from './things';
+import { faceWidth, pictured } from './things';
 import type { Item, ItemType } from '../domain/item';
 import { buildSeries, type Series } from '../domain/series';
 import { arrangedHome, type Arranged } from './arranged';
@@ -58,6 +58,7 @@ export interface LibraryDecoration extends SavedDecoration {
   box: Box;
   flipped: boolean;
   board: string;
+  boardId: string;
   /** The bookcase it stands in, when it is in one. */
   bookcase?: string;
 }
@@ -258,7 +259,7 @@ function standing({ decorations, room }: Opened): LibraryDecoration[] {
     if (!saved) return [];
     const box = rectOf(room.layout, room.spots, id);
     const { board, key } = readingKey(room, id, box);
-    return [{ drawn: { ...saved, id, name: room.layout.thing(id).name, box, flipped: !!spot.flipped, board: board.name, ...(board.bookcase ? { bookcase: board.bookcase } : {}) }, key }];
+    return [{ drawn: { ...saved, id, name: room.layout.thing(id).name, box, flipped: !!spot.flipped, board: board.name, boardId: board.id, ...(board.bookcase ? { bookcase: board.bookcase } : {}) }, key }];
   });
   return found.sort((a, b) => byKey(a.key, b.key)).map((f) => f.drawn);
 }
@@ -272,11 +273,10 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[], na
     const item = byId.get(id)!;
     const box = rectOf(room.layout, room.spots, id);
     const { board, key } = readingKey(room, id, box);
-    const { w, h } = room.layout.thing(id);
     const [look, inSeries] = [home.here.state.looks?.[id], series(id)];
     const spine = spineOf(item, { look, series: inSeries });
     const chosen = { ...(look ? { look } : {}), ...(inSeries ? { series: inSeries } : {}) };
-    const thing: LibraryThing = { id, item, spot, box, board: board.name, boardId: board.id, ...(board.bookcase ? { bookcase: board.bookcase } : {}), column: key[0]!, owned: item.status === 'Owned', spine, size: { w, h }, ...chosen };
+    const thing: LibraryThing = { id, item, spot, box, board: board.name, boardId: board.id, ...(board.bookcase ? { bookcase: board.bookcase } : {}), column: key[0]!, owned: item.status === 'Owned', spine, size: pictured(room.layout.thing(id), spot), ...chosen };
     return { thing, key };
   });
   read.sort((a, b) => byKey(a.key, b.key));

@@ -1,16 +1,18 @@
-// The book panel on screen (package P8, spec K1 to K9), joined to the room: opened from the bar or with L, it shows the
-// chosen book beside the room, in place of the Carpentry panel; with several chosen it shows all of them (K13). Every
-// change goes through the same session as the rest of the room (room/session.ts).
+// The look panel on screen (package P8, spec K1 to K9; a figure's or a Pop's: FP1), joined to the room: opened from the
+// bar or with L, it shows the chosen book beside the room, in place of the Carpentry panel; with several chosen it shows
+// all of them (K13, FP7). Every change goes through the same session as the rest of the room (room/session.ts).
 import { useState, type KeyboardEvent, type RefObject } from 'react';
 import type { Item } from '../../domain/item';
 import { bookPanel, hasBookLook } from '../bookPanel';
 import { dyeables } from '../dye';
+import { figurePanel } from '../figurePanel';
 import { groupPanel, type ChosenBooks } from '../groupPanel';
 import { thingOfItem } from '../itemThings';
 import type { Library, LibraryThing } from '../library';
 import { boardsOfWall } from '../wall';
 import { writtenOn } from './BookButton';
 import { Carpentry, type useCarpentry } from './LibraryWood';
+import { shapeOf } from './photoShapes';
 import { bookCommand } from './roomKeys';
 import { WoodPanel } from './WoodPanel';
 
@@ -33,7 +35,7 @@ export type Shown = { one: LibraryThing } | { all: ChosenBooks };
 
 /** One chosen on a shelf is that book; else all that are chosen; with none chosen, the book pressed last. */
 function shownOf({ thing, chosen }: Pick<Deps, 'thing' | 'chosen'>): Shown | null {
-  if (chosen === undefined) return thing && hasBookLook(thing) ? { one: thing } : null;
+  if (chosen === undefined) return thing ? { one: thing } : null;
   if (!chosen) return null;
   const one = chosen.shelved.length === 1 && !chosen.boxed.length;
   return one ? { one: chosen.last } : { all: chosen };
@@ -91,6 +93,11 @@ export function SidePanel({ root, library, look, carpentry, say, said }: Props) 
   const { shown } = look;
   if (!shown) return <Carpentry root={root} library={library} carpentry={carpentry} />;
   const common = { takeFocus: true, run: carpentry.run, say, choose: () => {}, onClose: look.close };
+  const chosen = 'all' in shown ? shown.all : { shelved: [shown.one], boxed: [], last: shown.one, others: 0 };
+  if (!hasBookLook(chosen.last)) {
+    const panel = figurePanel(chosen, { name: writtenOn(chosen.last), boards: boardsOfWall(library.wall), ratioOf: shapeOf });
+    return <WoodPanel panel={panel} shown={'all' in shown ? 'chosen' : `figure:${shown.one.id}`} {...common} />;
+  }
   if ('all' in shown) return <WoodPanel panel={groupPanel(shown.all)} shown="chosen" {...common} />;
   const thing = shown.one;
   const kit = { base: thingOfItem(thing.item), name: writtenOn(thing), boards: boardsOfWall(library.wall), dye: dyeables(thing, library), say: said };

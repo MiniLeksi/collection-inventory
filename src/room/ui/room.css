@@ -293,8 +293,9 @@
   object-fit: cover;
 }
 
-/* A figure or a Pop is drawn as itself, with no spine behind it (P10b, spec CR9). */
+/* A figure or a Pop is drawn as itself, with no spine behind it (P10b, spec CR9), and none of a spine's edges. */
 .book__body--figure {
+  border: 0;
   background: none;
   box-shadow: none;
 }
@@ -311,8 +312,15 @@
   height: 100%;
 }
 
+/* Whole, and with its lowest point on the shelf, whatever its shape (spec FP6, B-054). */
 .figure__photo {
   object-fit: contain;
+  object-position: 50% 100%;
+}
+
+/* A picture of a Pop's box is the box: what stands on it stands on its edge. */
+.figure__photo--boxed {
+  object-fit: fill;
 }
 
 /* A wished book whose place is kept: pale and dashed, so it never looks like one that is owned. */

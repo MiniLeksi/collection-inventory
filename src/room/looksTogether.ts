@@ -16,19 +16,21 @@ import { posed, type Look, type Pose, type Spots, type Thing } from './things';
 /** Said when all of them went elsewhere a moment ago. */
 export const NONE_HERE = 'They are no longer here, so nothing changed.';
 
-const BECAUSE: Record<Why, string> = {
-  full: 'there is no more room on their shelf',
-  tall: 'the shelf above them is in the way',
-  across: 'something lies across the top of them',
-  tip: 'what lies on them would fall',
+/** What stopped it: said of one, then of several. */
+const BECAUSE: Record<Why, readonly [string, string]> = {
+  full: ['there is no more room on its shelf', 'there is no more room on their shelf'],
+  tall: ['the shelf above it is in the way', 'the shelf above them is in the way'],
+  across: ['something lies across the top of it', 'something lies across the top of them'],
+  tip: ['it would not stand firm any more', 'what lies on them would fall'],
 };
+export const because = (why: Why, n: number) => BECAUSE[why][n === 1 ? 0 : 1];
 
-const refused = (state: RoomState, say: string): Outcome => ({ state, say, changed: false });
-const allOf = (n: number) => (n === 2 ? 'Both' : `All ${n}`);
+export const refused = (state: RoomState, say: string): Outcome => ({ state, say, changed: false });
+export const allOf = (n: number) => (n === 2 ? 'Both' : `All ${n}`);
 const changedAll = (n: number) => (n === 1 ? 'Changed.' : `${allOf(n)} are changed.`);
 
 /** An action on those of them that are here: on the shelves, or in the box. */
-const onThem = (ids: readonly string[], f: (L: Layout, state: RoomState, here: { shelved: string[]; all: string[] }) => Outcome): Act => (home) => {
+export const onThem = (ids: readonly string[], f: (L: Layout, state: RoomState, here: { shelved: string[]; all: string[] }) => Outcome): Act => (home) => {
   const { state } = home.here;
   const boxed = new Set(state.box);
   const shelved = ids.filter((id) => state.spots[id]);
@@ -38,7 +40,7 @@ const onThem = (ids: readonly string[], f: (L: Layout, state: RoomState, here: {
 };
 
 /** The chosen ones by the shelf they stand on, also those on something else there, in the order they stand. */
-function byShelf(L: Layout, spots: Spots, ids: readonly string[]): Map<string, string[]> {
+export function byShelf(L: Layout, spots: Spots, ids: readonly string[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const id of ids.toSorted((p, q) => spots[p]!.x - spots[q]!.x)) {
     const [board] = rootOf(L, spots, id);
@@ -48,7 +50,7 @@ function byShelf(L: Layout, spots: Spots, ids: readonly string[]): Map<string, s
 }
 
 /** The largest number from 1 to `most` that works, found by halving, with what it gave, and what stopped it going further. */
-function farthest<T>(most: number, attempt: (n: number) => { got: T } | { why: Why }): { got?: T; n: number; why?: Why } {
+export function farthest<T>(most: number, attempt: (n: number) => { got: T } | { why: Why }): { got?: T; n: number; why?: Why } {
   const all = attempt(most);
   if ('got' in all) return { got: all.got, n: most };
   let best: { got?: T; n: number; why: Why } = { n: 0, why: all.why };
@@ -79,11 +81,12 @@ function resizedOn(L: Layout, spots: Spots, { board, ids, key, want }: Resize & 
   });
 }
 
-function saidOfSizes({ all, short, why, changed }: { all: number; short: number; why?: Why; changed: boolean }): string {
+export function saidOfSizes({ all, short, why, changed }: { all: number; short: number; why?: Why; changed: boolean }): string {
   if (!short) return changed ? changedAll(all) : '';
-  if (!changed) return `They cannot go any further: ${BECAUSE[why!]}.`;
-  const rest = short === all ? 'They' : `${all - short} of ${all} ${all - short === 1 ? 'is' : 'are'} changed. The others`;
-  return `${rest} went as far as they could: ${BECAUSE[why!]}.`;
+  const they = all === 1 ? 'It' : 'They';
+  if (!changed) return `${they} cannot go any further: ${because(why!, all)}.`;
+  const rest = short === all ? they : `${all - short} of ${all} ${all - short === 1 ? 'is' : 'are'} changed. The others`;
+  return `${rest} went as far as ${they.toLowerCase()} could: ${because(why!, all)}.`;
 }
 
 /** Every shelf with some of them laid out again: who is another size now, where all stand, and what stopped some short. */
@@ -172,7 +175,12 @@ export const paintAll = ({ ids, change }: { ids: readonly string[]; change: Pick
   });
 
 /** What is left of a look when there is no room for the first size. */
-const onlySize = ({ w, h }: Look): Look => ({ ...(w ? { w } : {}), ...(h ? { h } : {}) });
+const onlySize = ({ w, h, k, ratio }: Look): Look => ({ ...(w ? { w } : {}), ...(h ? { h } : {}), ...(k ? { k } : {}), ...(ratio ? { ratio } : {}) });
+
+function saidOfPlain(all: number, kept: number): string {
+  if (all === 1) return kept ? 'It keeps its size: there is no room for its old one.' : 'It looks as it did at first.';
+  return kept ? `The old look is back, but ${kept} keep their size: there is no room for their old one.` : 'They look as they did at first.';
+}
 
 /** All as they came: first size, colours, words and spine. On a shelf without room for that, all but their size. */
 export const plainAll = ({ ids, bases }: { ids: readonly string[]; bases: ReadonlyMap<string, Thing> }): Act =>
@@ -197,5 +205,5 @@ export const plainAll = ({ ids, bases }: { ids: readonly string[]; bases: Readon
       else delete looks[id];
     }
     const kept = [...keep].filter((id) => looks[id]).length;
-    return saved(withThings(L, back), { ...state, spots, looks, push: '' }, kept ? `The old look is back, but ${kept} keep their size: there is no room for their old one.` : 'They look as they did at first.');
+    return saved(withThings(L, back), { ...state, spots, looks, push: '' }, saidOfPlain(all.length, kept));
   });

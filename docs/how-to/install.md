@@ -94,6 +94,12 @@ In the Library, many books at once:
 - **One colour for a whole series or row:** press a book, then **This book** above the shelves and **Change its look**. Pick its colours, then press **All of** (the series) or **This whole row** under **The same colours on**. The colour pickers alone still change only that one book.
 - **The same look for several books:** press **Select several**, press the books (or hold `Shift` and press the last one of a row), then the button that says how many are chosen, and **Change their look**. Thickness, height, colours and how they stand then change on all of them, and one **Undo** takes a change back.
 - **A whole series out of the box:** press **Unpack**, then **Whole series**, and drag the series onto a shelf. What does not fit stays in the box for the next shelf. **One by one** goes back to single books.
+In the Crypt, figures and Pops as you want them:
+
+- **Bigger or smaller:** press the figure, then **This figure** (or **This Pop**) above the room and **Change its look**, and slide **Size**. Several at once: **Select several** first.
+- **A Pop out of its box:** the same panel has **Out of its box** and **In its box**. Give the Pop two photos, the box first and the Pop alone second, and each shows at its own time.
+
+Decorations: after you put one down with **Decorate**, drag it where you want it, like a book, or press it and use **Move it to**.
 
 ## Removing it
 

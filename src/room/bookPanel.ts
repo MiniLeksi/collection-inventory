@@ -22,7 +22,7 @@ export interface BookKit {
   say: string;
 }
 
-/** Books of every kind have a look to change; a figure or a Pop has not (its drawing comes with P10). */
+/** Manga, books and CDs have a spine to change; a figure and a Pop have a panel of their own (figurePanel.ts). */
 export const hasBookLook = (thing: LibraryThing): boolean => ['Manga', 'Book', 'CD'].includes(thing.item.type);
 
 /** The tilt the prototype's slider gives, in degrees each way and in one step. */
@@ -38,9 +38,13 @@ function standing(thing: LibraryThing, kit: BookKit): Group {
   const poses: Control = { kind: 'pressed', key: 'pose', label: 'How it stands', three: true, options: POSES.map(([p, label]) => ({ label, pressed: spot.pose === p, act: () => poseBook({ id, pose: p }) })) };
   const tilt: Control = { kind: 'range', key: 'tilt', label: 'Tilt', value: spot.angle ?? 0, min: -TILT, max: TILT, step: TILT_STEP, words: tiltWords, act: (angle) => leanBook({ id, angle }) };
   const flip: Control = { kind: 'button', key: 'flip', label: spot.flipped ? 'Turn it the right way up' : 'Turn it upside down', act: () => flipBook({ id }) };
-  const options = [{ value: '', label: 'Choose a place' }, ...kit.boards.filter((b) => b.id !== thing.boardId).map((b) => ({ value: b.id, label: b.name }))];
-  const move: Control = { kind: 'move', key: 'move', label: 'Move it to', button: 'Move it', options, act: (board) => moveToBoard({ id, board }) };
-  return { key: 'stand', controls: [poses, ...(spot.pose === 'flat' ? [] : [tilt]), flip, move] };
+  return { key: 'stand', controls: [poses, ...(spot.pose === 'flat' ? [] : [tilt]), flip, moveIt(thing, kit.boards)] };
+}
+
+/** Another shelf of the wall, chosen from a list. */
+export function moveIt({ id, boardId }: Pick<LibraryThing, 'id' | 'boardId'>, boards: BookKit['boards']): Extract<Control, { kind: 'move' }> {
+  const options = [{ value: '', label: 'Choose a place' }, ...boards.filter((b) => b.id !== boardId).map((b) => ({ value: b.id, label: b.name }))];
+  return { kind: 'move', key: 'move', label: 'Move it to', button: 'Move it', options, act: (board) => moveToBoard({ id, board }) };
 }
 
 function sizes(thing: LibraryThing, { base, say }: BookKit): Group {

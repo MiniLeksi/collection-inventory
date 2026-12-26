@@ -6,7 +6,7 @@ Status: **draft, waiting for the owner's OK**. The look itself (colors, shapes) 
 
 | Screen | What is on it |
 |---|---|
-| **Collection** (home) | A search bar always at the top. Tabs: All · Manga · CDs · Figures · Funko Pops · Books · Wishlist. A grid of cover cards (name, volume, edition, an Owned or Wishlist badge). A Filters button opens the filter panel (F4) |
+| **Collection** (home) | A search bar always at the top. Tabs: All · Manga · CDs · Figures · Funko Pops · Books · Wishlist. A grid of cover cards (name, volume, edition, an Owned or Wishlist badge); a CD's picture is square, a figure's and a Pop's is shown whole, a book's fills its tall card (F18). A Filters button opens the filter panel (F4) |
 | **Item** | Large cover, then a photo strip. All fields, the series link (opens Series), and the price. Buttons: Edit, Delete, and **Mark as bought** (wishlist items only) |
 | **Add / Edit** | Pick a type first, then only that type's fields. Photos: drop zone, file picker, and camera on the phone. "+ alternative name". Series picker with "create new". For manga, an **Add next volume** button reuses the series, author and publisher with the volume +1. The duplicate warning appears inline while typing (F14) |
 | **Series** | Name, then sections Manga (in volume order, with "Missing: …"), Figures and Funko Pops (F7, F15) |

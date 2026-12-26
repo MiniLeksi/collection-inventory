@@ -5,7 +5,7 @@ import { addDecoration, hang, drag as dragAct, nudgeHanging, sizeHanging, takeDo
 import { stepAlong, intoBox } from '../moving';
 import { forgetPicture, hangOwn, pictureOn } from '../pictureActs';
 import type { Question } from './RoomQuestion';
-import type { Act } from '../editing';
+import type { Act, Said } from '../editing';
 import type { RoomSession } from '../session';
 import type { RoomName } from '../wall';
 import { useHaunting } from './useHaunting';
@@ -14,7 +14,7 @@ import type { HangingMoves } from './Hangings';
 import { middleOfView, pixelsPerUnit } from './RoomStage';
 
 interface Kit {
-  run: (act: Act) => void;
+  run: (act: Act) => Promise<Said>;
   choose: (id: string | null) => void;
   chosen: string | null;
   putAway: (id: string) => void;
@@ -46,10 +46,11 @@ function movesFor({ run, choose, chosen, putAway, close, ask, middle }: Kit): { 
         run(intoBox(id));
         choose(null);
       },
+      onMove: (to) => run(to()),
       onHang: (kind) => run(hang({ kind, middle: middle() })),
       onOwn: ({ id, ...p }) => run(id ? pictureOn({ id, ...p, added: Date.now() }) : hangOwn({ ...p, added: Date.now(), middle: middle() })),
       onHangOwn: ({ id: _, ...p }) => run(hangOwn({ ...p, middle: middle() })),
-      onForget: (id) => void ask({ text: 'Take this picture off your list? What hangs on the wall stays. Undo brings it back.', yes: 'Take it off', no: 'Keep it' }).then((yes) => yes && run(forgetPicture({ id }))),
+      onForget: (id) => void ask({ text: 'Take this picture off your list? What hangs on the wall stays. Undo brings it back.', yes: 'Take it off', no: 'Keep it' }).then((yes) => void (yes && run(forgetPicture({ id })))),
       onStep,
       onSize: (change) => run(sizeHanging(change)),
       onTurn: (id) => run(turnHanging({ id })),
@@ -78,7 +79,11 @@ export function useDecor(root: RefObject<HTMLDivElement | null>, { session, shut
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const stage = () => root.current?.querySelector<HTMLElement>('.room');
-  const run = (act: Act) => void session.act(act).then((said) => said.made && setChosen(said.made));
+  const run = async (act: Act) => {
+    const said = await session.act(act);
+    if (said.made) setChosen(said.made);
+    return said;
+  };
   const choose = (id: string | null) => {
     if (!open) shutOthers();
     setOpen(true);

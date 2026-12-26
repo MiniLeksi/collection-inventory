@@ -197,7 +197,7 @@ function usePanels(root: RefObject<HTMLDivElement | null>, { session, library, a
 
 /** What stands beside the room: the unpacking box or Decorate while open, else the other panels (which may be shut). */
 function Beside({ box, decor, library, drag, picked, children }: { picked: ReadonlySet<string>; box: ReturnType<typeof useBox>; decor: ReturnType<typeof useDecor>; library: Library; drag: ReturnType<typeof useBookDrag>; children: ReactNode }) {
-  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} standing={library.decorations.find((d) => d.id === decor.chosen) ?? null} pictures={library.pictures} moves={decor.panel} haunting={decor.haunting} room={library.wall.room} />;
+  if (decor.open) return <DecorPanel chosen={library.hangings.find(({ h }) => h.id === decor.chosen)?.h ?? null} standing={library.decorations.find((d) => d.id === decor.chosen) ?? null} pictures={library.pictures} boards={boardsOfWall(library.wall)} moves={decor.panel} haunting={decor.haunting} room={library.wall.room} />;
   if (!box.open) return children;
   return <BoxPanel box={box} things={library.box} unread={library.unread} boards={boardsOfWall(library.wall)} held={drag.held} picked={picked} drag={drag.store} />;
 }

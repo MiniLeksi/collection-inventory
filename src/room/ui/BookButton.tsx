@@ -7,7 +7,7 @@ import { usePhotoUrl } from '../../ui/photoUrl';
 import type { LibraryThing } from '../library';
 import { lettering } from '../spines';
 import { faceWidth } from '../things';
-import { FigureArt } from './FigureArt';
+import { FigureArt, photoOf } from './FigureArt';
 import { useNear } from './useNear';
 
 /** The picture's own size, before it is turned. */
@@ -64,7 +64,7 @@ function CoverFront({ thing, url }: { thing: LibraryThing; url?: string }) {
 export function Picture({ thing }: { thing: LibraryThing }) {
   const figure = thing.item.type === 'Figure' || thing.item.type === 'Funko Pop';
   const cover = thing.spot.pose === 'face';
-  const url = usePhotoUrl(cover || figure ? thing.item.photos?.[0] : thing.spine.ownPhoto);
+  const url = usePhotoUrl(figure ? photoOf(thing) : cover ? thing.item.photos?.[0] : thing.spine.ownPhoto);
   const [w, h] = pictureSize(thing);
   const placed = { width: w, height: h, left: (thing.box.w - w) / 2, top: (thing.box.h - h) / 2, transform: `rotate(${turnOf(thing)}deg)` };
   const style = figure ? placed : { ...placed, background: thing.spine.colour, color: thing.spine.ink };

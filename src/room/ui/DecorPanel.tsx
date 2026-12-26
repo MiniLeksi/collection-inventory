@@ -5,6 +5,9 @@ import { HANG, hangSize, isSticker, specOf, type HangKind, type Hanging } from '
 import { PART_NAMES, PARTS } from '../haunting';
 import { DECORATION_KINDS, DECORATIONS, FLAMES, type DecorationKind } from '../decorations';
 import type { LibraryDecoration } from '../library';
+import { moveIt, type BookKit } from '../bookPanel';
+import type { Act, Said } from '../editing';
+import { Move } from './BookControls';
 import { DecoArt } from './Decorations';
 import { OwnPictures, type PictureMoves } from './OwnPictures';
 import type { OwnPicture } from '../ownPictures';
@@ -26,6 +29,8 @@ export interface DecorMoves extends PictureMoves {
   onSlide: (move: { id: string; d: 1 | -1 }) => void;
   onFlame: (flame: { id: string; lit: boolean }) => void;
   onRemove: (id: string) => void;
+  /** To another shelf (spec DD8). */
+  onMove: (to: () => Act) => Promise<Said>;
   onClose: () => void;
 }
 
@@ -76,16 +81,18 @@ function Chosen({ h, moves }: { h: Hanging; moves: DecorMoves }) {
 }
 
 /** What can be done to the chosen decoration. */
-function Standing({ d, moves }: { d: LibraryDecoration; moves: DecorMoves }) {
+function Standing({ d, boards, moves }: Pick<Props, 'moves' | 'boards'> & { d: LibraryDecoration }) {
   return (
     <div className="wood__group" role="group" aria-label={d.name}>
       <h3 className="wood__heading">{d.name}</h3>
       <p className="wood__tip">On: {d.board}</p>
+      <p className="wood__tip">Drag it anywhere in the room.</p>
       <div className="decor__row">
         <Button words="← Left" onPress={() => moves.onSlide({ id: d.id, d: -1 })} />
         <Button words="→ Right" onPress={() => moves.onSlide({ id: d.id, d: 1 })} />
         {FLAMES.has(d.kind) && <Button words={d.lit ? 'Blow it out' : 'Light it'} onPress={() => moves.onFlame({ id: d.id, lit: !d.lit })} />}
       </div>
+      <Move key={d.id} c={moveIt(d, boards)} run={moves.onMove} />
       <Button words="Put it away" onPress={() => moves.onRemove(d.id)} />
     </div>
   );
@@ -120,12 +127,14 @@ interface Props {
   /** The chosen decoration, when it is one of those on the shelves. */
   standing: LibraryDecoration | null;
   pictures: readonly OwnPicture[];
+  /** Every shelf of the room, to move a decoration to. */
+  boards: BookKit['boards'];
   moves: DecorMoves;
   haunting: HauntingNow;
   room: RoomName;
 }
 
-export function DecorPanel({ chosen, standing, pictures, moves, haunting, room }: Props) {
+export function DecorPanel({ chosen, standing, pictures, boards, moves, haunting, room }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Takes the focus on opening, unless a hanging already has it (chosen by a press).
   useEffect(() => {
@@ -142,7 +151,7 @@ export function DecorPanel({ chosen, standing, pictures, moves, haunting, room }
         </button>
       </div>
       {chosen && <Chosen h={chosen} moves={moves} />}
-      {standing && <Standing d={standing} moves={moves} />}
+      {standing && <Standing d={standing} boards={boards} moves={moves} />}
       {!chosen && !standing && <p className="wood__tip">Choose something below, or press one in the room to change it.</p>}
       <div className="decor__kinds" role="group" aria-label="Hang up">
         {KINDS.map((k) => (

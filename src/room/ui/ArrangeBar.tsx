@@ -65,7 +65,7 @@ interface Props {
   onBox: () => void;
   /** Opens a gap a finger wide after the chosen book (package P7a, spec W6). */
   onGap: () => void;
-  /** Opens the chosen book's panel (spec K1). None for a figure or a Pop. */
+  /** Opens the chosen thing's look panel (spec K1 and FP1). */
   onLook?: () => void;
   /** Takes it through the door to the other room, by way of the unpacking box (spec CR5). */
   carry: { to: 'Crypt' | 'Library'; onCarry: () => void };

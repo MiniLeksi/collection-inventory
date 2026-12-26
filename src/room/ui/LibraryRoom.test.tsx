@@ -224,7 +224,7 @@ describe('the Library on screen', () => {
     const gojo = await screen.findByRole('button', { name: /Gojo, / });
     await waitFor(() => expect(gojo.querySelector('img.figure__photo')).not.toBeNull());
     const ryuk = screen.getByRole('button', { name: /Ryuk, / });
-    expect(ryuk.querySelector('svg.figure__drawing--pop')).not.toBeNull();
+    expect(ryuk.querySelector('svg.figure__drawing--box')).not.toBeNull(); // in its box, as it came (FP4)
     expect(screen.getByRole('button', { name: /Nue, / }).querySelector('svg.figure__drawing--figure')).not.toBeNull();
     for (const b of [gojo, ryuk]) {
       expect(b.querySelector('.spine, .book__cover')).toBeNull();

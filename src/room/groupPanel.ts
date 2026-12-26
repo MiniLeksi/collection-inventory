@@ -8,7 +8,10 @@ import { flipAll, paintAll, plainAll, poseAll, resizeAll } from './looksTogether
 import { SIZE_LIMITS } from './things';
 import type { Control, Group, Panel } from './woodPanel';
 
-/** Those chosen whose look can be changed, in the order they were chosen, and how many others are chosen with them. */
+/**
+ * Those chosen whose look can be changed together, in the order they were chosen, and how many others are chosen with
+ * them: the books, or with no book among them the figures and Pops (spec FP7).
+ */
 export interface ChosenBooks {
   shelved: readonly LibraryThing[];
   boxed: readonly LibraryThing[];
@@ -20,7 +23,8 @@ export interface ChosenBooks {
 export function chosenBooks(library: Library | null, ids: ReadonlySet<string>): ChosenBooks | null {
   if (!library || !ids.size) return null;
   const order = new Map([...ids].map((id, i) => [id, i]));
-  const chosen = (things: readonly LibraryThing[]) => things.filter((t) => order.has(t.id) && hasBookLook(t)).toSorted((p, q) => order.get(p.id)! - order.get(q.id)!);
+  const books = [...library.things, ...library.box].some((t) => order.has(t.id) && hasBookLook(t));
+  const chosen = (things: readonly LibraryThing[]) => things.filter((t) => order.has(t.id) && hasBookLook(t) === books).toSorted((p, q) => order.get(p.id)! - order.get(q.id)!);
   const [shelved, boxed] = [chosen(library.things), chosen(library.box)];
   const all = [...shelved, ...boxed];
   if (!all.length) return null;

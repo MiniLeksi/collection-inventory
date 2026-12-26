@@ -6,7 +6,7 @@
 import type { Item } from '../../domain/item';
 import { aimAt, crateOf, outlineOf, pickUp, type Aim, type Carried } from '../aim';
 import { layoutFor } from '../carpentry';
-import { libraryHome, type Library, type LibraryThing } from '../library';
+import { libraryHome, type Library } from '../library';
 import { dropAt } from '../moving';
 import { STANDING } from '../place';
 import type { Act } from '../editing';
@@ -19,7 +19,7 @@ import type { Box } from '../things';
 import { dropTogether, holderOf, packTogether, pickUpAll, type Group } from '../together';
 import { dropFromBox, moveInBox, packAt } from '../unpacking';
 import { overBoxAt } from './boxDrop';
-import { DragStore, type DragShow } from './dragShow';
+import { DragStore, type Drawable, type DragShow } from './dragShow';
 import { edgeWalker } from './edgeWalk';
 import type { Effect, Point } from './gesture';
 import { drawnTogether } from './heldTogether';
@@ -82,7 +82,7 @@ export function roomPoint(root: HTMLElement | null, at: Point, viewTop: number):
 const outOfBox = (home: Home, id: string): Carried => ({ id, how: STANDING, rest: home.here.state.spots, up: {} });
 
 /** Where the pointer holds it: where it was pressed on a shelf; a thing out of the box by its middle, a little down. */
-const gripOf = (thing: LibraryThing, p: Point, boxed: boolean): Point => (boxed ? { x: thing.box.w / 2, y: 70 } : { x: p.x - thing.box.x, y: p.y - thing.box.y });
+const gripOf = (thing: Drawable, p: Point, boxed: boolean): Point => (boxed ? { x: thing.box.w / 2, y: 70 } : { x: p.x - thing.box.x, y: p.y - thing.box.y });
 
 /** The most volumes of a carried stack that are drawn: the outline shows where all of them go. */
 const DRAWN = 6;
@@ -113,7 +113,7 @@ function heldTogether(now: Now, view: Extract<RoomView, { kind: 'open' }>, { id,
   }
   const held = holderOf(group, id);
   const unit = group.units.find((u) => u.id === held)!;
-  const all = new Map([...library.things, ...library.box].map((t) => [t.id, t]));
+  const all = new Map([...standingIn(library), ...library.box].map((t) => [t.id, t]));
   const thing = all.get(held)!;
   const boxed = !home.here.state.spots[held];
   const others = group.units.filter((u) => u !== unit).flatMap((u) => [u.id, ...Object.keys(u.up)]);
@@ -129,22 +129,26 @@ function heldAtOnce(now: Now, view: Extract<RoomView, { kind: 'open' }>, press: 
   return ids.size > 1 && ids.has(press.id) ? heldTogether(now, view, press) : undefined;
 }
 
+/** Everything that can be picked up off the shelves. */
+const standingIn = (library: Library): Drawable[] => [...library.things, ...library.decorations];
+
 /** The thing under the press, from a shelf (with what lies on it) or out of the box; null when it cannot be picked up. */
 function holdOf(now: Now, id: string, p: Point): Hold | null {
-  const shelved = now.library?.things.find((t) => t.id === id);
-  const thing = shelved ?? now.library?.box.find((t) => t.id === id);
-  if (now.view.kind !== 'open') return null;
+  if (now.view.kind !== 'open' || !now.library) return null;
+  const standing = standingIn(now.library);
+  const shelved = standing.find((t) => t.id === id);
+  const thing = shelved ?? now.library.box.find((t) => t.id === id);
   const several = heldAtOnce(now, now.view, { id, p });
   if (several !== undefined) return several;
   if (!thing) return null;
-  const home = libraryHome(now.items, now.view.parts, now.library!.wall.room).shown;
+  const home = libraryHome(now.items, now.view.parts, now.library.wall.room).shown;
   const L = layoutFor(home.here);
   const carried = shelved ? pickUp(L, home.here.state.spots, id) : outOfBox(home, id);
   if ('say' in carried) {
     now.say(carried.say);
     return null;
   }
-  const things = [thing, ...now.library!.things.filter((t) => t.id !== id && t.id in carried.up)];
+  const things = [thing, ...standing.filter((t) => t.id !== id && t.id in carried.up)];
   return { id, carried, L, crate: crateOf(home.here.wall), grip: gripOf(thing, p, !shelved), show: { things }, boxed: !shelved, moving: [id, ...Object.keys(carried.up)], view: now.view };
 }
 

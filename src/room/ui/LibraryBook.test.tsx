@@ -111,14 +111,15 @@ describe('K1 opening the panel', () => {
     expect(panel()).toBeNull(); // the book panel does not come back by itself
   });
 
-  it('L on a figure does nothing at all: it is not put in the box', async () => {
+  it('FP1: L on a figure opens its own panel, also of a wished one, and changes nothing by itself', async () => {
     await saveRooms(db, [], [{ id: 'c1', kind: 'bookcase', room: 'lib', x: 0, name: 'Oak' }, { id: placeId('f1'), kind: 'place', at: { room: 'lib', on: 'c1:s1', x: 0, pose: 'stand' } }]);
     show([item('f1', { type: 'Figure', names: ['Guts'], status: 'Wishlist' })]);
     const figure = await book(/^Guts,/);
     act(() => figure.focus());
     const changes = await db.changes.count();
     await userEvent.setup().keyboard('l');
-    expect(panel()).toBeNull();
+    expect(heading('Guts')).toHaveFocus();
+    expect(inPanel().getByText('It is on your wishlist, so it stays pale until you own it.')).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 100));
     expect(screen.queryByRole('alertdialog')).toBeNull(); // no question about the box
     expect(await db.changes.count()).toBe(changes);
@@ -146,13 +147,16 @@ describe('K1 opening the panel', () => {
     await waitFor(() => expect(heading('Berserk 3')).toHaveFocus());
   });
 
-  it('a figure has no such button', async () => {
+  it('FP1: a figure has that button too, and nothing about spines in its panel', async () => {
     await saveRooms(db, [], [{ id: 'c1', kind: 'bookcase', room: 'lib', x: 0, name: 'Oak' }, { id: placeId('f1'), kind: 'place', at: { room: 'lib', on: 'c1:s1', x: 0, pose: 'stand' } }]);
     show([item('f1', { type: 'Figure', names: ['Guts'] })]);
     fireEvent.pointerDown(await book(/^Guts,/));
     fireEvent.click(screen.getByRole('button', { name: 'This figure' }));
     expect(screen.getByRole('button', { name: 'Move left' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Change its look' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Change its look' }));
+    expect(heading('Guts')).toBeInTheDocument();
+    expect(inPanel().getByRole('slider', { name: /^Size/ })).toBeInTheDocument();
+    for (const name of [/Thickness/, /Tilt/]) expect(inPanel().queryByRole('slider', { name })).toBeNull();
   });
 });
 

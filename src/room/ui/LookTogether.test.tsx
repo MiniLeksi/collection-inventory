@@ -122,35 +122,34 @@ describe('K13 the panel for all that are chosen', () => {
     await waitFor(async () => expect(await looks()).toEqual({}));
   });
 
-  it('figures among them keep their own look and are counted out; with only figures there is nothing to change', async () => {
+  it('figures among them keep their own look and are counted out; with only figures the panel is theirs (FP7)', async () => {
     const at = (id: string, x: number): RoomPart => ({ id: placeId(id), kind: 'place', at: { room: 'lib', on: 'c1:s1', x, pose: 'stand' } });
     await saveRooms(db, [], [{ id: 'c1', kind: 'bookcase', room: 'lib', x: 0, name: 'Oak' }, at('b1', 0), at('b2', 40), at('f1', 100), at('f2', 200)]);
     show([...five.slice(0, 2), item('f1', { type: 'Figure', names: ['Guts'] }), item('f2', { type: 'Figure', names: ['Casca'] })]);
     const press = async (name: RegExp) => fireEvent.click(await screen.findByRole('button', { name }), { ctrlKey: true });
     await press(/^Guts,/);
     await press(/^Casca,/);
-    const user = userEvent.setup();
-    await user.click(chosenButton(2));
-    expect(screen.queryByRole('button', { name: 'Change their look' })).toBeNull();
-    await user.keyboard('{Escape}');
+    const user = await openForAll(2);
+    expect(slider(/^Size/)).toBeInTheDocument();
+    expect(inPanel().queryByRole('slider', { name: /Thickness/ })).toBeNull();
+    await user.click(inPanel().getByRole('button', { name: 'Close' }));
     await choose(1, 2);
     await openForAll(4);
     expect(heading('4 chosen')).toBeInTheDocument();
     expect(inPanel().getByText('The 2 figures and Pops you chose keep their own look.')).toBeInTheDocument();
   });
 
-  it('a book let go again while only a figure stays chosen: its look is not offered, and its open panel shuts', async () => {
+  it('a book let go again while only a figure stays chosen: the panel turns to the figure', async () => {
     const at = (id: string, x: number): RoomPart => ({ id: placeId(id), kind: 'place', at: { room: 'lib', on: 'c1:s1', x, pose: 'stand' } });
     await saveRooms(db, [], [{ id: 'c1', kind: 'bookcase', room: 'lib', x: 0, name: 'Oak' }, at('b1', 0), at('f1', 100)]);
     show([five[0]!, item('f1', { type: 'Figure', names: ['Guts'] })]);
     fireEvent.click(await screen.findByRole('button', { name: /^Guts,/ }), { ctrlKey: true });
     await choose(1);
-    const user = await openForAll(2);
-    expect(heading('Berserk 1')).toBeInTheDocument(); // the only one with a look to change
+    await openForAll(2);
+    expect(heading('Berserk 1')).toBeInTheDocument(); // the only book among them
     await choose(1); // let go: only the figure is chosen now
-    expect(panel()).toBeNull();
-    await user.click(chosenButton(1));
-    expect(screen.queryByRole('button', { name: /Change (its|their) look/ })).toBeNull();
+    expect(heading('Guts')).toBeInTheDocument();
+    expect(slider(/^Size/)).toBeInTheDocument();
   });
 
   it('Close gives the focus back to the button above the room, with all still chosen', async () => {

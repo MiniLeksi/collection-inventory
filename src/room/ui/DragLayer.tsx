@@ -4,9 +4,9 @@
 // page itself (package P9). A drawing only: the books stay buttons in their places for Tab and screen readers.
 import { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import type { LibraryThing } from '../library';
 import { Picture } from './BookButton';
-import type { DragStore } from './dragShow';
+import { DecoArt } from './Decorations';
+import type { Drawable, DragStore } from './dragShow';
 
 interface Props {
   store: DragStore;
@@ -15,17 +15,19 @@ interface Props {
   crate: { x: number; y: number; w: number; h: number };
 }
 
+const Likeness = ({ thing }: { thing: Drawable }) => ('item' in thing ? <Picture thing={thing} /> : <DecoArt kind={thing.kind} lit={thing.lit} flipped={thing.flipped} />);
+
 /** How many go along, when a whole series is carried (spec U10). */
 const Count = ({ of }: { of?: number }) => (of && of > 1 ? <span className="boxed__count">{of}</span> : null);
 
 /** The thing held, under the pointer wherever it is on the page; the page's zoom is taken out of the screen's pixels. */
-function Ghost({ thing, at, count }: { thing: LibraryThing; at: { x: number; y: number }; count?: number }) {
+function Ghost({ thing, at, count }: { thing: Drawable; at: { x: number; y: number }; count?: number }) {
   const zoom = Number(document.documentElement.style.getPropertyValue('--zoom')) || 1;
   const { w, h } = thing.box;
   return createPortal(
     <div className="dragghost" aria-hidden="true" style={{ left: at.x / zoom - w / 2, top: at.y / zoom - h / 2 }}>
       <span className="book drag__book" style={{ width: w, height: h }}>
-        <Picture thing={thing} />
+        <Likeness thing={thing} />
       </span>
       <Count of={count} />
     </div>,
@@ -48,7 +50,7 @@ export function DragLayer({ store, viewTop, crate }: Props) {
       <div className="drag__carried" style={{ transform: `translate(${show.at.x - held.box.x}px, ${show.at.y - held.box.y - viewTop}px)` }}>
         {show.things.map((t) => (
           <span key={t.id} className="book drag__book" style={{ left: t.box.x, top: t.box.y, width: t.box.w, height: t.box.h }}>
-            <Picture thing={t} />
+            <Likeness thing={t} />
           </span>
         ))}
         <Count of={show.count} />

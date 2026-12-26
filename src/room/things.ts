@@ -33,19 +33,31 @@ export interface Thing {
 
 /**
  * The owner's own look for a thing. Only the sizes matter to the room rules: a book's own width and height, or the
- * scale of anything else. The rest (colours, title, picture) is kept as it is.
+ * scale of anything else, and the shape of a figure's picture (`ratio`, width by height). The rest (colours, title,
+ * picture) is kept as it is.
  */
-export type Look = { w?: number; h?: number; k?: number } & Record<string, unknown>;
+export type Look = { w?: number; h?: number; k?: number; ratio?: number } & Record<string, unknown>;
 
 /** The smallest and largest sizes the owner may give (the prototype's LIM): book width and height, and scale in %. */
 export const SIZE_LIMITS = { w: [14, 64], h: [90, 150], k: [60, 170] } as const;
+
+/** The smallest and largest size of a figure or a Pop, in % (spec FP2), and one step. */
+export const FIGURE_SCALE = { min: 50, max: 200, step: 5 } as const;
+
+/** A figure in the shape of its picture, as large as the picture is drawn in its first frame (spec FP3). */
+function framed(base: Thing, ratio?: number): Pick<Thing, 'w' | 'h'> {
+  if (base.shape !== 'figure' || !ratio) return base;
+  const h = Math.min(base.h, base.w / ratio);
+  return { w: h * ratio, h };
+}
 
 /** A thing as it looks: a book with its own sizes, anything else scaled (0 or missing keeps the first size). */
 export function looked(base: Thing, look?: Look): Thing {
   if (base.shape === 'book') return { ...base, w: look?.w || base.w, h: look?.h || base.h };
   const k = look?.k || 1;
   const { scale: _, ...rest } = base;
-  return { ...rest, w: base.w * k, h: base.h * k, ...(k !== 1 ? { scale: k } : {}) };
+  const { w, h } = framed(base, look?.ratio);
+  return { ...rest, w: w * k, h: h * k, ...(k !== 1 ? { scale: k } : {}) };
 }
 
 /** Where a thing stands in a room: on a board or on another thing (`on`), how far along, and how. */
@@ -99,6 +111,13 @@ export function sizeOf(thing: Thing, how: HowItStands): [number, number] {
   const cos = Math.cos(t);
   const sin = Math.sin(t);
   return [w * cos + thing.h * sin, thing.h * cos + w * sin];
+}
+
+/** The size its picture is drawn at: a Pop's in or out of its box, anything else's own. */
+export function pictured(thing: Thing, how: Pick<Spot, 'view'>): Pick<Thing, 'w' | 'h'> {
+  if (!thing.views) return { w: thing.w, h: thing.h };
+  const [w, h] = sizeOf(thing, { pose: 'stand', ...how });
+  return { w, h };
 }
 
 /** Can something stand or lie on it? A book lying flat carries, and so does a Pop in its box. */

@@ -61,11 +61,13 @@ interface Props {
   viewTop: number;
   chosen: string | null;
   smoke: boolean;
+  /** Carried by the pointer: drawn faint in their places (spec DD7). */
+  held: ReadonlySet<string>;
   onChoose: (id: string) => void;
 }
 
-export function Decorations({ decorations, viewTop, chosen, smoke, onChoose }: Props) {
-  const smoking = smoke ? decorations.filter((d) => SMOKE[d.kind] && (d.lit || !FLAMES.has(d.kind))).slice(0, SMOKING) : [];
+export function Decorations({ decorations, viewTop, chosen, smoke, held, onChoose }: Props) {
+  const smoking = smoke ? decorations.filter((d) => !held.has(d.id) && SMOKE[d.kind] && (d.lit || !FLAMES.has(d.kind))).slice(0, SMOKING) : [];
   return (
     <>
       {decorations.map((d) => (
@@ -73,11 +75,13 @@ export function Decorations({ decorations, viewTop, chosen, smoke, onChoose }: P
           key={d.id}
           type="button"
           data-deco={d.id}
-          className={`deco${chosen === d.id ? ' hanging--chosen' : ''}`}
-          aria-label={`${d.name}, ${d.board}. Press to change it`}
+          className={`deco${chosen === d.id ? ' hanging--chosen' : ''}${held.has(d.id) ? ' deco--held' : ''}`}
+          aria-label={`${d.name}, ${d.board}. Drag it, or press to change it`}
           aria-pressed={chosen === d.id}
           title={d.name}
           style={{ left: d.box.x, top: d.box.y - viewTop, width: d.box.w, height: d.box.h }}
+          // With another one in the panel, the one taken hold of is the one meant (spec DD7).
+          onPointerDown={() => chosen && chosen !== d.id && onChoose(d.id)}
           onClick={() => onChoose(d.id)}
         >
           <DecoArt kind={d.kind} lit={d.lit} flipped={d.flipped} />
