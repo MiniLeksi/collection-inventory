@@ -256,6 +256,11 @@
   width: var(--ph-pic);
 }
 
+/* A figure or a Pop is seen whole, whatever the shape of its picture (spec F18). */
+.ph-thumb--whole {
+  object-fit: contain;
+}
+
 .ph-bar {
   flex: none;
   display: flex;

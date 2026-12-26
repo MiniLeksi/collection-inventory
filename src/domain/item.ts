@@ -40,6 +40,17 @@ export interface Item {
   updatedAt: string;
 }
 
+/**
+ * The shape a thing's picture is shown in on every page (spec F18): a CD's is square, a figure's or a Pop's is seen
+ * whole whatever its shape (B-053), a book's fills a tall card.
+ */
+export type PictureShape = 'square' | 'whole' | 'tall';
+
+export function pictureShape(type: ItemType): PictureShape {
+  if (type === 'CD') return 'square';
+  return type === 'Figure' || type === 'Funko Pop' ? 'whole' : 'tall';
+}
+
 /** Optional text fields a type can have, besides names, status, edition, price and photos (which all types have). */
 type OptionalField = 'volume' | 'series' | 'publisher' | 'genre' | 'year' | 'number';
 

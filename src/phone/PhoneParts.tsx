@@ -1,6 +1,7 @@
 // Small pieces the phone's pages share: a row of choices, a picture with a drawn stand-in, and the grouped list.
 // Nothing here changes the collection (decision 110): every button only changes what is shown.
 import { usePhotoUrl } from '../ui/photoUrl';
+import type { PictureShape } from '../domain/item';
 import type { PhoneRow } from './phoneModel';
 
 /** A heading with its rows: a list page's group or a Search result's. A group with no `open` is open. */
@@ -34,9 +35,9 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
 }
 
 /** A small cover: the saved photo, or a plain tile with the first letter until there is one. */
-export function PhoneThumb({ photo, title, tall = true }: { photo: string | undefined; title: string; tall?: boolean }) {
+export function PhoneThumb({ photo, title, shape: is }: { photo: string | undefined; title: string; shape: PictureShape }) {
   const url = usePhotoUrl(photo);
-  const shape = tall ? 'ph-thumb' : 'ph-thumb ph-thumb--square';
+  const shape = `ph-thumb ph-thumb--${is}`;
   if (url) return <img className={`${shape} ph-thumb--photo`} src={url} alt="" decoding="async" />;
   return (
     <span className={shape} aria-hidden="true">
@@ -49,19 +50,17 @@ interface RowsProps {
   rows: readonly PhoneRow[];
   /** False when the owner chose "Off" for pictures. */
   pictures: boolean;
-  /** CD covers are square, books and figures are tall. */
-  square: boolean;
   onOpen: (id: string) => void;
 }
 
 /** The rows of one group: cover, name, details, and the Have or Missing mark with the top price if wanted. */
-export function Rows({ rows, pictures, square, onOpen }: RowsProps) {
+export function Rows({ rows, pictures, onOpen }: RowsProps) {
   return (
     <ul className="ph-rows">
       {rows.map((row) => (
         <li key={row.id}>
           <button type="button" className="ph-row" onClick={() => onOpen(row.id)}>
-            {pictures && <PhoneThumb photo={row.photo} title={row.title} tall={!square} />}
+            {pictures && <PhoneThumb photo={row.photo} title={row.title} shape={row.shape} />}
             <span className="ph-row__text">
               <span className="ph-row__title">{row.title}</span>
               {row.meta && <span className="ph-row__meta">{row.meta}</span>}
@@ -83,8 +82,6 @@ interface GroupsProps {
   onFold?: (key: string) => void;
 }
 
-const isCdGroup = (key: string) => key.startsWith('cds:') || key === 'find:cds';
-
 /** Headings with their counts, each folding its rows away; a page with no headings is just its rows. */
 export function GroupList({ groups, pictures, onOpen, onFold }: GroupsProps) {
   return (
@@ -98,7 +95,7 @@ export function GroupList({ groups, pictures, onOpen, onFold }: GroupsProps) {
               {group.summary && <span className="ph-group__summary">{group.summary}</span>}
             </button>
           )}
-          {(group.open ?? true) && <Rows rows={group.rows} pictures={pictures} square={isCdGroup(group.key)} onOpen={onOpen} />}
+          {(group.open ?? true) && <Rows rows={group.rows} pictures={pictures} onOpen={onOpen} />}
         </section>
       ))}
     </div>

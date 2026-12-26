@@ -1,7 +1,7 @@
 // One thing, all of it (spec P5, decision 110): a big picture (case and disc for a CD), the answer, every detail.
 // There is nothing here that changes anything: no edit, no "I bought it", no delete. Those are on the laptop.
 import { useEffect, useRef } from 'react';
-import type { Item } from '../domain/item';
+import { pictureShape, type Item } from '../domain/item';
 import { itemFacts } from './phoneModel';
 import { PhoneThumb } from './PhoneParts';
 
@@ -25,7 +25,7 @@ export function PhoneItemPage({ item, onClose, seeAll }: Props) {
       </div>
       <div className="ph-item__scroll">
         <div className="ph-item__art">
-          <PhoneThumb photo={page.photo} title={page.title} tall={!page.cd} />
+          <PhoneThumb photo={page.photo} title={page.title} shape={pictureShape(item.type)} />
           {page.cd && <span className="ph-disc" aria-hidden="true" />}
         </div>
         <h2 className="ph-item__title">{page.title}</h2>

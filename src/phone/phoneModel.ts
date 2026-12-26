@@ -1,7 +1,7 @@
 // What a thing is called and says on the phone (spec P2 to P5, decisions 93, 110 and 118). Pure functions, no screen:
 // which page an item belongs on, its one details line, the row in a list, and the item page. The phone only
 // looks, so nothing here describes a button that changes anything (decision 110).
-import { displayTitle, FIELDS, formatPrice, type Item } from '../domain/item';
+import { displayTitle, FIELDS, formatPrice, pictureShape, type Item, type PictureShape } from '../domain/item';
 
 export type Page = 'books' | 'cds' | 'figs';
 
@@ -31,6 +31,8 @@ export interface PhoneRow {
   /** "up to 12 €" for a wanted thing with a top price, otherwise empty. */
   price: string;
   photo: string | undefined;
+  /** How its picture is shown (spec F18). */
+  shape: PictureShape;
 }
 
 /** One line of a list page. */
@@ -46,6 +48,7 @@ export function rowOf(item: Item): PhoneRow {
     mark: have ? 'Have' : 'Missing',
     price: !have && item.price !== undefined ? `up to ${formatPrice(item.price)}` : '',
     photo: item.photos?.[0],
+    shape: pictureShape(item.type),
   };
 }
 

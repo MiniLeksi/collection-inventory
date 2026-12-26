@@ -270,6 +270,15 @@ input {
   background: var(--c-border);
 }
 
+/* A CD is square; a figure or a Pop is seen whole, whatever the shape of its picture (spec F18, B-053). */
+.cover--square {
+  aspect-ratio: 1;
+}
+
+.cover--photo.cover--whole {
+  object-fit: contain;
+}
+
 .cover--drawn {
   display: flex;
   flex-direction: column;
@@ -396,7 +405,7 @@ input {
   display: block;
   width: 64px;
   aspect-ratio: 3 / 4;
-  object-fit: cover;
+  object-fit: contain; /* small as it is, nothing of it is cut off (spec F18) */
   border-radius: var(--radius-sm);
   background: var(--c-border);
 }

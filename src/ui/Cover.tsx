@@ -1,6 +1,6 @@
 // An item's cover: its first photo, or a drawn cover (as in the Clean Shelf prototype) when it has none.
 import { useEffect, useRef, useState } from 'react';
-import { type Item } from '../domain/item';
+import { pictureShape, type Item } from '../domain/item';
 import { usePhotoUrl } from './photoUrl';
 
 /** The same item always gets the same colour, picked from 6 tones (tokens.css). */
@@ -54,11 +54,11 @@ export function Cover({ item, large = false }: { item: Item; large?: boolean }) 
   const [ref, near] = useNearScreen<HTMLDivElement>();
   // The big cover in the details is always on screen; list covers load when they come near it.
   const url = usePhotoUrl(large || near ? item.photos?.[0] : undefined);
-  const size = large ? 'cover--large' : '';
+  const kind = `cover--${pictureShape(item.type)} ${large ? 'cover--large' : ''}`;
   // Decorative: the title is always written next to it, so screen readers skip it.
-  if (url) return <img className={`cover cover--photo ${size}`} src={url} alt="" decoding="async" />;
+  if (url) return <img className={`cover cover--photo ${kind}`} src={url} alt="" decoding="async" />;
   return (
-    <div ref={ref} className={`cover cover--drawn cover--tone-${tone(item.id)} ${size}`} aria-hidden="true">
+    <div ref={ref} className={`cover cover--drawn cover--tone-${tone(item.id)} ${kind}`} aria-hidden="true">
       <span className="cover__type">{item.type}</span>
       <span className="cover__title">{item.names[0]}</span>
       <span className="cover__big">{bigText(item)}</span>
