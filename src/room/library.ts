@@ -20,6 +20,7 @@ import { seriesLookId, thingOf, type RoomPart } from './parts';
 import { sameData } from './sameData';
 import { homeFrom, unreadCount } from './saving';
 import { shelve } from './shelving';
+import { dropOf } from './sitting';
 import { colourIn, spineOf, type SeriesLook, type SpineLook } from './spines';
 import { rectOf, rootOf, type Layout } from './support';
 import { wheelOf } from './wheel';
@@ -43,6 +44,8 @@ export interface LibraryThing {
   spine: SpineLook;
   /** Its own width and height standing, after the owner's sizes. */
   size: { w: number; h: number };
+  /** A figure that sits on the edge: how far its picture hangs down below its box (spec FP8). */
+  drop?: number;
   /** The owner's own choices for it, as saved, for the book panel (package P8). */
   look?: Look;
   /** The series a manga belongs to: its name, every name and id of its volumes, whether its numbers are Roman, its colours. */
@@ -276,7 +279,9 @@ export function libraryOf(items: readonly Item[], parts: readonly RoomPart[], na
     const [look, inSeries] = [home.here.state.looks?.[id], series(id)];
     const spine = spineOf(item, { look, series: inSeries });
     const chosen = { ...(look ? { look } : {}), ...(inSeries ? { series: inSeries } : {}) };
-    const thing: LibraryThing = { id, item, spot, box, board: board.name, boardId: board.id, ...(board.bookcase ? { bookcase: board.bookcase } : {}), column: key[0]!, owned: item.status === 'Owned', spine, size: pictured(room.layout.thing(id), spot), ...chosen };
+    const size = pictured(room.layout.thing(id), spot);
+    const drop = room.layout.thing(id).sit ? dropOf({ box, size }) : undefined;
+    const thing: LibraryThing = { id, item, spot, box, board: board.name, boardId: board.id, ...(board.bookcase ? { bookcase: board.bookcase } : {}), column: key[0]!, owned: item.status === 'Owned', spine, size, ...(drop ? { drop } : {}), ...chosen };
     return { thing, key };
   });
   read.sort((a, b) => byKey(a.key, b.key));

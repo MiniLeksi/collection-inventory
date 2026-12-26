@@ -98,6 +98,7 @@ In the Crypt, figures and Pops as you want them:
 
 - **Bigger or smaller:** press the figure, then **This figure** (or **This Pop**) above the room and **Change its look**, and slide **Size**. Several at once: **Select several** first.
 - **A Pop out of its box:** the same panel has **Out of its box** and **In its box**. Give the Pop two photos, the box first and the Pop alone second, and each shows at its own time.
+- **A figure that sits:** the same panel has **Sits on the edge**, and its legs hang down in front of the shelf. If it sits too high or too low, slide **How far it hangs down**. **Stands** puts it back on its feet.
 
 Decorations: after you put one down with **Decorate**, drag it where you want it, like a book, or press it and use **Move it to**.
 

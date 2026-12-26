@@ -12,7 +12,7 @@ import type { Library, LibraryThing } from '../library';
 import { boardsOfWall } from '../wall';
 import { writtenOn } from './BookButton';
 import { Carpentry, type useCarpentry } from './LibraryWood';
-import { shapeOf } from './photoShapes';
+import { seatOf, shapeOf } from './photoShapes';
 import { bookCommand } from './roomKeys';
 import { WoodPanel } from './WoodPanel';
 
@@ -95,7 +95,7 @@ export function SidePanel({ root, library, look, carpentry, say, said }: Props) 
   const common = { takeFocus: true, run: carpentry.run, say, choose: () => {}, onClose: look.close };
   const chosen = 'all' in shown ? shown.all : { shelved: [shown.one], boxed: [], last: shown.one, others: 0 };
   if (!hasBookLook(chosen.last)) {
-    const panel = figurePanel(chosen, { name: writtenOn(chosen.last), boards: boardsOfWall(library.wall), ratioOf: shapeOf });
+    const panel = figurePanel(chosen, { name: writtenOn(chosen.last), boards: boardsOfWall(library.wall), ratioOf: shapeOf, seatOf });
     return <WoodPanel panel={panel} shown={'all' in shown ? 'chosen' : `figure:${shown.one.id}`} {...common} />;
   }
   if ('all' in shown) return <WoodPanel panel={groupPanel(shown.all)} shown="chosen" {...common} />;

@@ -3,15 +3,15 @@
 // head on a small body, in the window of its box or alone. The name is not written on it: the button's own name says it.
 import { useState, type SyntheticEvent } from 'react';
 import type { LibraryThing } from '../library';
-import { learnShape } from './photoShapes';
+import { learnPicture } from './photoShapes';
 
 const DARK = 'rgba(0, 0, 0, 0.45)';
 
-/** A standing figure on a round base, drawn in a box 60 wide and 100 high. */
-function StandingFigure({ colour }: { colour: string }) {
+/** A figure on a round base, or with its legs hanging down when it sits, drawn in a box 60 wide and 100 high. */
+function FigureDrawing({ colour, sits }: { colour: string; sits: boolean }) {
   return (
     <svg aria-hidden="true" className="figure__drawing figure__drawing--figure" viewBox="0 0 60 100" preserveAspectRatio="xMidYMax meet">
-      <ellipse cx="30" cy="94" rx="24" ry="5" fill={DARK} />
+      {!sits && <ellipse cx="30" cy="94" rx="24" ry="5" fill={DARK} />}
       <rect x="20" y="58" width="8" height="34" rx="3" fill={colour} />
       <rect x="32" y="58" width="8" height="34" rx="3" fill={colour} />
       <path d="M17 30 L43 30 L40 62 L20 62 Z" fill={colour} />
@@ -80,7 +80,7 @@ function Photo({ thing, url }: { thing: LibraryThing; url: string }) {
     const { naturalWidth, naturalHeight } = e.currentTarget;
     if (!naturalWidth || !naturalHeight) return;
     const ratio = naturalWidth / naturalHeight;
-    learnShape(photoOf(thing)!, ratio);
+    learnPicture(photoOf(thing)!, e.currentTarget);
     setBoxed(isPop(thing) && !isOut(thing) && Math.abs(ratio / (thing.size.w / thing.size.h) - 1) < LIKE_A_BOX);
   };
   return <img className={`figure__photo ${boxed ? 'figure__photo--boxed' : ''}`} src={url} alt="" draggable={false} onLoad={seen} />;
@@ -89,6 +89,7 @@ function Photo({ thing, url }: { thing: LibraryThing; url: string }) {
 /** The figure's picture, filling its box. `url` is its photo (photoOf), when it has one and it has been read. */
 export function FigureArt({ thing, url }: { thing: LibraryThing; url?: string }) {
   if (url) return <Photo key={url} thing={thing} url={url} />;
-  const Drawing = !isPop(thing) ? StandingFigure : isOut(thing) ? PopDrawing : PopBox;
+  if (!isPop(thing)) return <FigureDrawing colour={thing.spine.colour} sits={thing.drop !== undefined} />;
+  const Drawing = isOut(thing) ? PopDrawing : PopBox;
   return <Drawing colour={thing.spine.colour} />;
 }

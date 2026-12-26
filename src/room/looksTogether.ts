@@ -175,7 +175,9 @@ export const paintAll = ({ ids, change }: { ids: readonly string[]; change: Pick
   });
 
 /** What is left of a look when there is no room for the first size. */
-const onlySize = ({ w, h, k, ratio }: Look): Look => ({ ...(w ? { w } : {}), ...(h ? { h } : {}), ...(k ? { k } : {}), ...(ratio ? { ratio } : {}) });
+const SIZES = ['w', 'h', 'k', 'ratio', 'sit'] as const;
+/** Only what says how much room it takes. */
+const onlySize = (look: Look): Look => Object.fromEntries(SIZES.flatMap((k) => (look[k] ? [[k, look[k]]] : [])));
 
 function saidOfPlain(all: number, kept: number): string {
   if (all === 1) return kept ? 'It keeps its size: there is no room for its old one.' : 'It looks as it did at first.';

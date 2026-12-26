@@ -24,7 +24,8 @@ export function drawnTogether(L: Layout, { units, held }: { units: readonly Unit
       const t = things.get(k);
       return t ? [{ ...t, box: { ...t.box, x: box.x + t.box.x - thing.box.x, y: box.y + t.box.y - thing.box.y } }] : [];
     });
-    return [{ ...thing, spot: { ...u.how, on, x: along }, box }, ...load];
+    const { sit } = L.thing(u.id);
+    return [{ ...thing, spot: { ...u.how, on, x: along }, box, ...(sit && thing.size.h > h ? { drop: thing.size.h - h } : {}) }, ...load];
   });
   return drawn.toSorted((a, b) => Number(b.id === held) - Number(a.id === held));
 }

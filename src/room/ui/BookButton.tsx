@@ -5,6 +5,7 @@ import { memo, type FocusEvent } from 'react';
 import type { Item } from '../../domain/item';
 import { usePhotoUrl } from '../../ui/photoUrl';
 import type { LibraryThing } from '../library';
+import { drawnBox } from '../sitting';
 import { lettering } from '../spines';
 import { faceWidth } from '../things';
 import { FigureArt, photoOf } from './FigureArt';
@@ -66,7 +67,8 @@ export function Picture({ thing }: { thing: LibraryThing }) {
   const cover = thing.spot.pose === 'face';
   const url = usePhotoUrl(figure ? photoOf(thing) : cover ? thing.item.photos?.[0] : thing.spine.ownPhoto);
   const [w, h] = pictureSize(thing);
-  const placed = { width: w, height: h, left: (thing.box.w - w) / 2, top: (thing.box.h - h) / 2, transform: `rotate(${turnOf(thing)}deg)` };
+  const room = drawnBox(thing);
+  const placed = { width: w, height: h, left: (room.w - w) / 2, top: (room.h - h) / 2, transform: `rotate(${turnOf(thing)}deg)` };
   const style = figure ? placed : { ...placed, background: thing.spine.colour, color: thing.spine.ink };
   return (
     // A drawing: the button's own name says what it is, in words that read in order.
@@ -111,7 +113,7 @@ const sameFlat = (a: object, b: object) => {
  */
 export function sameThing(a: LibraryThing, b: LibraryThing): boolean {
   if (a === b) return true;
-  if (a.id !== b.id || a.item !== b.item || a.board !== b.board || a.owned !== b.owned) return false;
+  if (a.id !== b.id || a.item !== b.item || a.board !== b.board || a.owned !== b.owned || a.drop !== b.drop) return false;
   return sameFlat(a.box, b.box) && sameFlat(a.spot, b.spot) && sameFlat(a.spine, b.spine) && sameFlat(a.size, b.size);
 }
 
@@ -121,19 +123,23 @@ const sameProps = (a: Props, b: Props) => {
   return sameThing(thing, other) && sameFlat(rest, others);
 };
 
+/** Its class, with one more for each thing that is true of it: book--held, book--sits. */
+const classOf = (states: Record<string, boolean | undefined>) => ['book', ...Object.keys(states).filter((k) => states[k]).map((k) => `book--${k}`)].join(' ');
+
 /**
  * Drawn again only when what it shows changes, not each time the room is read again. Near the window its spine or cover
  * is drawn; otherwise only the button is there, for Tab and screen readers.
  */
 export const BookButton = memo(function BookButton({ thing, viewTop, selected, held, called, picked, onOpen }: Props) {
-  const { box, board, owned, item } = thing;
+  const { board, owned, item } = thing;
+  const box = drawnBox(thing);
   const drawn = useNear(box.x, box.w);
   // The name starts with what is written on the spine, so that saying it aloud finds the book (WCAG 2.5.3).
   const label = `${writtenOn(thing)}, ${board}${owned ? '' : ', on your wishlist'}`;
   return (
     <button
       type="button"
-      className={`book ${owned ? '' : 'book--wished'} ${held ? 'book--held' : ''} ${called ? 'book--called' : ''} ${picked ? 'book--picked' : ''}`}
+      className={classOf({ wished: !owned, held, called, picked, sits: thing.drop !== undefined })}
       data-book={thing.id}
       data-called={called || undefined}
       aria-label={label}

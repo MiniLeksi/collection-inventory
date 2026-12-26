@@ -23,7 +23,7 @@ Every key that does something, in the app and in the room prototype. On a Mac, u
 |---|---|
 | `Tab`, `Shift` `Tab` | To the next or the previous book: bookcase by bookcase, shelf by shelf from the top, left to right. The room follows. Each bookcase's name plate comes just before its books, and a wall shelf where it stands (P7a); reaching one opens the Carpentry panel for it. After the last book comes the door. The book with the focus is the one the keys below move |
 | `Enter` | Opens the book's details (while a book's look panel is open: only shows that book in the panel) |
-| `L` | Opens the panel that changes the book's look and how it stands (P8), like **Change its look** in the list under **This book** above the room. With several chosen, for all of them (K13). For a figure or a Pop: its size, and a Pop in or out of its box (FP1) |
+| `L` | Opens the panel that changes the book's look and how it stands (P8), like **Change its look** in the list under **This book** above the room. With several chosen, for all of them (K13). For a figure or a Pop: its size, a figure standing or sitting, and a Pop in or out of its box (FP1) |
 | `Esc` | While a book is carried: puts it back, nothing moved. Otherwise, in the unpacking box, closes the card of a thing first; then closes the details, or else the panel beside the room (from inside the panel, the focus goes back to where it was opened from: the button, or the book) |
 | `←` `→` | Moves the book one small step (4 units) that way, and saves it. Stopped by something, it says what; press again to go past it. Hold to keep going (held, it never jumps past) |
 | `Delete` or `Backspace` | On a shelf: puts the book in the unpacking box, after asking. A kept place of a wish is freed without asking |

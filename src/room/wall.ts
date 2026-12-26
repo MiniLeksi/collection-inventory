@@ -29,6 +29,8 @@ export interface Built {
 export const CEILING = -480;
 /** The floor of the room, where things on the floor stand. */
 export const FLOOR = 838;
+/** The floor in front of the furniture: how low the feet of a sitting figure may hang (spec FP10). */
+export const FRONT = FLOOR + 24;
 /** The free wall after the last bookcase. */
 const END = 300;
 /** The unpacking box, before the owner moves it. */

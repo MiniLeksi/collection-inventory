@@ -1,18 +1,21 @@
-// What the look panel offers for a figure or a Pop, or for all that are chosen (spec FP1, FP2, FP4 and FP7): a Pop in or
-// out of its box, one size, another shelf, and back to how it came. A plain description like bookPanel.ts, drawn by the
+// What the look panel offers for a figure or a Pop, or for all that are chosen (spec FP1, FP2, FP4 and FP7 to FP10): a
+// Pop in or out of its box, a figure standing or sitting, one size, another shelf, and back to how it came. A plain description like bookPanel.ts, drawn by the
 // same panel (ui/WoodPanel.tsx). No React.
 import { moveIt, type BookKit } from './bookPanel';
 import { boxAll, percentOf, scaleAll } from './figureLooks';
 import type { ChosenBooks } from './groupPanel';
+import { hangBy, hangOf, sitAll } from './figureSits';
 import { thingOfItem } from './itemThings';
 import type { LibraryThing } from './library';
 import { plainAll } from './looksTogether';
-import { FIGURE_SCALE } from './things';
+import { FIGURE_HANGS, FIGURE_SCALE } from './things';
 import type { Control, Group, Panel } from './woodPanel';
 
 export interface FigurePanelKit extends Pick<BookKit, 'name' | 'boards'> {
   /** The shape (width by height) of a photo that has been seen, by its hash. */
   ratioOf: (photo: string | undefined) => number | undefined;
+  /** The share of that photo that hangs below where the figure sits, when that can be told. */
+  seatOf: (photo: string | undefined) => number | undefined;
 }
 
 const everyone = ({ shelved, boxed }: ChosenBooks) => [...shelved, ...boxed];
@@ -30,6 +33,23 @@ function boxes(shelved: readonly LibraryThing[]): Group[] {
   const [pop] = pops;
   if (pops.length === 1 && pop!.spot.view && pop!.item.photos?.length === 1) controls.push({ kind: 'note', key: 'photo', text: ONE_PHOTO });
   return [{ key: 'box', controls }];
+}
+
+const NO_EDGE = 'On the floor there is no edge to sit on, so it stands there.';
+
+/** Standing or on the edge, for the figures; how far it hangs down, for one that sits. */
+function seat(chosen: ChosenBooks, { ratioOf, seatOf }: FigurePanelKit): Group[] {
+  const figures = everyone(chosen).filter((t) => t.item.type === 'Figure');
+  const [one] = figures;
+  if (!one) return [];
+  const [alone, hangs, bases] = [figures.length === 1, hangOf(one.look), basesOf(figures)];
+  const photos = new Map(figures.map((t) => [t.id, t.item.photos?.[0]]));
+  const kit = { ids: [...photos.keys()], bases, ratioOf: (id: string) => ratioOf(photos.get(id)), seatOf: (id: string) => seatOf(photos.get(id)) };
+  const option = (label: string, sits: boolean) => ({ label, pressed: figures.every((t) => !!t.look?.sit === sits), act: () => sitAll({ ...kit, sits }) });
+  const controls: Control[] = [{ kind: 'pressed', key: 'sit', label: 'Standing or sitting', options: [option(alone ? 'Stands' : 'Stand', false), option(alone ? 'Sits on the edge' : 'Sit on the edge', true)] }];
+  if (alone && hangs) controls.push({ kind: 'range', key: 'hangs', label: 'How far it hangs down', value: hangs, ...FIGURE_HANGS, words: (v) => `${v}%`, act: (percent) => hangBy({ id: one.id, percent, bases }) });
+  if (alone && hangs && one.spot.on === 'floor') controls.push({ kind: 'note', key: 'floor', text: NO_EDGE });
+  return [{ key: 'sit', controls }];
 }
 
 function size(chosen: ChosenBooks, { ratioOf }: FigurePanelKit): Control {
@@ -55,6 +75,6 @@ export function figurePanel(chosen: ChosenBooks, kit: FigurePanelKit): Pick<Pane
   return {
     title: one ? kit.name : `${all.length} chosen`,
     lines: one ? [`${one.board}.`, ...wish] : ['What you change here changes all of them.'],
-    groups: [...boxes(chosen.shelved), { key: 'size', controls: [size(chosen, kit)] }, ...(more.length ? [{ key: 'more', controls: more }] : [])],
+    groups: [...boxes(chosen.shelved), ...seat(chosen, kit), { key: 'size', controls: [size(chosen, kit)] }, ...(more.length ? [{ key: 'more', controls: more }] : [])],
   };
 }

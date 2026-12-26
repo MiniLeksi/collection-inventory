@@ -167,15 +167,18 @@ export function fixedOf(wall: Wall): Array<Rect & { name: string }> {
 /** Where a poster may not be: over the window, as the prototype's check.mjs has it. */
 export const windowForPosters = (wall: Wall): Rect => ({ ...box(BUILT[wall.room].poster), x: BUILT[wall.room].poster[0] + wall.built.bay });
 
+/** How much of a sitting figure is below the edge it sits on; the floor has no edge. */
+const hanging = (t: Thing, s: Pick<Spot, 'pose'> & { on?: string }) => (s.pose === 'stand' && s.on !== 'floor' ? t.h * (t.sit ?? 0) : 0);
+
 /** Width and height a thing takes, as it stands: upright, cover out, lying, leaning, or a figure's pose. */
-export function measure(t: Thing, s: Pick<Spot, 'pose' | 'angle' | 'view'>): [number, number] {
+export function measure(t: Thing, s: Pick<Spot, 'pose' | 'angle' | 'view'> & { on?: string }): [number, number] {
   if (t.views) {
     const v = t.views[s.view ?? 0] ?? t.views[0]!;
     return [v.w * (t.scale ?? 1), v.h * (t.scale ?? 1)];
   }
   if (s.pose === 'flat') return [t.h, t.w];
   const w = s.pose === 'face' ? (t.cd ? t.h : Math.round(t.h * 0.68)) : t.w;
-  if (!s.angle) return [w, t.h];
+  if (!s.angle) return [w, t.h - hanging(t, s)];
   const a = (Math.abs(s.angle) * Math.PI) / 180;
   return [w * Math.cos(a) + t.h * Math.sin(a), t.h * Math.cos(a) + w * Math.sin(a)];
 }

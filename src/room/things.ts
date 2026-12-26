@@ -25,6 +25,8 @@ export interface Thing {
   /** Figures and Pops: one per pose photo. Their size is the photo's, times `scale`. */
   views?: readonly View[];
   scale?: number;
+  /** A figure that sits on the edge: the share of its height that hangs down over it (spec FP8). */
+  sit?: number;
   /** Not owned: only its place is kept (decision 84). It never goes into the unpacking box. */
   placeOnly?: boolean;
   /** A decoration: which one it is (eyejar, lantern…), for the flat part a sticker holds on (stickers.ts). */
@@ -33,16 +35,19 @@ export interface Thing {
 
 /**
  * The owner's own look for a thing. Only the sizes matter to the room rules: a book's own width and height, or the
- * scale of anything else, and the shape of a figure's picture (`ratio`, width by height). The rest (colours, title,
- * picture) is kept as it is.
+ * scale of anything else, the shape of a figure's picture (`ratio`, width by height) and how much of it hangs down when
+ * it sits (`sit`). The rest (colours, title, picture) is kept as it is.
  */
-export type Look = { w?: number; h?: number; k?: number; ratio?: number } & Record<string, unknown>;
+export type Look = { w?: number; h?: number; k?: number; ratio?: number; sit?: number } & Record<string, unknown>;
 
 /** The smallest and largest sizes the owner may give (the prototype's LIM): book width and height, and scale in %. */
 export const SIZE_LIMITS = { w: [14, 64], h: [90, 150], k: [60, 170] } as const;
 
 /** The smallest and largest size of a figure or a Pop, in % (spec FP2), and one step. */
 export const FIGURE_SCALE = { min: 50, max: 200, step: 5 } as const;
+
+/** How far a sitting figure hangs down, in % of its height (spec FP9). */
+export const FIGURE_HANGS = { min: 5, max: 75, step: 1 } as const;
 
 /** A figure in the shape of its picture, as large as the picture is drawn in its first frame (spec FP3). */
 function framed(base: Thing, ratio?: number): Pick<Thing, 'w' | 'h'> {
@@ -52,12 +57,13 @@ function framed(base: Thing, ratio?: number): Pick<Thing, 'w' | 'h'> {
 }
 
 /** A thing as it looks: a book with its own sizes, anything else scaled (0 or missing keeps the first size). */
-export function looked(base: Thing, look?: Look): Thing {
-  if (base.shape === 'book') return { ...base, w: look?.w || base.w, h: look?.h || base.h };
-  const k = look?.k || 1;
+export function looked(base: Thing, look: Look = {}): Thing {
+  if (base.shape === 'book') return { ...base, w: look.w || base.w, h: look.h || base.h };
+  const k = look.k || 1;
   const { scale: _, ...rest } = base;
-  const { w, h } = framed(base, look?.ratio);
-  return { ...rest, w: w * k, h: h * k, ...(k !== 1 ? { scale: k } : {}) };
+  const { w, h } = framed(base, look.ratio);
+  const sit = base.shape === 'figure' ? look.sit : 0;
+  return { ...rest, w: w * k, h: h * k, ...(k !== 1 ? { scale: k } : {}), ...(sit ? { sit } : {}) };
 }
 
 /** Where a thing stands in a room: on a board or on another thing (`on`), how far along, and how. */
@@ -86,7 +92,7 @@ export function posed(spot: Partial<Spot> & { pose: Pose }): Pick<Spot, 'pose' |
   };
 }
 
-type HowItStands = Pick<Spot, 'pose' | 'angle' | 'view'>;
+type HowItStands = Pick<Spot, 'pose' | 'angle' | 'view'> & Partial<Pick<Spot, 'on'>>;
 
 /** The view of a figure or Pop in this pose, or undefined for a book or decoration. */
 export function viewOf(thing: Thing, how?: Pick<Spot, 'view'>): View | undefined {
@@ -97,7 +103,13 @@ export function viewOf(thing: Thing, how?: Pick<Spot, 'view'>): View | undefined
 /** How wide a book is cover out: a CD as wide as tall, a book about two thirds of its height. */
 export const faceWidth = (thing: Thing) => (thing.cd ? thing.h : Math.round(thing.h * 0.68));
 
-/** Width and height it takes, standing, cover out, lying or leaning. A leaning book takes the box around it. */
+/** Whether it sits on the edge as it is now: upright, and not on the floor, which has no edge (spec FP10). */
+const sits = (thing: Thing, how: HowItStands) => !!thing.sit && how.pose === 'stand' && !how.angle && how.on !== 'floor';
+
+/**
+ * Width and height it takes, standing, cover out, lying or leaning. A leaning book takes the box around it, a sitting
+ * figure only what is above the edge.
+ */
 export function sizeOf(thing: Thing, how: HowItStands): [number, number] {
   const view = viewOf(thing, how);
   if (view) {
@@ -106,7 +118,7 @@ export function sizeOf(thing: Thing, how: HowItStands): [number, number] {
   }
   if (how.pose === 'flat') return [thing.h, thing.w];
   const w = how.pose === 'face' ? faceWidth(thing) : thing.w;
-  if (!how.angle) return [w, thing.h];
+  if (!how.angle) return [w, sits(thing, how) ? thing.h * (1 - thing.sit!) : thing.h];
   const t = (Math.abs(how.angle) * Math.PI) / 180;
   const cos = Math.cos(t);
   const sin = Math.sin(t);

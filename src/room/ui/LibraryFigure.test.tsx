@@ -1,4 +1,4 @@
-// The look panel of a figure and of a Pop, used the way the owner does, with the real database (spec FP1 to FP7): from
+// The look panel of a figure and of a Pop, used the way the owner does, with the real database (spec FP1 to FP10): from
 // the list or with L, one size, in or out of the box with the right photo, another shelf, several at once, one Undo.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -187,5 +187,92 @@ describe('FP7 several figures and Pops', () => {
     (await thing('Casca')).focus();
     await userEvent.setup().keyboard('l');
     expect(size().closest('label')).toHaveTextContent('Not all the same');
+  });
+});
+
+describe('FP8 to FP10 a figure that sits on the edge', () => {
+  const choice = (name: string) => inPanel().getByRole('button', { name });
+  const hangs = () => inPanel().getByRole<HTMLInputElement>('slider', { name: /^How far it hangs down/ });
+  /** Where its picture is: top and height, against the shelf's own height on the page. */
+  const drawn = async (name: string) => {
+    const { top, height } = (await thing(name)).style;
+    return { top: parseFloat(top), height: parseFloat(height), foot: parseFloat(top) + parseFloat(height) };
+  };
+
+  it('sits with one press: its picture keeps its size and hangs down; the slider sets how far; each one Undo', async () => {
+    await show([guts, casca], [at('f1', 100), at('f2', 300)]);
+    const user = await openFor('Guts');
+    const stood = await drawn('Guts');
+    expect(choice('Stands')).toHaveAttribute('aria-pressed', 'true');
+    expect(inPanel().queryByRole('slider', { name: /^How far it hangs down/ })).toBeNull();
+    await user.click(choice('Sits on the edge'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('It sits on the edge.'));
+    expect(await looks()).toEqual({ [lookId('f1')]: { sit: 0.4 } });
+    expect(await drawn('Guts')).toEqual({ top: stood.top + 40, height: 100, foot: stood.foot + 40 });
+    expect(await thing('Guts')).toHaveClass('book--sits');
+    expect(await thing('Casca')).not.toHaveClass('book--sits');
+    expect(choice('Sits on the edge')).toHaveAttribute('aria-pressed', 'true');
+    expect(hangs().closest('label')).toHaveTextContent('40%');
+    expect([hangs().min, hangs().max]).toEqual(['5', '75']);
+    fireEvent.change(hangs(), { target: { value: '55' } });
+    await waitFor(async () => expect((await drawn('Guts')).foot).toBe(stood.foot + 55));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect((await drawn('Guts')).foot).toBe(stood.foot + 40));
+    await user.click(choice('Stands'));
+    await waitFor(async () => expect(await drawn('Guts')).toEqual(stood));
+    expect(await looks()).toEqual({});
+  });
+
+  it('FP9: the seat is looked for in its picture once it was seen', async () => {
+    // A picture 100 rows high whose lowest 52 rows are only a leg: its see-through part has no alpha.
+    const pen = {
+      drawImage: vi.fn(),
+      getImageData: (...[, , w, h]: [number, number, number, number]) => ({ data: Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (i % 4 === 3 && (i / 4) % w < (Math.floor(i / 4 / w) < h * 0.48 ? w : w * 0.3) ? 255 : 0)) }),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen as unknown as null);
+    await db.photos.put({ hash: 'image/sits', type: 'image/sits', data: new ArrayBuffer(4) });
+    await show([{ ...guts, photos: ['image/sits'] }], [at('f1', 100)]);
+    const user = await openFor('Guts');
+    const img = await waitFor(async () => {
+      const found = (await thing('Guts')).querySelector('img');
+      if (!found) throw new Error('not read yet');
+      return found;
+    });
+    Object.defineProperties(img, { naturalWidth: { value: 300 }, naturalHeight: { value: 600 } });
+    fireEvent.load(img);
+    expect(pen.drawImage).not.toHaveBeenCalled(); // only looked for when it is asked to sit
+    await user.click(choice('Sits on the edge'));
+    await waitFor(async () => expect(await looks()).toEqual({ [lookId('f1')]: { sit: 0.52, ratio: 0.5 } }));
+  });
+
+  it('FP10: on the floor it stands whole, and the panel says why', async () => {
+    await show([casca], [at('f2', 1300, { on: 'floor' }), { id: lookId('f2'), kind: 'look', sit: 0.4 }]);
+    await openFor('Casca');
+    expect((await drawn('Casca')).height).toBe(100);
+    expect(await thing('Casca')).not.toHaveClass('book--sits');
+    expect(inPanel().getByText('On the floor there is no edge to sit on, so it stands there.')).toBeInTheDocument();
+  });
+
+  it('with no photo it is drawn without the base under its feet', async () => {
+    await show([casca], [at('f2', 100)]);
+    const user = await openFor('Casca');
+    const base = async () => (await thing('Casca')).querySelector('svg ellipse');
+    expect(await base()).not.toBeNull();
+    await user.click(choice('Sits on the edge'));
+    await waitFor(async () => expect(await base()).toBeNull());
+  });
+
+  it('a Pop is not offered it; several figures sit at once, a Pop chosen with them does not', async () => {
+    await show([guts, casca, light], [at('f1', 0), at('f2', 100), at('p3', 200)]);
+    const user = await openFor('Light');
+    expect(inPanel().queryByRole('button', { name: 'Sits on the edge' })).toBeNull();
+    await press('Guts', { ctrlKey: true });
+    await press('Casca', { ctrlKey: true });
+    await press('Light', { ctrlKey: true });
+    await waitFor(() => expect(inPanel().getByRole('heading', { name: '3 chosen' })).toBeInTheDocument());
+    await user.click(choice('Sit on the edge'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Both sit on the edge.'));
+    expect(await looks()).toEqual({ [lookId('f1')]: { sit: 0.4 }, [lookId('f2')]: { sit: 0.4 } });
+    expect(inPanel().queryByRole('slider', { name: /^How far it hangs down/ })).toBeNull();
   });
 });

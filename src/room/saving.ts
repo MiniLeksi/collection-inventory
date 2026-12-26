@@ -158,6 +158,7 @@ function hangingFrom(p: RoomPart): Hanging | null {
 function lookFrom(p: RoomPart): Look {
   const { id: _i, kind: _k, ...rest } = p;
   for (const k of ['w', 'h', 'k', 'ratio'] as const) if (k in rest && !(num(rest[k]) && rest[k] > 0)) delete rest[k]; // a size that is not a size is the first size
+  if ('sit' in rest && !(num(rest.sit) && rest.sit > 0 && rest.sit < 1)) delete rest.sit; // hangs by no share: it stands
   return rest;
 }
 

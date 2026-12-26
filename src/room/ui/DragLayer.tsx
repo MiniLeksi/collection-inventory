@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Picture } from './BookButton';
+import { drawnBox } from '../sitting';
 import { DecoArt } from './Decorations';
 import type { Drawable, DragStore } from './dragShow';
 
@@ -17,13 +18,16 @@ interface Props {
 
 const Likeness = ({ thing }: { thing: Drawable }) => ('item' in thing ? <Picture thing={thing} /> : <DecoArt kind={thing.kind} lit={thing.lit} flipped={thing.flipped} />);
 
+/** Where it is drawn: a figure that sits hangs down over the edge in the hand too (spec FP8). */
+const drawn = (thing: Drawable) => ('item' in thing ? drawnBox(thing) : thing.box);
+
 /** How many go along, when a whole series is carried (spec U10). */
 const Count = ({ of }: { of?: number }) => (of && of > 1 ? <span className="boxed__count">{of}</span> : null);
 
 /** The thing held, under the pointer wherever it is on the page; the page's zoom is taken out of the screen's pixels. */
 function Ghost({ thing, at, count }: { thing: Drawable; at: { x: number; y: number }; count?: number }) {
   const zoom = Number(document.documentElement.style.getPropertyValue('--zoom')) || 1;
-  const { w, h } = thing.box;
+  const { w, h } = drawn(thing);
   return createPortal(
     <div className="dragghost" aria-hidden="true" style={{ left: at.x / zoom - w / 2, top: at.y / zoom - h / 2 }}>
       <span className="book drag__book" style={{ width: w, height: h }}>
@@ -48,11 +52,14 @@ export function DragLayer({ store, viewTop, crate }: Props) {
       ))}
       {show.toBox && <span className="drag__box" style={{ left: crate.x, top: crate.y - 50 - viewTop, width: crate.w, height: 150 }} />}
       <div className="drag__carried" style={{ transform: `translate(${show.at.x - held.box.x}px, ${show.at.y - held.box.y - viewTop}px)` }}>
-        {show.things.map((t) => (
-          <span key={t.id} className="book drag__book" style={{ left: t.box.x, top: t.box.y, width: t.box.w, height: t.box.h }}>
-            <Likeness thing={t} />
-          </span>
-        ))}
+        {show.things.map((t) => {
+          const { x, y, w, h } = drawn(t);
+          return (
+            <span key={t.id} className="book drag__book" style={{ left: x, top: y, width: w, height: h }}>
+              <Likeness thing={t} />
+            </span>
+          );
+        })}
         <Count of={show.count} />
       </div>
     </div>

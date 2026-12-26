@@ -97,6 +97,11 @@
   pointer-events: none;
 }
 
+/* In front of the legs of a figure that sits on a shelf behind them. */
+.doors {
+  z-index: 2;
+}
+
 .doors__pane {
   --lean: 116deg;
   --knob: 94%;
@@ -208,6 +213,11 @@
 .book[aria-current='true'] {
   z-index: 5;
   box-shadow: 0 0 0 3px var(--room-focus), 0 0 18px 6px var(--room-glow);
+}
+
+/* Its legs hang down in front of the shelf and of what stands under it (spec FP8). */
+.book--sits {
+  z-index: 1;
 }
 
 .book__body {

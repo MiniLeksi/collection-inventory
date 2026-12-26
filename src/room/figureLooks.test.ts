@@ -2,57 +2,15 @@
 // to how they came; the others on the shelf make room, and nothing leaves its shelf, falls or is covered.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { Item } from '../domain/item';
-import { layoutFor } from './carpentry';
-import type { Act } from './editing';
-import { boxAll, scaleAll } from './figureLooks';
+import { boxAll } from './figureLooks';
 import type { Home } from './home';
-import { thingOfItem } from './itemThings';
-import { libraryHome } from './library';
 import { plainAll } from './looksTogether';
-import { BOX_ID, lookId, placeId, type RoomPart } from './parts';
+import { BOX_ID } from './parts';
 import { brokenPromises } from './reference/promises';
-import { partsOf } from './saving';
 import { sideOf } from './stickers';
-import { rectOf, rootOf } from './support';
+import { at, bases, homeOf, look, looks, rect, run, scale, sound, spots } from './reference/figureRooms';
 
-const thing = (id: string): Item => ({ id, type: id.startsWith('p') ? 'Funko Pop' : id.startsWith('b') ? 'Manga' : 'Figure', names: [id], status: 'Owned', createdAt: '', updatedAt: '' });
-/** Two rows 720 wide, 240 and 170 high, well clear of the window. */
-const oak: RoomPart = { id: 'c1', kind: 'bookcase', room: 'lib', x: 3000, name: 'Oak', width: 720, rows: [{ id: 's1', height: 240, thickness: 14 }, { id: 's2', height: 170, thickness: 14 }] };
-const at = (id: string, x: number, more: { on?: string; view?: number; pose?: string } = {}): RoomPart => ({ id: placeId(id), kind: 'place', at: { room: 'lib', on: 'c1:s1', pose: 'stand', x, ...more } });
-const look = (id: string, more: object): RoomPart => ({ id: lookId(id), kind: 'look', ...more });
-
-/** What each home was read from: a changed one is saved and read back, as in the app. */
-const from = new WeakMap<Home, { items: readonly Item[]; parts: readonly RoomPart[] }>();
-function read(items: readonly Item[], parts: readonly RoomPart[]): Home {
-  const home = libraryHome(items, parts).shown;
-  from.set(home, { items, parts });
-  return home;
-}
-const idsOf = (parts: readonly RoomPart[]) => parts.flatMap((p) => (p.kind === 'place' ? [p.id.slice('place:'.length)] : p.kind === 'box' ? (p.order as string[]) : []));
-const homeOf = (parts: readonly RoomPart[]): Home => read([...new Set(idsOf(parts))].map(thing), [oak, ...parts]);
-const spots = (h: Home) => h.here.state.spots;
-const looks = (h: Home) => h.here.state.looks ?? {};
-const rect = (h: Home, id: string) => rectOf(layoutFor(h.here), spots(h), id);
-const shelf = (h: Home, id: string) => rootOf(layoutFor(h.here), spots(h), id)[0];
-function run(h: Home, act: Act) {
-  const { home, say, changed } = act(h, () => '', []);
-  const { items, parts } = from.get(h)!;
-  const again = read(items, partsOf(home, parts));
-  expect(spots(again)).toEqual(spots(home)); // reading it back moves nothing: all of it may stand there
-  return { home: again, say, changed };
-}
 const xwh = (h: Home, ids: readonly string[]) => ids.map((id) => [spots(h)[id]!.x, rect(h, id).w, rect(h, id).h]);
-const bases = (h: Home) => new Map(from.get(h)!.items.map((i) => [i.id, thingOfItem(i)]));
-const scale = (h: Home, ids: readonly string[], to: number | { percent: number; ratio?: number }) => {
-  const { percent, ratio } = typeof to === 'number' ? { percent: to, ratio: undefined } : to;
-  return run(h, scaleAll({ ids, percent, bases: bases(h), ratioOf: () => ratio }));
-};
-const everything = (h: Home) => new Set([...Object.keys(spots(h)), ...h.here.state.box]);
-const sound = (h: Home, was: Home) => {
-  expect(brokenPromises(h, everything(was))).toEqual([]);
-  for (const id of Object.keys(spots(was))) expect([id, shelf(h, id)]).toEqual([id, shelf(was, id)]);
-};
 
 describe('FP2 a figure of any size', () => {
   it('grows and shrinks around its middle, and says so', () => {

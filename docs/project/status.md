@@ -24,6 +24,8 @@ Where the project stands, so a new session can pick up without rereading the cha
 
 ## Next action
 
+2026-12-26, request 132: a figure made to sit sits on the edge of its shelf, with its legs hanging down in front (spec FP8 to FP10, decision 207).
+
 2026-12-26, requests 127 to 131: decorations are dragged after they were put down (spec DD7, DD8); figures and Pops have a look panel, with any size from 50 to 200 percent, and a Pop stands in its box or out of it (spec FP1 to FP7); on the pages figures and Pops are shown whole and CDs square (spec F18, B-053).
 
 2026-12-25, request 126: with several books chosen, the look panel changes all of them at once: thickness, height, colours and how they stand (spec K13 to K16).
